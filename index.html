@@ -1243,7 +1243,7 @@ function renderDaily() {
   if (mode !== 'STEPS') h += '<input class="noteIn" id="dNote" placeholder="Poznámka (nepovinné)">';
   h += '<button class="save" data-dsave="1" data-label="Uložit">Uložit</button></div>';
   if (mode === 'STEPS') h += chartBox('d-chart', 'Kroky za den (posledních 30 dní)');
-  if (mode === 'BODY') h += chartBox('d-chart', 'Hmotnost – poslední 3 měsíce (kg)');
+  if (mode === 'BODY') h += weightBoxes('d');
   if (k.recent.length) {
     h += '<div class="card"><h3>Poslední záznamy</h3>';
     k.recent.forEach(function (r) {
@@ -1263,6 +1263,7 @@ function pendingDaily(kind) { // { 'yyyy-mm-dd': hodnoty }
   return m;
 }
 function drawDailyChart() {
+  if (mode === 'BODY') { if ($('d-w3') && ST && ST.body) drawWeightTrio('d'); return; }
   if (!$('d-chart')) return;
   if (!ST) { $('d-chart').style.display = 'none'; return; }
   var pend = pendingDaily(mode);
@@ -1270,7 +1271,6 @@ function drawDailyChart() {
     var ss = stepsSeries(30);
     drawBars('d-chart', ss.labels, ss.vals, 'kroků', 0, STEP_OPTS);
   } else if (mode === 'BODY') {
-    drawWeight('d-chart', weightRows(true), todayDN() - 90, todayDN(), { dotR: 4 });
   }
 }
 
@@ -1309,6 +1309,27 @@ function kpiTile(v, u, l) {
   return '<div class="kpi"><div class="kv">' + v + (u && v !== '–' ? '<small>' + esc(u) + '</small>' : '') + '</div><div class="kl">' + esc(l) + '</div></div>';
 }
 
+/* tři grafy hmotnosti (3 měsíce, rok s plánem k cíli, celá historie) – v záložce Tělo (b) i v zápisu (d) */
+function weightBoxes(p) {
+  return chartBox(p + '-w3', 'Hmotnost – poslední 3 měsíce') + chartBox(p + '-wy', 'Hmotnost – poslední rok') + chartBox(p + '-wa', 'Hmotnost – celá historie');
+}
+function drawWeightTrio(p) {
+  var B = ST.body;
+  var wr = weightRows(true), T0 = todayDN();
+  drawWeight(p + '-w3', wr, T0 - 90, T0, { dotR: 4 });
+  // poslední rok: s cílem se osa prodlouží do budoucna a o stejný počet dní zkrátí historie
+  var g = B.goal, yex = { dotR: 3 }, fut = 0;
+  if (g && kDay(g.date) > T0) {
+    fut = Math.min(kDay(g.date) - T0, 300);
+    var x0 = kDay(g.setOn), y0 = +g.start, x1 = kDay(g.date), y1 = +g.weight, xMin = T0 + fut - 365, xMax = T0 + fut;
+    var at = function (x) { return y0 + (y1 - y0) * (x - x0) / (x1 - x0); };
+    var sx0 = Math.max(x0, xMin), sx1 = Math.min(x1, xMax);
+    yex.seg = { x0: sx0, y0: at(sx0), x1: sx1, y1: at(sx1), end: sx1 === x1 };
+    yex.today = T0;
+  }
+  drawWeight(p + '-wy', wr, T0 + fut - 365, T0 + fut, yex);
+  drawWeight(p + '-wa', wr, wr.length ? wr[0].x : T0 - 1, T0, { dotR: wr.length > 150 ? 2 : 3 });
+}
 function goalCard() {
   var g = ST.body.goal, T0 = todayDN();
   if (!g) return '<div class="card"><div class="rh"><span>🎯 Cíl hmotnosti</span><button class="chip sm" data-goal="1">Nastavit</button></div>' +
@@ -1367,24 +1388,12 @@ function renderBd() {
   });
   var s7 = ST.kpi[4];
   h += kpiTile(typeof s7.v === 'number' ? fmtN(s7.v) : '–', '', 'Ø kroky za 7 dní');
-  h += '</div>' + goalCard() + chartBox('b-w3', 'Hmotnost – poslední 3 měsíce') + chartBox('b-wy', 'Hmotnost – poslední rok') + chartBox('b-wa', 'Hmotnost – celá historie');
+  h += '</div>' + goalCard() + weightBoxes('b');
   B.metrics.slice(1).forEach(function (m, i) { h += chartBox('b-m' + (i + 1), m + ' – poslední rok'); });
   h += chartBox('b-sd', 'Kroky za den (posledních 35 dní)') + chartBox('b-sw', 'Kroky – Ø za den (po týdnech)');
   $('v-bd').innerHTML = h;
-  var wr = weightRows(true), T0 = todayDN();
-  drawWeight('b-w3', wr, T0 - 90, T0, { dotR: 4 });
-  // poslední rok: s cílem se osa prodlouží do budoucna a o stejný počet dní zkrátí historie
-  var g = B.goal, yex = { dotR: 3 }, fut = 0;
-  if (g && kDay(g.date) > T0) {
-    fut = Math.min(kDay(g.date) - T0, 300);
-    var x0 = kDay(g.setOn), y0 = +g.start, x1 = kDay(g.date), y1 = +g.weight, xMin = T0 + fut - 365, xMax = T0 + fut;
-    var at = function (x) { return y0 + (y1 - y0) * (x - x0) / (x1 - x0); };
-    var sx0 = Math.max(x0, xMin), sx1 = Math.min(x1, xMax);
-    yex.seg = { x0: sx0, y0: at(sx0), x1: sx1, y1: at(sx1), end: sx1 === x1 };
-    yex.today = T0;
-  }
-  drawWeight('b-wy', wr, T0 + fut - 365, T0 + fut, yex);
-  drawWeight('b-wa', wr, wr.length ? wr[0].x : T0 - 1, T0, { dotR: wr.length > 150 ? 2 : 3 });
+  drawWeightTrio('b');
+  var T0 = todayDN();
   B.metrics.slice(1).forEach(function (m, j) {
     var i = j + 1, rr = B.rows.filter(function (r) { return r.v[i] !== '' && r.v[i] != null; }).map(function (r) {
       return { x: r.k ? kDay(r.k) : dayNum(r.d), lbl: r.k ? kLbl(r.k, true) : r.d, v: r.v[i] };
