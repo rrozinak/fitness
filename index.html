@@ -1389,7 +1389,7 @@ function renderBd() {
   var s7 = ST.kpi[4];
   h += kpiTile(typeof s7.v === 'number' ? fmtN(s7.v) : '–', '', 'Ø kroky za 7 dní');
   h += '</div>' + goalCard() + weightBoxes('b');
-  B.metrics.slice(1).forEach(function (m, i) { h += chartBox('b-m' + (i + 1), m + ' – poslední rok'); });
+  B.metrics.slice(1).forEach(function (m, i) { h += chartBox('b-m' + (i + 1), m + ' – celá historie'); });
   h += chartBox('b-sd', 'Kroky za den (posledních 35 dní)') + chartBox('b-sw', 'Kroky – Ø za den (po týdnech)');
   $('v-bd').innerHTML = h;
   drawWeightTrio('b');
@@ -1397,9 +1397,9 @@ function renderBd() {
   B.metrics.slice(1).forEach(function (m, j) {
     var i = j + 1, rr = B.rows.filter(function (r) { return r.v[i] !== '' && r.v[i] != null; }).map(function (r) {
       return { x: r.k ? kDay(r.k) : dayNum(r.d), lbl: r.k ? kLbl(r.k, true) : r.d, v: r.v[i] };
-    }).filter(function (r) { return r.x >= T0 - 365; });
+    }).sort(function (p, q) { return p.x - q.x; });
     drawLines('b-m' + i, rr.map(function (r) { return r.lbl; }), [{ name: m, color: '#2fb866', vals: rr.map(function (r) { return r.v; }), line: true, dots: true }],
-      unitOf(m), 1, null, rr.map(function (r) { return r.x; }), { xMin: T0 - 365, xMax: T0, dotR: 3 });
+      unitOf(m), 1, null, rr.map(function (r) { return r.x; }), { xMin: rr.length ? Math.min(rr[0].x, T0 - 7) : T0 - 7, xMax: T0, dotR: rr.length > 150 ? 2 : 3 });
   });
   var ss = stepsSeries(35);
   drawBars('b-sd', ss.labels, ss.vals, 'kroků', 0, STEP_OPTS);
