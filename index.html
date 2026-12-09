@@ -9,16 +9,18 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#0f1115;--card:#1a1d24;--line:#2a2f3a;--txt:#e8eaf0;--mut:#8b93a5;--acc:#4ade80;--warn:#f87171;--note:#d6bf86;--s1:#2fb866;--s2:#4a8fe8}
+:root{--ink:#06210f;--bg:#0f1115;--card:#1a1d24;--line:#2a2f3a;--txt:#e8eaf0;--mut:#8b93a5;--acc:#4ade80;--warn:#f87171;--note:#d6bf86;--s1:#2fb866;--s2:#4a8fe8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.35 system-ui,-apple-system,Roboto,sans-serif;padding:0 12px 96px}
 button{font:inherit;cursor:pointer}
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;background:var(--bg);padding:10px 0 8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;padding:9px 0;border-radius:10px;border:0;background:none;color:var(--mut);font-size:14px}
+.tabs{overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1 0 auto;padding:9px 8px;border-radius:10px;border:0;background:none;color:var(--mut);font-size:14px;position:relative}
+.tabs button.dot::after{content:'';position:absolute;top:5px;right:3px;width:8px;height:8px;border-radius:4px;background:#f43f5e}
 .tabs button.on{background:var(--card);color:var(--txt);font-weight:600}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 4px;scrollbar-width:none}
 .chip{flex:0 0 auto;padding:10px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:15px}
-.chip.on{background:var(--acc);color:#06210f;border-color:var(--acc);font-weight:600}
+.chip.on{background:var(--acc);color:var(--ink);border-color:var(--acc);font-weight:600}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .ex{padding:12px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:15px;text-align:left;min-height:52px}
 .ex.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
@@ -36,7 +38,7 @@ i{display:block;color:var(--note);font-size:13px;font-style:italic}
 .step button{width:58px;height:54px;border-radius:12px;border:1px solid var(--line);background:#232733;color:var(--txt);font-size:18px}
 .step input{width:92px;height:54px;border-radius:12px;border:1px solid var(--line);background:#0b0d11;color:var(--txt);font-size:26px;text-align:center;font-weight:700}
 .noteIn{width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0b0d11;color:var(--txt);font-size:15px}
-.save{width:100%;height:62px;margin-top:12px;border:0;border-radius:14px;background:var(--acc);color:#06210f;font-size:19px;font-weight:700}
+.save{width:100%;height:62px;margin-top:12px;border:0;border-radius:14px;background:var(--acc);color:var(--ink);font-size:19px;font-weight:700}
 .save:disabled{opacity:.5}
 .timer{position:fixed;left:0;right:0;bottom:0;background:#111318f2;border-top:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:8px}
 .timer .t{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;min-width:78px}
@@ -120,9 +122,46 @@ select.sel{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);ba
 .up{color:var(--acc)}.down{color:#f0a868}
 .sc{background:none;border:0;border-bottom:1px dashed #555;color:inherit;font:inherit;padding:0;cursor:pointer}
 .clk{cursor:pointer}
+.warmtg{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0b0d11;color:var(--mut);width:100%;font-size:15px;text-align:left}
+.warmtg .sw2{width:42px;height:24px;border-radius:12px;background:#2a2f3a;position:relative;flex:none;transition:background .15s}
+.warmtg .sw2::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:#8b93a5;transition:all .15s}
+.warmtg.on{border-color:#f59e0b;color:#fcd34d}
+.warmtg.on .sw2{background:#b45309}.warmtg.on .sw2::after{left:21px;background:#fde68a}
+.warmh{color:#fcd34d}
+.ghero{display:flex;align-items:center;gap:14px}
+.gtitle{font-size:20px;font-weight:700;margin-bottom:2px}
+.gstats{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:13px;color:var(--txt)}
+.gbar{height:8px;background:#2a2f3a;border-radius:4px;overflow:hidden;margin:8px 0 4px}
+.gbar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.gquest.done{opacity:.75}
+.gcard{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#15181e}
+.gstory{color:var(--note);font-size:13px;font-style:italic;margin:4px 0}
+.stars{color:#facc15;font-size:13px;letter-spacing:1px;white-space:nowrap}
+.strip{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.sd{width:22px;height:22px;border-radius:6px;background:#232733;color:var(--mut);font-size:12px;display:flex;align-items:center;justify-content:center}
+.sd.ok{background:var(--acc);color:var(--ink);font-weight:700}.sd.saved{background:#4c1d95;color:#fff}.sd.miss{background:#7f1d1d;color:#fecaca}
+.sd.today,.sd.late{border:2px solid var(--acc)}
+.gbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}.gbtns .btn2{height:44px;font-size:14px}
+.route{position:relative;margin:6px 0 16px}
+.route .wp{position:absolute;top:7px;width:6px;height:6px;margin-left:-3px;border-radius:3px;background:#4b5263}
+.route .wp.on{background:var(--ink);box-shadow:0 0 0 2px var(--acc)}
+.chlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.chb{display:flex;gap:10px;align-items:center;text-align:left;background:#15181e;border:1px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--txt);font-size:15px}
+.chb.locked{color:var(--mut)}
+.bgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bdg{background:#15181e;border:1px solid var(--line);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);min-height:78px}
+.bdg .bi{font-size:24px;filter:grayscale(1);opacity:.45}.bdg.got .bi{filter:none;opacity:1}.bdg.got{color:var(--txt)}
+.bdg .bn{font-size:11px;line-height:1.15;text-align:center}
+.bdg .bp{width:80%;height:4px;background:#2a2f3a;border-radius:2px;overflow:hidden}.bdg .bp i{display:block;height:100%;background:var(--acc)}
+.gtype{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#15181e;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:6px;color:var(--txt)}
+.gtype .bi{font-size:26px}
+.story{font-size:16px;line-height:1.55;margin:10px 0;white-space:pre-line}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.confetti span{position:absolute;top:-40px;animation:fall 2.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 </style></head><body>
 <div class="toast" id="toast"></div>
-<div class="tabs"><button data-tab="log" class="on">Zápis</button><button data-tab="ov">Přehled</button><button data-tab="ex">Cviky</button><button data-tab="bd">Tělo</button><button data-tab="rn">Běh</button><button data-tab="di">Deník</button></div>
+<div class="tabs"><button data-tab="log" class="on">Zápis</button><button data-tab="gm">🏆 Výzvy</button><button data-tab="ov">Přehled</button><button data-tab="ex">Cviky</button><button data-tab="bd">Tělo</button><button data-tab="rn">Běh</button><button data-tab="di">Deník</button></div>
 
 <div class="sync" id="sync"></div>
 <div id="v-log">
@@ -141,6 +180,7 @@ select.sel{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);ba
     <div class="mut">Prázdné = vlastní váha</div>
     <div class="bandrow"><span class="lbl">Guma</span><div class="chips" id="bands"></div></div>
     <input class="noteIn" id="note" placeholder="Poznámka (nepovinné)">
+    <button class="warmtg" id="warmTg" data-warm="1"><span class="sw2"></span><span>🔥 Rozcvička <span class="mut">– nepočítá se do workoutu ani rekordů</span></span></button>
     <button class="save" id="save" data-label="Uložit set">Uložit set</button>
     <button class="save" id="start" style="display:none">▶ Start · odpočet 5 s</button>
   </div>
@@ -151,6 +191,7 @@ select.sel{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);ba
 <div id="v-ex" style="display:none"></div>
 <div id="v-bd" style="display:none"></div>
 <div id="v-rn" style="display:none"></div>
+<div id="v-gm" style="display:none"></div>
 <div id="v-di" style="display:none"></div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
@@ -215,7 +256,7 @@ var S = null, wo = load('wo') || '', ex = null, target = +(load('target') || 90)
 var off = 0, lastSetAt = null, beeped = true, busy = false, actx = null, tt = null;
 var tab = 'log', ST = null, stAt = 0, stStr = '', exD = null, mode = 'TR', DS = null, dDate = '';
 var Sbase = null, DSbase = null, OB = [], syncing = false, lastSave = 0;
-var curBand = '', run = null, plansView = false, planEdit = null, ended = +(load('ended') || 0), nextNw = load('nw') === '1', sumWait = null, TF = null, tfLoop = null, wakeL = null, rnG = null, RG = [];
+var curBand = '', curWarm = false, run = null, plansView = false, planEdit = null, ended = +(load('ended') || 0), nextNw = load('nw') === '1', sumWait = null, TF = null, tfLoop = null, wakeL = null, rnG = null, RG = [];
 try { run = JSON.parse(load('run') || 'null'); } catch (e) { run = null; }
 
 function load(k) { try { return localStorage.getItem('fl_' + k); } catch (e) { return null; } }
@@ -250,9 +291,15 @@ function call(fn, args, ok, quiet) {
 /* po zápisu: přepočet tabulky na pozadí, pak čerstvé statistiky */
 function bg() { google.script.run.withSuccessHandler(function () { loadStats(); }).withFailureHandler(function () {}).rebuildFromApp(); }
 function applyStats(r) {
-  OB.forEach(function (it) { if (it.type === 'goal' && r.body) r.body.goal = it.goal; }); // neodeslaný cíl má přednost
+  OB.forEach(function (it) { // neodeslané změny mají přednost
+    if (it.type === 'goal' && r.body) r.body.goal = it.goal;
+    if (it.type === 'chal') r.goals = (r.goals || []).filter(function (g) { return g.id !== it.goal.id; }).concat([it.goal]);
+    if (it.type === 'profile') r.profile = it.profile;
+  });
   var str = JSON.stringify(r), changed = str !== stStr;
   ST = r; stStr = str; stAt = Date.now(); store('ST', str);
+  if (typeof applyTheme === 'function') applyTheme();
+  if (tab !== 'gm' && typeof showUnlocks === 'function' && ST.act) showUnlocks(buildAgg(), false);
   if (tab === 'log' && (mode === 'STEPS' || mode === 'BODY')) drawDailyChart();
   if (changed && tab !== 'log') { var y = window.scrollY; renderTab(); window.scrollTo(0, y); }
 }
@@ -278,6 +325,9 @@ function derive() {
   S = JSON.parse(JSON.stringify(Sbase));
   var now = Date.now();
   S.meta = S.meta || {}; S.plans = S.plans || [];
+  var tk = new Date(), tks = tk.getFullYear() + '-' + ('0' + (tk.getMonth() + 1)).slice(-2) + '-' + ('0' + tk.getDate()).slice(-2);
+  S.warmToday = (S.warmToday || []).filter(function () { return !Sbase.now || new Date(Sbase.now).toDateString() === tk.toDateString(); });
+  void tks;
   if (S.current && (now - S.current.end >= 3600000 || (ended && S.current.end <= ended))) { // workout už skončil
     Object.keys(S.info).forEach(function (k) {
       var inf = S.info[k];
@@ -288,8 +338,10 @@ function derive() {
   OB.forEach(function (it) {
     if (it.type === 'set') applySet(it);
     if (it.type === 'delSet' && S.current) S.current.sets = S.current.sets.filter(function (x) { return x.id !== it.id; });
+    if (it.type === 'delSet') S.warmToday = S.warmToday.filter(function (x) { return x.id !== it.id; });
     if (it.type === 'addEx') addExLocal(it.wo, it.name);
     if (it.type === 'editSet' && S.current) S.current.sets.forEach(function (x) { if (x.id === it.id) patchSet(x, it); });
+    if (it.type === 'editSet') S.warmToday.forEach(function (x) { if (x.id === it.id) patchSet(x, it); });
     if (it.type === 'meta') S.meta[it.ex] = { type: it.mtype, dur: it.dur };
     if (it.type === 'plan') { S.plans = S.plans.filter(function (p) { return p.id !== it.plan.id; }); S.plans.push(it.plan); }
     if (it.type === 'delPlan') S.plans = S.plans.filter(function (p) { return p.id !== it.id; });
@@ -305,7 +357,7 @@ function fmtSetC(o) {
   return base + (o.band ? ' [' + o.band + ']' : '');
 }
 function patchSet(x, it) {
-  ['reps', 'w', 'sec', 'band', 'note'].forEach(function (k) { x[k] = it[k]; });
+  ['reps', 'w', 'sec', 'band', 'note', 'warm'].forEach(function (k) { x[k] = it[k]; });
   x.txt = fmtSetC(x); x.pending = true;
 }
 function hhmm(t) { var d = new Date(t); return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -313,6 +365,13 @@ function addExLocal(w, name) {
   S.workouts.forEach(function (x) { if (x.name === w && x.exercises.indexOf(name) < 0) x.exercises.push(name); });
 }
 function applySet(it) {
+  if (it.warm) { // rozcvička: jen do seznamu dnešních rozcviček
+    if (new Date(it.t).toDateString() === new Date().toDateString()) {
+      S.warmToday.unshift({ id: it.qid, ex: it.ex, txt: fmtSetC(it), note: it.note, time: hhmm(it.t), pending: true,
+        reps: it.reps, w: it.w, sec: it.sec, band: it.band, warm: true });
+    }
+    return;
+  }
   if (it.nw || !S.current || it.t - S.current.end >= 3600000) {
     if (S.current) Object.keys(S.info).forEach(function (k) { var inf = S.info[k]; if (inf.today) { inf.prev = { date: '', txt: inf.today.txt, notes: inf.today.notes }; inf.today = null; } });
     S.current = { start: it.t, end: it.t, sets: [] };
@@ -373,13 +432,15 @@ function flush() {
   if (syncing || !OB.length || navigator.onLine === false) return;
   syncing = true; renderSync();
   var it = OB[0], fn, args;
-  if (it.type === 'set') { fn = 'saveSet'; args = [{ qid: it.qid, t: it.t, workout: it.wo, ex: it.ex, reps: it.reps, w: it.w, sec: it.sec, band: it.band, nw: it.nw, note: it.note }]; }
-  if (it.type === 'editSet') { fn = 'updateSet'; args = [{ id: it.id, reps: it.reps, w: it.w, sec: it.sec, band: it.band, note: it.note }]; }
+  if (it.type === 'set') { fn = 'saveSet'; args = [{ qid: it.qid, t: it.t, workout: it.wo, ex: it.ex, reps: it.reps, w: it.w, sec: it.sec, band: it.band, nw: it.nw, warm: it.warm, note: it.note }]; }
+  if (it.type === 'editSet') { fn = 'updateSet'; args = [{ id: it.id, reps: it.reps, w: it.w, sec: it.sec, band: it.band, note: it.note, warm: it.warm }]; }
   if (it.type === 'meta') { fn = 'setExerciseMeta'; args = [it.ex, it.mtype, it.dur]; }
   if (it.type === 'plan') { fn = 'savePlan'; args = [it.plan]; }
   if (it.type === 'delPlan') { fn = 'deletePlan'; args = [it.id]; }
   if (it.type === 'editDaily') { fn = 'updateDaily'; args = [it.kind, { id: it.id, date: it.date, values: it.values, note: it.note }]; }
   if (it.type === 'goal') { fn = 'saveWeightGoal'; args = [it.goal]; }
+  if (it.type === 'chal') { fn = 'saveGoal'; args = [it.goal]; }
+  if (it.type === 'profile') { fn = 'saveProfile'; args = [it.profile]; }
   if (it.type === 'delSet') { fn = 'deleteSet'; args = [it.id]; }
   if (it.type === 'addEx') { fn = 'addExercise'; args = [it.wo, it.name]; }
   if (it.type === 'daily') { fn = 'saveDaily'; args = [it.kind, { qid: it.qid, t: it.t, date: it.date, values: it.values, note: it.note }]; }
@@ -392,7 +453,7 @@ function flush() {
       setState(res.state, true);
     } else if (['delSet', 'addEx', 'editSet', 'meta', 'plan', 'delPlan'].indexOf(it.type) > -1) {
       setState(res, true);
-    } else if (it.type === 'goal') {
+    } else if (it.type === 'goal' || it.type === 'chal' || it.type === 'profile') {
       applyStats(res);
     } else {
       setDS(res, true);
@@ -483,6 +544,8 @@ function renderForm() {
   $('rowReps').style.display = timed ? 'none' : 'flex';
   $('rowSec').style.display = timed ? 'flex' : 'none';
   $('save').style.display = timed ? 'none' : 'block';
+  $('warmTg').className = 'warmtg' + (curWarm ? ' on' : '');
+  $('save').textContent = curWarm ? '🔥 Uložit rozcvičku' : 'Uložit set';
   $('start').style.display = timed ? 'block' : 'none';
   renderBands();
 }
@@ -496,9 +559,23 @@ function renderBands() {
   $('bands').innerHTML = h;
 }
 
+function warmTodayHtml() {
+  var wt = S.warmToday || [];
+  if (!wt.length) return '';
+  var tot = {};
+  wt.forEach(function (x) { var u = x.sec > 0 ? ' s' : '×'; tot[x.ex + u] = (tot[x.ex + u] || 0) + (x.sec > 0 ? x.sec : x.reps); });
+  var h = '<div class="rh" style="margin-top:4px"><span class="warmh" style="font-size:16px">🔥 Rozcvička dnes</span></div><div class="mut">' +
+    Object.keys(tot).map(function (k) { var u = k.slice(-2) === ' s' ? ' s' : '×'; return tot[k] + (u === '×' ? '× ' : ' s ') + esc(k.slice(0, k.length - (u === '×' ? 1 : 2))); }).join(' · ') + '</div>';
+  wt.forEach(function (s) {
+    h += '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span>' + esc(s.ex) + ' <b>' + esc(s.txt) + '</b>' +
+      (s.pending ? '<span class="pend">⏳</span>' : '') + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div>' +
+      '<button class="del" data-del="' + esc(s.id) + '">×</button></div>';
+  });
+  return h;
+}
 function renderToday() {
   var c = S.current;
-  if (!c) { $('today').innerHTML = '<div class="mut">Workout začne prvním uloženým setem.</div>'; return; }
+  if (!c) { $('today').innerHTML = '<div class="mut">Workout začne prvním uloženým setem.</div>' + warmTodayHtml(); return; }
   var h = '<div class="rh"><span style="font-size:16px">Probíhající workout <span class="mut">· ' + pl(c.sets.length, 'set', 'sety', 'setů') + ' · ' + Math.round((c.end - c.start) / 60000) + ' min</span></span></div>';
   c.sets.forEach(function (s) {
     h += '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span>' + esc(s.ex) + ' <b>' + esc(s.txt) + '</b>' +
@@ -506,7 +583,8 @@ function renderToday() {
       (s.id ? '<button class="del" data-del="' + esc(s.id) + '">×</button>' : '') + '</div>';
   });
   h += '<button class="btn2" data-wend="1" style="margin-top:12px">■ Ukončit workout a ukázat souhrn</button>';
-  $('today').innerHTML = h;
+  var wh = warmTodayHtml();
+  $('today').innerHTML = h + (wh ? '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px">' + wh + '</div>' : '');
 }
 
 /* vybere cvik a předvyplní hodnoty (z plánu, jinak podle posledního setu) */
@@ -518,6 +596,7 @@ function selectEx(e, step) {
   $('sec').value = (isTimed(e) && t) || +load('tgt_' + e) || (m && m.dur) || inf.sec || 30; // naposledy nastavený cílový čas
   $('w').value = inf.w ? fmtW(inf.w) : '';
   curBand = inf.band || '';
+  curWarm = false;
   $('note').value = '';
   render();
   $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -526,13 +605,15 @@ function selectEx(e, step) {
 function takeNw() { if (!nextNw) return false; nextNw = false; store('nw', '0'); return true; }
 
 function commitSet(v) {
-  enqueue({ type: 'set', wo: run ? run.name : wo, ex: ex, reps: v.reps || 0, sec: v.sec || 0, w: parseW(), band: curBand,
-    note: $('note').value.trim(), nw: takeNw() });
-  if (ended) { ended = 0; store('ended', '0'); }
+  var warm = curWarm;
+  enqueue({ type: 'set', wo: warm ? '' : run ? run.name : wo, ex: ex, reps: v.reps || 0, sec: v.sec || 0, w: parseW(), band: curBand,
+    note: $('note').value.trim(), nw: warm ? false : takeNw(), warm: warm });
+  if (ended && !warm) { ended = 0; store('ended', '0'); }
   $('note').value = '';
   derive();
-  toast(navigator.onLine === false ? 'Uloženo v telefonu – odešle se po připojení' : 'Uloženo ✔');
-  if (run) advancePlan(); else render();
+  toast((warm ? '🔥 Rozcvička uložena' : 'Uloženo ✔') + (navigator.onLine === false ? ' – odešle se po připojení' : ''));
+  if (typeof gameAfterSave === 'function') gameAfterSave();
+  if (run && !warm) advancePlan(); else render();
 }
 
 function save() {
@@ -767,13 +848,14 @@ var EDIT = null;
 function findSet(id) {
   var x = null;
   if (S.current) S.current.sets.forEach(function (s) { if (s.id === id) x = s; });
+  (S.warmToday || []).forEach(function (s) { if (s.id === id) x = s; });
   if (!x && ST) ST.diary.forEach(function (w) { w.ex.forEach(function (e) { (e.sets || []).forEach(function (s) { if (s.id === id) x = Object.assign({ ex: e.ex }, s); }); }); });
   return x;
 }
 function openSetEdit(id) {
   var s = findSet(id);
   if (!s || !id) { toast('Tento záznam je z formuláře – uprav ho v tabulce', true); return; }
-  EDIT = { kind: 'set', id: id, ex: s.ex, band: s.band || '' };
+  EDIT = { kind: 'set', id: id, ex: s.ex, band: s.band || '', warm: !!s.warm };
   var inf = S.info[s.ex] || {}, bands = (inf.bands || []).slice();
   if (s.band && bands.indexOf(s.band) < 0) bands.unshift(s.band);
   openModal('<h2>Upravit set · ' + esc(s.ex) + '</h2>' +
@@ -782,15 +864,16 @@ function openSetEdit(id) {
     '<div class="bandrow"><span class="lbl">Guma</span><input class="noteIn" id="eBand" style="margin:0" placeholder="bez gumy" value="' + esc(s.band || '') + '"></div>' +
     (bands.length ? '<div class="chips" style="margin-top:6px">' + bands.map(function (b) { return '<button class="chip sm" data-eband="' + esc(b) + '">' + esc(b) + '</button>'; }).join('') + '</div>' : '') +
     '<input class="noteIn" id="eNote" placeholder="Poznámka" value="' + esc(s.note || '') + '">' +
+    '<button class="warmtg' + (s.warm ? ' on' : '') + '" id="eWarm" data-ewarm="1"><span class="sw2"></span><span>🔥 Rozcvička</span></button>' +
     '<div class="mbtns"><button class="save" data-esave="1">Uložit změny</button><button class="btn2" data-close="1">Zrušit</button></div>');
 }
 function saveSetEdit() {
   var g = function (id) { return $(id) ? ($(id).value || '').replace(',', '.') : ''; };
   var it = { id: EDIT.id, reps: parseInt(g('eReps'), 10) || 0, sec: parseInt(g('eSec'), 10) || 0, w: parseFloat(g('eW')) || 0,
-    band: ($('eBand').value || '').trim(), note: ($('eNote').value || '').trim() };
+    band: ($('eBand').value || '').trim(), note: ($('eNote').value || '').trim(), warm: EDIT.warm };
   if (!(it.reps > 0 || it.sec > 0)) { toast('Zadej opakování nebo čas', true); return; }
   var i = OB.findIndex(function (x) { return x.type === 'set' && x.qid === it.id; });
-  if (i > 0 || (i === 0 && !syncing)) { ['reps', 'sec', 'w', 'band', 'note'].forEach(function (k) { OB[i][k] = it[k]; }); saveOB(); }
+  if (i > 0 || (i === 0 && !syncing)) { ['reps', 'sec', 'w', 'band', 'note', 'warm'].forEach(function (k) { OB[i][k] = it[k]; }); saveOB(); }
   else { it.type = 'editSet'; enqueue(it); }
   if (ST) ST.diary.forEach(function (w) { w.ex.forEach(function (e) { (e.sets || []).forEach(function (s) {
     if (s.id !== it.id) return;
@@ -1096,7 +1179,7 @@ function drawLines(id, labels, series, unit, dec, fmtFn, xd, ex) {
 function showTab(t) {
   tab = t;
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.className = b.getAttribute('data-tab') === t ? 'on' : ''; });
-  ['log', 'ov', 'ex', 'bd', 'rn', 'di'].forEach(function (x) { $('v-' + x).style.display = x === t ? 'block' : 'none'; });
+  ['log', 'gm', 'ov', 'ex', 'bd', 'rn', 'di'].forEach(function (x) { $('v-' + x).style.display = x === t ? 'block' : 'none'; });
   document.querySelector('.timer').style.display = t === 'log' && mode === 'TR' ? 'flex' : 'none';
   window.scrollTo(0, 0);
   if (t === 'log') return;
@@ -1110,6 +1193,7 @@ function renderTab() {
   if (tab === 'bd') renderBd();
   if (tab === 'rn') renderRn();
   if (tab === 'di') renderDi();
+  if (tab === 'gm') renderGame();
 }
 var REFRESH = '<button class="refresh" data-refresh="1">↻ obnovit</button>';
 
@@ -1298,6 +1382,7 @@ function saveD() {
   enqueue({ type: 'daily', kind: mode, date: date, values: vals, note: $('dNote') ? $('dNote').value.trim() : '' });
   setDS(DSbase, false); renderDaily();
   toast(navigator.onLine === false ? 'Uloženo v telefonu – odešle se po připojení' : 'Uloženo ✔');
+  if (typeof gameAfterSave === 'function') gameAfterSave();
   if (mode === 'RUN') {
     var km = parseFloat(vals['Vzdálenost (km)']), sec = durSec(vals['Čas']);
     openRunCompare({ k: date, km: km, sec: sec, elev: parseFloat(vals['Převýšení (m)']) || 0, pace: sec / 60 / km, dl: '', isNew: true });
@@ -1550,6 +1635,7 @@ document.addEventListener('click', function (ev) {
   }
   if (d.goaldel) { if (confirm('Smazat cíl hmotnosti?')) { setGoal(null); toast('Cíl smazán'); } return; }
   if (d.eband !== undefined) { $('eBand').value = d.eband; return; }
+  if (d.ewarm) { EDIT.warm = !EDIT.warm; $('eWarm').className = 'warmtg' + (EDIT.warm ? ' on' : ''); return; }
   if (d.dset) { openSetEdit(d.dset); return; }
   if (d.rback) { rnG = null; renderRn(); return; }
   if (d.mtype) {
@@ -1635,6 +1721,11 @@ document.addEventListener('click', function (ev) {
   if (d.band !== undefined) { curBand = d.band; renderBands(); return; }
   if (d.bandnew) { var bn = prompt('Název gumy (např. červená, 25 kg):'); if (bn && bn.trim()) { curBand = bn.trim(); renderBands(); } return; }
   if (d.exmeta) { openExMeta(); return; }
+  if (d.warm) { // rozcvička bývá bez závaží → váhu dočasně schovej
+    curWarm = !curWarm;
+    if (curWarm) { b.dataset.w0 = $('w').value; $('w').value = ''; } else if (b.dataset.w0) $('w').value = b.dataset.w0;
+    renderForm(); return;
+  }
   if (d.s) { $('sec').value = Math.max(5, (parseInt($('sec').value, 10) || 0) + parseInt(d.s, 10)); return; }
   if (b.id === 'start') { startTimed(); return; }
   if (d.wo !== undefined) { wo = d.wo; store('wo', wo); ex = null; plansView = false; planEdit = null; render(); return; }
@@ -1704,6 +1795,7 @@ call('getDailyState', [], function (r) { setDS(r, true); if (mode !== 'TR') rend
 loadStats();
 flush();
 
+/* herní systém je v souboru game.js */
 /* ---------- první spuštění: propojení se serverem ---------- */
 function openSetup() {
   openModal('<h2>Propojení se serverem</h2><div class="mut">Nejjednodušší je otevřít <b>instalační odkaz</b> z listu „Nastavení“ v tabulce (buňka A10). ' +
@@ -1728,4 +1820,6 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 </script>
+<script src="game.js"></script>
+<script>if (typeof applyTheme === 'function' && ST) applyTheme();</script>
 </body></html>
