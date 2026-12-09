@@ -1312,6 +1312,11 @@ function renderDaily() {
     '<div class="dates"><button class="chip' + (dDate === DS.today ? ' on' : '') + '" data-dd="' + DS.today + '">Dnes</button>' +
     '<button class="chip' + (dDate === DS.yesterday ? ' on' : '') + '" data-dd="' + DS.yesterday + '">Včera</button>' +
     '<input type="date" id="dDate" value="' + dDate + '"></div>';
+  if (mode === 'STEPS') {
+    h += '<div class="ln" style="text-align:center;margin:6px 0">' + (dDate === DS.today ? 'Dnes' : kLbl(dDate)) + ': <b id="stepNow">' + fmtN(stepsOn(dDate)) + '</b> kroků</div>' +
+      '<button class="save" data-step1k="1">＋ 1 000 kroků</button>' +
+      '<div class="mut" style="margin:10px 0 4px">Nebo zapiš přesný počet (přepíše hodnotu dne):</div>';
+  }
   k.fields.forEach(function (f, i) {
     var last = k.last[f];
     if (f === 'Čas') {
@@ -1340,6 +1345,22 @@ function renderDaily() {
   drawDailyChart();
 }
 
+/* kroky za den: poslední neodeslaný záznam, jinak hodnota ze serveru */
+function stepsOn(date) {
+  var p = pendingDaily('STEPS')[date];
+  if (p && p['Počet kroků'] !== undefined) return parseFloat(p['Počet kroků']) || 0;
+  var r = DS && DS.kinds.STEPS && DS.kinds.STEPS.recent.filter(function (x) { return x.key === date && x.vals && x.vals['Počet kroků'] !== undefined; })[0];
+  if (r) return parseFloat(r.vals['Počet kroků']) || 0;
+  var d = ST && ST.act && ST.act.days && ST.act.days[date];
+  return (d && d.s) || 0;
+}
+function addSteps1k() {
+  var date = ($('dDate') && $('dDate').value) || DS.today, v = stepsOn(date) + 1000;
+  enqueue({ type: 'daily', kind: 'STEPS', date: date, values: { 'Počet kroků': String(v) }, note: '' });
+  setDS(DSbase, false); renderDaily();
+  toast('👣 ' + fmtN(v) + ' kroků' + (navigator.onLine === false ? ' – odešle se po připojení' : ''));
+  if (typeof gameAfterSave === 'function') gameAfterSave();
+}
 /* neodeslané záznamy z fronty, ať je graf aktuální hned po uložení: { 'd. M.': hodnoty } */
 function pendingDaily(kind) { // { 'yyyy-mm-dd': hodnoty }
   var m = {};
@@ -1671,6 +1692,7 @@ document.addEventListener('click', function (ev) {
     return;
   }
   if (d.dsave) { saveD(); return; }
+  if (d.step1k) { addSteps1k(); return; }
   if (d.ddel) { if (confirm('Smazat tento záznam?')) { removeOrQueue(d.ddel, { type: 'delDaily', kind: mode, id: d.ddel }); setDS(DSbase, false); renderDaily(); } return; }
   if (d.drop) { if (confirm('Opravdu zahodit tento neodeslaný záznam?')) { OB.shift(); saveOB(); derive(); render(); setDS(DSbase, false); if (mode !== 'TR') renderDaily(); flush(); } return; }
   if (d.retry) { if (OB[0]) OB[0].err = ''; flush(); return; }

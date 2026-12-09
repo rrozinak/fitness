@@ -6,7 +6,7 @@
 
    JAK ROZŠIŘOVAT (vše v sekci OBSAH níže):
    - nový odznak     → přidej položku do BADGES
-   - nová kapitola   → přidej do ACTS (nebo pošli kódem od Clauda)
+   - nová kapitola   → přidej řádek do listu Příběh v Google tabulce
    - nová relikvie   → RELICS · nový nález → FINDS
    - nový typ cíle   → GOAL_TYPES (name, fields, title, baseline, eval)
    - nové téma       → THEMES · nová denní výzva → QUESTS
@@ -15,7 +15,9 @@
 /* ============================== OBSAH ============================== */
 
 /* Energie ⚡ – kolik bodů dává který pohyb (rozcvičky se počítají stejně) */
-var ENERGY = { rep: 1, sec: 0.5, steps100: 1, km: 50, workout: 25, weighIn: 5, quest: 40 };
+var ENERGY = { rep: 1, sec: 0.5, steps100: 1.5, km: 50, workout: 75, weighIn: 0, quest: 40 };
+/* Příběh: energie za den ≥ STORY_E[0] → 1 kapitola, ≥ STORY_E[1] → 2 kapitoly (víc ne). Orientačně: 7 000 kroků ≈ 105 ⚡, workout ≈ 75 ⚡ + opakování */
+var STORY_E = [100, 250];
 /* Výprava: 100 ⚡ = 1 km cesty */
 var KM_PER_ENERGY = 0.01;
 
@@ -37,12 +39,12 @@ var THEMES = [
    a aplikace je dostane spolu s tvými daty. Další akty a předměty přidává import od Clauda.
    Tvar dat: acts [{ id, name, km, chapters: [{ km, icon, name, text }] }],
              relics [{ id, icon, r: 'c|r|e|l', slot, name, lore }], finds [{ id, icon, w, name, lore }] */
-var ACTS = [], RELICS = [], FINDS = [];
+var ACTS = [], CHAPTERS = [], OUTLINE = [], RELICS = [], FINDS = [];
 var LABELS = { relics: 'Relikvie', relicsHint: 'za splněné cíle (podle obtížnosti)', finds: 'Nálezy', findsHint: 'občas najdeš něco po workoutu', story: 'Výprava' };
 var RARITY = { c: { name: 'běžná', color: '#cbd5e1' }, r: { name: 'vzácná', color: '#60a5fa' }, e: { name: 'epická', color: '#c084fc' }, l: { name: 'legendární', color: '#facc15' } };
 function loadStory() {
   var st = (ST && ST.story) || {};
-  ACTS = st.acts || []; RELICS = st.relics || []; FINDS = st.finds || [];
+  CHAPTERS = st.chapters || []; OUTLINE = st.outline || []; RELICS = st.relics || []; FINDS = st.finds || [];
   if (st.ranks && st.ranks.length) LEVEL_TITLES = st.ranks;
   if (st.labels) for (var k in st.labels) LABELS[k] = st.labels[k];
 }
@@ -88,7 +90,7 @@ var BADGES = [
   { id: 'q50', icon: '🗞️', name: 'Spolehlivý', desc: 'Splň 50 denních výzev.', test: function (A) { return { v: A.questsDone, n: 50 }; } },
   { id: 'relics5', icon: '🏺', name: 'Sběratel', desc: 'Získej 5 kusů výbavy za cíle.', test: function (A) { return { v: A.relics.length, n: 5 }; } },
   { id: 'finds10', icon: '🎒', name: 'Plný batoh', desc: 'Najdi 10 kusů kořisti.', test: function (A) { return { v: A.findsCount, n: 10 }; } },
-  { id: 'summit', icon: '⛰️', name: 'Konec aktu', desc: 'Dokonči první akt příběhu.', title: 'Hrdina prvního aktu', test: function (A) { return { v: A.expKm, n: (ACTS[0] && ACTS[0].km) || 300 }; } },
+  { id: 'summit', icon: '⛰️', name: 'Konec aktu', desc: 'Dokonči první akt příběhu.', title: 'Hrdina prvního aktu', test: function (A) { var L = A.st.list, a = L[0] && L[0].act, n = L.filter(function (c) { return c.act === a; }).length; return { v: Math.min(A.st.done, n), n: n || 20 }; } },
 ];
 /* Odznaky za každý cvik zvlášť (vytvoří se automaticky): opakování celkem vč. rozcviček */
 var EX_TIERS = [[100, '🥉'], [1000, '🥈'], [5000, '🥇'], [10000, '👑']];
@@ -233,6 +235,7 @@ function dlKey(dl) { var p = String(dl).split('.'); return p.length >= 3 ? p[2].
 function buildAgg() {
   loadStory();
   var A = { today: keyOf(new Date()), days: {}, exDay: {}, runsByDay: {}, wo: [], prs: [] };
+  buildAggCache = A;
   var src = (ST && ST.act && ST.act.days) || {};
   Object.keys(src).forEach(function (k) { A.days[k] = JSON.parse(JSON.stringify(src[k])); A.days[k].ex = A.days[k].ex || {}; });
   var D = function (k) { return (A.days[k] = A.days[k] || { ex: {} }); };
@@ -338,6 +341,12 @@ function buildAgg() {
   A.energyToday = (A.energyDay[A.today] || 0) + (prof.quests || []).filter(function (q) { return q.k === A.today; }).reduce(function (n, q) { return n + (q.xp || ENERGY.quest); }, 0) +
     goals.filter(function (g) { return g.doneAt === A.today; }).reduce(function (n, g) { return n + (g.xp || 0); }, 0);
   A.expKm = A.energy * KM_PER_ENERGY;
+  A.eDay = {};
+  A.keys.forEach(function (k) { A.eDay[k] = A.energyDay[k] || 0; });
+  (prof.quests || []).forEach(function (q) { A.eDay[q.k] = (A.eDay[q.k] || 0) + (q.xp || ENERGY.quest); });
+  goals.forEach(function (g) { if (g.status === 'done' && g.doneAt) A.eDay[g.doneAt] = (A.eDay[g.doneAt] || 0) + (g.xp || 0); });
+  A.st = storyState(A, prof);
+  A.relics = A.relics.concat(A.st.rewards);
 
   // nálezy z workoutů (náhoda daná daty – stejná na všech zařízeních)
   var tw = FINDS.reduce(function (n, f) { return n + f.w; }, 0);
@@ -361,13 +370,59 @@ function levelInfo(E) {
   var title = LEVEL_TITLES.filter(function (t) { return t[0] <= l; }).pop()[1];
   return { lvl: l, from: a, to: b, pct: (E - a) / (b - a), title: title };
 }
+/* ---------- PŘÍBĚH: kapitoly z listu Příběh, odemykání podle aktivních dní ---------- */
 function allChapters() {
-  var acts = ACTS.concat(((gameProfile().content || {}).acts) || []), out = [], base = 0;
-  acts.forEach(function (act, ai) {
-    act.chapters.forEach(function (c, ci) { out.push({ act: act, ai: ai, ci: ci, km: base + c.km, c: c, id: act.id + ':' + ci }); });
-    base += act.km;
-  });
-  return out;
+  return CHAPTERS.map(function (c, i) { return { id: String(c.id), idx: i, act: c.act || '', c: c }; });
+}
+function dayCredit(e) { return e >= STORY_E[1] ? 2 : e >= STORY_E[0] ? 1 : 0; }
+function storyState(A, prof) {
+  var list = allChapters(), start = prof.sStart || A.today, earned = 1; // první kapitola zdarma
+  A.keys.forEach(function (k) { if (k >= start) earned += dayCredit(A.eDay[k] || 0); });
+  var done = Math.min(prof.sDone || 0, list.length);
+  var S = { list: list, start: start, earned: earned, done: done, avail: Math.min(earned, list.length), eToday: A.eDay[A.today] || 0 };
+  S.today = dayCredit(S.eToday);
+  S.rewards = list.slice(0, done).map(function (c) { return c.c.reward; }).filter(Boolean);
+  S.cur = done < list.length ? list[done] : null;
+  S.ready = !!S.cur && done < S.avail;
+  return S;
+}
+function storyHint(S) {
+  if (!S.cur) return '📜 Další kapitoly ještě nejsou napsané. Pošli Claudovi export (🎯 Cíle → 📋 Pro Clauda).';
+  if (S.ready) return '📖 Další kapitola je připravená.';
+  if (S.today >= 2) return '🌙 Dnešní kapitoly máš za sebou (max. 2 denně). Pokračuj zítra.';
+  var need = STORY_E[S.today] - S.eToday;
+  return '⚡ Další kapitola dnes za ' + fmtN(Math.ceil(need)) + ' ⚡ (dnes ' + fmtN(Math.round(S.eToday)) + ' / ' + STORY_E[S.today] + ').';
+}
+function parseChal(txt) {
+  return String(txt || '').split(/\s*\/\s*|\s+nebo\s+/i).map(function (p) {
+    var m = p.trim().match(/^(.*?)\s*[×x]?\s*(\d+)\s*(s|sek\w*)?$/i);
+    return m && m[1] ? { ex: m[1].trim(), n: parseInt(m[2], 10), sec: !!m[3] } : null;
+  }).filter(Boolean);
+}
+function normEx(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
+/* najde odpovídající cvik z tvých cviků (Dřep ~ Dřepy), jinak použije název z výzvy */
+function resolveEx(name) {
+  var known = Object.keys((ST && ST.exDays) || {}).concat(Object.keys(buildAggCache.exTot || {})), n = normEx(name);
+  var hit = known.filter(function (k) { return normEx(k) === n; })[0] ||
+    known.filter(function (k) { var a = normEx(k); return a.length >= 4 && n.length >= 4 && (a.indexOf(n.slice(0, 4)) === 0) && (a.indexOf(n) === 0 || n.indexOf(a) === 0 || a.slice(0, 4) === n.slice(0, 4)); })[0];
+  return hit || name;
+}
+var buildAggCache = {};
+function completeChapter(idx, opt) {
+  var A = buildAgg(), S = A.st, c = S.list[idx];
+  if (!c || idx !== S.done || !S.ready) return;
+  var o = parseChal(c.c.ch)[opt];
+  if (o) {
+    var ex = resolveEx(o.ex), sec = o.sec || isTimedEx(ex);
+    enqueue({ type: 'set', wo: '', ex: ex, reps: sec ? 0 : o.n, sec: sec ? o.n : 0, w: '', band: '', note: 'Výzva příběhu: ' + c.c.name, nw: false, warm: true });
+  }
+  var p = JSON.parse(JSON.stringify(gameProfile()));
+  p.sStart = p.sStart || S.start; p.sDone = idx + 1;
+  saveGameProfile(p);
+  if (typeof derive === 'function') derive();
+  if (c.c.reward) toast('🎒 ' + LABELS.relics + ': ' + relicName(c.c.reward));
+  openChapter(c.id, true);
+  if (typeof gameAfterSave === 'function') gameAfterSave();
 }
 function allRelics() { return RELICS.concat(((gameProfile().content || {}).relics) || []); }
 
@@ -434,7 +489,7 @@ function goalReward(g, A) {
 }
 function relicFor(g, A) {
   var want = g.stars >= 5 ? 'l' : g.stars >= 4 ? 'e' : g.stars >= 3 ? 'r' : 'c';
-  var all = allRelics(), owned = A.relics, order = ['c', 'r', 'e', 'l'];
+  var all = allRelics().filter(function (r) { return r.src !== 'story'; }), owned = A.relics, order = ['c', 'r', 'e', 'l'];
   var pick = all.filter(function (r) { return r.r === want && owned.indexOf(r.id) < 0; })[0];
   for (var i = order.indexOf(want); !pick && i >= 0; i--) pick = all.filter(function (r) { return r.r === order[i] && owned.indexOf(r.id) < 0; })[0];
   if (!pick) pick = all.filter(function (r) { return owned.indexOf(r.id) < 0; })[0];
@@ -512,7 +567,7 @@ function unlockedNow(A) {
   var u = [], L = levelInfo(A.energy);
   for (var l = 2; l <= L.lvl; l++) u.push({ key: 'L' + l, kind: 'level', lvl: l });
   badgeList(A).forEach(function (x) { if (x.got) u.push({ key: 'B:' + x.b.id, kind: 'badge', b: x.b }); });
-  allChapters().forEach(function (c) { if (A.expKm >= c.km) u.push({ key: 'C:' + c.id, kind: 'chapter', c: c }); });
+  A.st.list.forEach(function (c, i) { if (i < A.st.avail && i <= A.st.done) u.push({ key: 'C:' + c.id, kind: 'chapter', c: c }); });
   A.relics.forEach(function (id) { u.push({ key: 'R:' + id, kind: 'relic', id: id }); });
   A.finds.forEach(function (f) { u.push({ key: 'F:' + f.key, kind: 'find', id: f.id }); });
   THEMES.forEach(function (t) { if (L.lvl >= t.lvl && t.lvl > 1) u.push({ key: 'T:' + t.id, kind: 'theme', t: t }); });
@@ -572,25 +627,23 @@ function renderGame() {
   active.sort(function (a, b) { return a.end < b.end ? -1 : 1; }).forEach(function (g) { h += goalCardHtml(g, A); });
   h += '<div class="gbtns"><button class="btn2" data-gnew="1">＋ Nový cíl</button><button class="btn2" data-gexport="1">📋 Pro Clauda</button><button class="btn2" data-gimport="1">⬇ Import</button></div></div>';
 
-  // 4) výprava
-  var chs = allChapters(), cur = null, next = null;
-  chs.forEach(function (c) { if (A.expKm >= c.km) cur = c; else if (!next) next = c; });
-  var actNow = cur ? cur.act : ACTS[0] || ((gameProfile().content || {}).acts || [])[0], actStart = 0;
-  if (!actNow) { h += '<div class="card"><div class="rh"><span>🗺️ ' + esc(LABELS.story) + '</span></div><div class="mut">Příběh se načítá ze serveru – aktualizuj Apps Script na nejnovější verzi.</div></div>'; actNow = null; }
-  if (actNow) {
-  chs.some(function (c) { if (c.act === actNow) { actStart = c.km - c.c.km; return true; } return false; });
-  var inAct = A.expKm - actStart;
-  h += '<div class="card"><div class="rh"><span>🗺️ ' + esc(actNow.name) + '</span><span class="mut">' + fmtN(Math.min(inAct, actNow.km), 1) + ' / ' + actNow.km + ' km</span></div>' +
-    '<div class="route">' + bar(inAct / actNow.km) + chs.filter(function (c) { return c.act === actNow; }).map(function (c) {
-      return '<span class="wp' + (A.expKm >= c.km ? ' on' : '') + '" style="left:' + (c.c.km / actNow.km * 100) + '%"></span>';
-    }).join('') + '</div>' +
-    '<div class="ln">📍 ' + (cur ? esc(cur.c.name) : 'Na začátku cesty') + (next ? ' · další zastávka za <b>' + fmtN(next.km - A.expKm, 1) + ' km</b>' : ' · cíl aktu dosažen!') + '</div>' +
-    '<div class="mut">Každých 100 ⚡ = 1 km příběhu. Tvůj trénink posiluje hrdinu.</div>' +
-    '<div class="chlist">' + chs.filter(function (c) { return c.act === actNow; }).map(function (c) {
-      var open = A.expKm >= c.km;
-      return '<button class="chb' + (open ? '' : ' locked') + '" ' + (open ? 'data-chap="' + c.id + '"' : '') + '><span>' + (open ? c.c.icon : '🔒') + '</span>' +
-        '<span>' + (open ? esc(c.c.name) : '??? · ' + fmtN(c.km - A.expKm, 1) + ' km') + '</span></button>';
-    }).join('') + '</div></div>';
+  // 4) příběh
+  var S = A.st;
+  if (!prof.sStart && ST.story) { var p0 = JSON.parse(JSON.stringify(prof)); p0.sStart = A.today; p0.sDone = p0.sDone || 0; saveGameProfile(p0); }
+  if (!S.list.length) h += '<div class="card"><div class="rh"><span>📖 ' + esc(LABELS.story) + '</span></div><div class="mut">Příběh se načítá z tabulky – aktualizuj Apps Script na nejnovější verzi a spusť upgrade.</div></div>';
+  else {
+    var focus = S.list[Math.min(S.done, S.list.length - 1)], actName = focus.act, inAct = S.list.filter(function (c) { return c.act === actName; });
+    var doneIn = inAct.filter(function (c) { return c.idx < S.done; }).length;
+    h += '<div class="card"><div class="rh"><span>📖 ' + esc(actName || LABELS.story) + '</span><span class="mut">' + doneIn + ' / ' + inAct.length + '</span></div>' + bar(doneIn / Math.max(inAct.length, 1));
+    if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + S.cur.c.icon + ' Číst: ' + esc(S.cur.c.name) + '</button>';
+    else h += '<div class="ln" style="margin-top:8px">' + esc(storyHint(S)) + '</div>';
+    if (!S.ready && S.cur && S.today < 2) h += bar(S.eToday / STORY_E[S.today]);
+    h += '<div class="mut">Kapitola za ' + STORY_E[0] + ' ⚡ za den, druhá za ' + STORY_E[1] + ' ⚡ (víc ne). Druhou půlku odemkne mini-výzva.</div>' +
+      '<div class="chlist">' + inAct.map(function (c) {
+        var open = c.idx < S.done || (c.idx === S.done && S.ready);
+        return '<button class="chb' + (open ? '' : ' locked') + '" ' + (open ? 'data-chap="' + esc(c.id) + '"' : '') + '><span>' + (open ? c.c.icon : '🔒') + '</span>' +
+          '<span>' + (open ? esc(c.c.name) + (c.idx === S.done ? ' ⚔️' : '') : 'Kapitola ' + (c.idx + 1)) + '</span></button>';
+      }).join('') + '</div></div>';
   }
 
   // 5) pohyb celkem (vč. rozcviček)
@@ -635,7 +688,7 @@ function renderGame() {
           (g.status === 'done' ? ' · +' + fmtN(g.xp) + ' ⚡' + (g.relic ? ' · ' + relicName(g.relic) : '') : '') + '</div></div></div>';
       }).join('') + '</div>';
   }
-  h += '<div class="mut" style="margin:6px 0 24px">⚡ energie: 1 opakování = ' + ENERGY.rep + ', 1 s výdrže = ' + ENERGY.sec + ', 100 kroků = ' + ENERGY.steps100 + ', 1 km běhu = ' + ENERGY.km + ', workout = ' + ENERGY.workout + ', vážení = ' + ENERGY.weighIn + '.</div>';
+  h += '<div class="mut" style="margin:6px 0 24px">⚡ energie: 1 opakování = ' + ENERGY.rep + ', 1 s výdrže = ' + ENERGY.sec + ', 1 000 kroků = ' + fmtN(ENERGY.steps100 * 10) + ', 1 km běhu = ' + ENERGY.km + ', workout = ' + ENERGY.workout + '.</div>';
 
   $('v-gm').innerHTML = h;
   drawTotals(A);
@@ -710,10 +763,9 @@ function showUnlocks(A, modal) {
     if (modal) {
       openModal('<h2>🏔️ Vítej ve Výzvách!</h2><div class="ln">Za dosavadní pohyb sis už vysloužil:</div>' +
         '<div class="ln">⬆️ <b>Úroveň ' + L.lvl + '</b> – ' + esc(L.title) + '</div>' +
-        '<div class="ln">⚡ <b>' + fmtN(A.energy) + '</b> energie = ' + fmtN(A.expKm, 1) + ' km příběhu</div>' +
+        '<div class="ln">⚡ <b>' + fmtN(A.energy) + '</b> energie</div>' +
         '<div class="ln">🏅 <b>' + now.filter(function (u) { return u.kind === 'badge'; }).length + '</b> odznaků · 🎒 <b>' + A.findsCount + '</b> ' + esc(LABELS.finds.toLowerCase()) + '</div>' +
-        '<div class="ln">📖 <b>' + now.filter(function (u) { return u.kind === 'chapter'; }).length + '</b> kapitol příběhu</div>' +
-        '<div class="mut" style="margin-top:8px">Začni první kapitolou.</div>' +
+        '<div class="mut" style="margin-top:8px">Příběh začíná teď: kapitolu odemkne ' + STORY_E[0] + ' ⚡ za den, druhou ' + STORY_E[1] + ' ⚡. Ta první čeká už dnes.</div>' +
         '<div class="mbtns">' + (allChapters()[0] ? '<button class="save" data-chap="' + allChapters()[0].id + '">📖 Číst první kapitolu</button>' : '') + '<button class="btn2" data-close="1">Později</button></div>');
       confetti();
     }
@@ -746,14 +798,31 @@ function gameAfterSave() {
 }
 
 /* ---------- modální okna ---------- */
-function openChapter(id) {
-  var all = allChapters(), i = -1;
-  all.forEach(function (x, j) { if (x.id === id) i = j; });
-  if (i < 0) return;
-  var c = all[i], nx = all[i + 1], A = buildAgg();
-  openModal('<div class="mut">' + esc(c.act.name) + ' · ' + fmtN(c.km) + '. km</div><h2>' + c.c.icon + ' ' + esc(c.c.name) + '</h2><div class="story">' + esc(c.c.text) + '</div>' +
-    '<div class="mbtns">' + (nx && A.expKm >= nx.km ? '<button class="save" data-chap="' + nx.id + '">Další kapitola ›</button>' : '') +
-    '<button class="btn2" data-close="1">Zavřít</button></div>' + (nx && A.expKm < nx.km ? '<div class="mut" style="margin-top:10px;text-align:center">Další kapitola za ' + fmtN(nx.km - A.expKm, 1) + ' km cesty</div>' : ''));
+function openChapter(id, justDone) {
+  var A = buildAgg(), S = A.st, c = S.list.filter(function (x) { return x.id === String(id); })[0];
+  if (!c) return;
+  var i = c.idx;
+  if (i > S.done || (i === S.done && !S.ready)) return;
+  var done = i < S.done, h = '<div class="mut">' + esc(c.act) + ' · kapitola ' + (i + 1) + '</div><h2>' + c.c.icon + ' ' + esc(c.c.name) + '</h2>' +
+    '<div class="story">' + esc(c.c.t1) + '</div>';
+  if (!done) {
+    var opts = parseChal(c.c.ch);
+    h += '<div class="card" style="margin:14px 0 4px;border:1px solid var(--acc)"><div class="rh"><span>⚔️ Výzva</span></div>' +
+      '<div class="mut" style="margin-bottom:8px">Splň jednu možnost a potvrď. Zapíše se jako rozcvička a odkryje se pokračování.</div>' +
+      (opts.length ? opts.map(function (o, k) {
+        var ex = resolveEx(o.ex), sec = o.sec || isTimedEx(ex);
+        return '<button class="save" style="margin-top:6px" data-chdone="' + i + '|' + k + '">✔ Hotovo: ' + (sec ? o.n + ' s ' : o.n + '× ') + esc(ex) + '</button>';
+      }).join('') : '<button class="save" data-chdone="' + i + '|0">✔ Pokračovat</button>') + '</div>' +
+      '<div class="mbtns"><button class="btn2" data-close="1">Později</button></div>';
+  } else {
+    h += '<div class="story" style="border-top:1px solid #2a2f3a;padding-top:12px">' + esc(c.c.t2) + '</div>';
+    if (c.c.reward && relicName(c.c.reward)) h += '<div class="ln">🎒 ' + esc(LABELS.relics) + ': <b>' + esc(relicName(c.c.reward)) + '</b></div>';
+    var nx = S.list[i + 1], canNext = nx && (nx.idx < S.done || (nx.idx === S.done && S.ready));
+    h += '<div class="mbtns">' + (canNext ? '<button class="save" data-chap="' + esc(nx.id) + '">Další kapitola ›</button>' : '') + '<button class="btn2" data-close="1">Zavřít</button></div>' +
+      (!canNext && i === S.done - 1 ? '<div class="mut" style="margin-top:10px;text-align:center">' + esc(storyHint(S)) + '</div>' : '');
+  }
+  openModal(h);
+  if (justDone) { var m = document.querySelector('#mbox .story + .story'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 function openBadge(id) {
   var x = badgeList(buildAgg()).filter(function (y) { return y.b.id === id; })[0]; if (!x) return;
@@ -854,11 +923,12 @@ function exportForClaude() {
   lines.push('', 'Aktivní cíle: ' + (gameGoals().filter(function (g) { return g.status === 'active'; }).map(function (g) { return g.title + ' (do ' + g.end + ')'; }).join('; ') || 'žádné'));
   var hist = gameGoals().filter(function (g) { return g.status !== 'active'; });
   lines.push('Historie: splněno ' + hist.filter(function (g) { return g.status === 'done'; }).length + ', nesplněno ' + hist.filter(function (g) { return g.status === 'failed'; }).length + ', vzdáno ' + hist.filter(function (g) { return g.status === 'given'; }).length);
-  var chs = allChapters(), openC = chs.filter(function (c) { return A.expKm >= c.km; });
-  lines.push('', 'PŘÍBĚH: ' + openC.length + ' / ' + chs.length + ' kapitol odemčeno (' + fmtN(A.expKm, 1) + ' km). Akty: ' + ACTS.concat((gameProfile().content || {}).acts || []).map(function (a) { return a.id + ' „' + a.name + '“ (' + a.km + ' km)'; }).join(', '));
-  lines.push('Poslední odemčené kapitoly: ' + openC.slice(-3).map(function (c) { return c.c.name + ' – ' + c.c.text.slice(0, 160).replace(/\s+/g, ' ') + '…'; }).join(' | '));
+  var S = A.st, last = S.list.slice(Math.max(0, S.done - 3), S.done);
+  lines.push('', 'PŘÍBĚH: dokončeno ' + S.done + ' z ' + S.list.length + ' napsaných kapitol (zbývá ' + (S.list.length - S.done) + '). Aktuální akt: ' + (S.cur ? S.cur.act : (S.list[S.list.length - 1] || {}).act || '–') + '. Tempo: ' + fmtN(S.done / Math.max(1, (kDay(A.today) - kDay(S.start) + 1)), 1) + ' kapitoly denně.');
+  lines.push('Poslední dokončené: ' + (last.map(function (c) { return (c.idx + 1) + '. ' + c.c.name + ' – ' + String(c.c.t2).slice(-220).replace(/\s+/g, ' '); }).join(' | ') || '–'));
   lines.push('Výbava hrdiny: ' + (A.relics.map(relicName).join(', ') || 'zatím nic'));
-  if (ST && ST.story && ST.story.notes) lines.push('', ST.story.notes);
+  if (OUTLINE.length) lines.push('', 'OSNOVA PŘÍBĚHU:', OUTLINE.map(function (r) { return '## ' + r[0] + '\n' + r[1]; }).join('\n'));
+  lines.push('', 'NOVÉ KAPITOLY: dodej jako .xlsx se sloupci Č. | Akt | Ikona | Název | Text 1 | Výzva (např. Dřep 30 / Kliky 10) | Text 2 | Odměna (ID předmětu), k připojení na konec listu Příběh; nové předměty pro list Předměty (Typ | ID | Ikona | Název | Popis | Vzácnost | Slot | Váha | Úroveň | Zdroj).');
   lines.push('', 'FORMÁT IMPORTU (pro Clauda): FIT1:<base64 JSON>, JSON = {"goals":[{"type":…,"p":{…},"days":7,"start":"yyyy-mm-dd"(nepovinné),"title":"…"(nepovinné),"story":"…","xp":… (nepovinné)}],"acts":[{"id","name","km","chapters":[{"km","icon","name","text"}]}],"relics":[{"id","icon","r":"c|r|e|l","name","lore"}]}');
   lines.push('Typy cílů: ' + Object.keys(GOAL_TYPES).map(function (id) { return id + '{' + GOAL_TYPES[id].fields.map(function (f) { return f.k; }).join(',') + '}'; }).join(' ') + ' (pace = min/km desetinně, what = w|r)');
   return lines.join('\n');
@@ -896,6 +966,7 @@ document.addEventListener('click', function (ev) {
   if (!b) return;
   var d = b.dataset;
   if (d.chap) { openChapter(d.chap); return; }
+  if (d.chdone) { var pr = d.chdone.split('|'); completeChapter(+pr[0], +pr[1]); return; }
   if (d.badge) { openBadge(d.badge); return; }
   if (d.relic) { openLore(allRelics().filter(function (r) { return r.id === d.relic; })[0], 'relic'); return; }
   if (d.find) { openLore(FINDS.filter(function (f) { return f.id === d.find; })[0], 'find'); return; }
