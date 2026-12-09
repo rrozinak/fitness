@@ -19,11 +19,8 @@ var ENERGY = { rep: 1, sec: 0.5, steps100: 1, km: 50, workout: 25, weighIn: 5, q
 /* Výprava: 100 ⚡ = 1 km cesty */
 var KM_PER_ENERGY = 0.01;
 
-/* Úrovně a tituly (titul se odemkne dosažením úrovně) */
-var LEVEL_TITLES = [
-  [1, 'Nováček'], [3, 'Učeň stezky'], [6, 'Poutník'], [10, 'Strážce brodu'], [15, 'Horal'],
-  [20, 'Železný poutník'], [27, 'Mistr pohybu'], [35, 'Nezdolný'], [45, 'Legenda hřebene'], [60, 'Mýtus'],
-];
+/* Hodnosti/tituly podle úrovně – přicházejí z příběhu na serveru (STORY.ranks) */
+var LEVEL_TITLES = [[1, 'Nováček']];
 
 /* Barevná témata – odemykají se úrovní */
 var THEMES = [
@@ -36,70 +33,19 @@ var THEMES = [
   { id: 'rose', name: 'Růže svítání', lvl: 35, acc: '#fb7185', ink: '#2e0710' },
 ];
 
-/* VÝPRAVA – příběh. km = kde se kapitola odemkne (od začátku aktu). */
-var ACTS = [
-  {
-    id: 'a1', name: 'Akt I · Kronika Železného hřebene', km: 300,
-    chapters: [
-      { km: 0, icon: '🏚️', name: 'Tichý dvůr', text: 'Země Klidu usnula. Lidé zapomněli, že nohy nejsou jen na cestu k lednici, a nad údolími se rozlila Mlha Pohodlí – měkká, teplá a nebezpečně příjemná. Jen ty ses jednoho rána probudil s divným pocitem v lýtkách. Na plotě sedí kos a kriticky si tě prohlíží. „Vojtěch,“ představí se. „A ty jsi podle všeho ten, kdo konečně vstal. Na Železném hřebeni mlčí zvony. Dokud znovu nezazní, nikdo se neprobudí. Jdeme?“' },
-      { km: 2, icon: '🌾', name: 'Brána u mlýna', text: 'Starý mlýn stojí, kolo zarostlé mechem. Vojtěch ti přistane na rameni: „Vidíš to? Kolo se točí, jen když teče voda. S tebou je to stejné.“ Opřeš se do lopatek a kolo s vrzáním povolí. Někde v dálce, sotva slyšitelně, cinkne první zvon. Mlynářka vyběhne ven, zamžourá do slunce a poprvé po letech se protáhne. „To jsi udělal ty?“ Pokrčíš rameny. Tvoje svaly už vědí odpověď.' },
-      { km: 6, icon: '🌊', name: 'Brod přes Studenou', text: 'Řeka Studená je přesně tak studená, jak zní. Most odnesla jarní voda a jediná cesta vede brodem. „Kdo se bojí vody, nechodí do hor,“ prohlásí Vojtěch z bezpečí tvého batohu. Kameny kloužou, proud tlačí, ale každý krok je jistější než ten předchozí. Na druhém břehu ti cvakají zuby – a přesto se směješ. Pod hladinou se zablýskne hladký kamínek. Někdo tudy kdysi prošel před tebou.' },
-      { km: 12, icon: '🍺', name: 'Hostinec U Zlomené činky', text: 'Hostinský leští půllitry a nad výčepem visí obří rezavá činka zlomená v půli. „Tu zlomil poslední Strážce hřebene,“ vypráví. „Říkal, že síla se neměří tím, co zvedneš jednou, ale tím, co zvedáš každý den.“ Pak se odmlčí. „Od té doby sem chodí jen lidi z Mlhy. Sedí, kývají a čekají na zítřek.“ Vojtěch si ukradne drobek chleba a zašeptá: „Zítřek nepřijde. Jdeme dneska.“' },
-      { km: 20, icon: '🪨', name: 'Kamenný les', text: 'Stromy tu zkameněly uprostřed pohybu – větve napůl zdvižené, kořeny napůl vytažené ze země. „Mlha Pohodlí,“ zašeptá Vojtěch. „Zastavily se, protože bylo pohodlnější nerůst.“ Když procházíš mezi nimi, slyšíš tiché praskání. Kde šlápneš, kámen se rozpouští zpátky v kůru a z jedné větve vyrazí zelený lístek. Ohlédneš se: za tebou vede pruh živého lesa. Tvoje stopa léčí.' },
-      { km: 30, icon: '😴', name: 'Vesnice spáčů', text: 'Celá vesnice spí. Kovář spí u kovadliny, pekař v díži, starosta na lavičce s rozepsaným projevem „O zítřejším začátku“. Vojtěch je neúnavně budí zpěvem, ale nic. Pak si všimneš: kdykoli uděláš dřep, některý spáč se v polospánku protáhne. Uděláš deset. Dvacet. U padesátého se kovář posadí, zívne a řekne: „Hm. Asi bych mohl jít kovat.“ Pohyb je nakažlivý. Pamatuj si to.' },
-      { km: 45, icon: '🌉', name: 'Most nad Šedou roklí', text: 'Visutý most přes Šedou rokli má víc děr než prken. Uprostřed sedí troll s cedulí: MÝTNÉ – JEDNA VÝMLUVA. „Každý, kdo tu chce projít, mi musí dát jednu výmluvu,“ zabručí. „Mám jich už plnou sbírku. ‚Nemám čas.‘ ‚Začnu v pondělí.‘ ‚Bolí mě koleno, asi.‘“ Prohledáš kapsy. Žádnou nemáš. Troll se zamračí, pak se poprvé za sto let usměje a ustoupí. „Takového jsem tu ještě neměl.“' },
-      { km: 60, icon: '🔔', name: 'Klášter Ranních zvonů', text: 'Mniši tu kdysi zvonili každé ráno, aby probudili celé údolí. Teď je zvonice prázdná a provazy ztuhlé. Nejstarší mnich ti podá kartáč a kbelík: „Zvon se nerozezní silou. Rozezní se rytmem.“ Celý den taháš provaz – nahoru, dolů, nahoru, dolů. Ruce pálí. Večer zvon poprvé odpoví hlubokým tónem, který ti projede až do kostí. Mlha v údolí ucukne o kus zpátky.' },
-      { km: 80, icon: '🫧', name: 'Bažiny Pohodlí', text: 'Tady je Mlha nejhustší. Bažina je teplá jako vana, mech měkký jako polštář a ze všech stran šeptá: „Odpočiň si. Zasloužíš si to. Jen pět minut. Jen jeden díl.“ Vojtěch ti klove do ucha, ale i on zívá. Tvoje nohy těžknou. Pak si vzpomeneš na kováře, na trolla, na zvon. Uděláš krok. Pak další. Bažina zklamaně zabublá. Odpočinek si zasloužíš – ale až nahoře.' },
-      { km: 105, icon: '⚒️', name: 'Kovárna pod skálou', text: 'Kovář z vesnice spáčů tě předběhl zkratkou a čeká u výhně. „Slyšel jsem, že jdeš na hřeben. Bez pořádného vybavení tě vítr sfoukne.“ Místo meče ti ale ukove obyčejnou železnou tyč. „Zvedej ji,“ řekne. „Každý den. Až ti přijde lehká, přijď si pro těžší.“ Vojtěch se chechtá. Ty ne. Chápeš, že tohle je ta nejdůležitější zbraň.' },
-      { km: 135, icon: '🌬️', name: 'Sedlo větrů', text: 'Vítr v sedle je tak silný, že Vojtěch letí pozpátku. Jediná cesta vede po hřebínku širokém jako lavička. Krok – výdrž – krok. Uprostřed potkáš poutnici, která se vrací. „Otočila jsem to,“ přizná. „Bylo to moc těžké.“ Dlouho se díváš na vrchol. Pak jí podáš ruku. „Pojď. Ve dvou to fouká míň.“ Nahoře na konci sedla se rozezní druhý zvon.' },
-      { km: 170, icon: '🧊', name: 'Ledová jeskyně', text: 'Uvnitř hory je ticho tak hluboké, že slyšíš vlastní tep. Na ledových stěnách jsou vyryta jména všech Strážců, kteří tudy prošli. Pod posledním je volné místo. Vojtěch nervózně čechrá peří: „Nepiš tam nic. Jestli to vzdáš, bude to trapné.“ Vezmeš kámen a vyryješ do ledu první písmeno svého jména. Zbytek dopíšeš, až se vrátíš z vrcholu.' },
-      { km: 210, icon: '🛖', name: 'Pastýřská chata', text: 'Stará pastýřka ti nalije horký čaj a dlouho tě pozoruje. „Víš, proč hřeben ztichl?“ zeptá se. „Strážci nezemřeli. Jen jednoho dne řekli ‚dneska ne‘. A pak zítra taky. A tak to šlo, až zapomněli, jak se chodí.“ Podá ti hůl s vyřezanými zářezy. „Každý zářez je den, kdy někdo řekl ‚dneska ano‘. Přidej svůj.“ Hůl je těžká. Je jich na ní tisíce.' },
-      { km: 255, icon: '🧗', name: 'Poslední stěna', text: 'Před vrcholem se tyčí kolmá stěna. Žádná zkratka, žádný výtah, žádné „ještě pět minut“. Jen ty, skála a všechno, co jsi cestou nasbíral: síla z mlýna, vytrvalost z brodu, rytmus ze zvonice, tvrdost z kovárny. Vojtěch tentokrát mlčí a jen ti sedí na rameni. Chyt. Krok. Dech. Chyt. Když se přehoupneš přes hranu, slyšíš, jak se pod tebou probouzí celé údolí.' },
-      { km: 300, icon: '⛰️', name: 'Vrchol Železného hřebene', text: 'Na vrcholu stojí Velký zvon. Rozhoupeš ho – a jeho hlas se rozlije přes celou Zemi Klidu. Mlha Pohodlí se trhá na cáry, lidé v údolích vstávají, protahují se, vybíhají ven. Vojtěch tančí ve vzduchu. Pak si všimneš, že za hřebenem se táhne další, vyšší pohoří, které na žádné mapě není. Nad ním visí jiná, temnější mlha. „No,“ řekne Vojtěch, „aspoň se nebudeme nudit.“ — Konec prvního aktu. Pokračování si vyžádej u Clauda.' },
-    ],
-  },
-];
-
-/* Relikvie – odměna za splněné cíle (podle obtížnosti). Každá jen jednou. */
+/* PŘÍBĚH, VÝBAVA A KOŘIST jsou soukromé: jsou v Apps Scriptu (konstanta STORY) na tvém Google Disku
+   a aplikace je dostane spolu s tvými daty. Další akty a předměty přidává import od Clauda.
+   Tvar dat: acts [{ id, name, km, chapters: [{ km, icon, name, text }] }],
+             relics [{ id, icon, r: 'c|r|e|l', slot, name, lore }], finds [{ id, icon, w, name, lore }] */
+var ACTS = [], RELICS = [], FINDS = [];
+var LABELS = { relics: 'Relikvie', relicsHint: 'za splněné cíle (podle obtížnosti)', finds: 'Nálezy', findsHint: 'občas najdeš něco po workoutu', story: 'Výprava' };
 var RARITY = { c: { name: 'běžná', color: '#cbd5e1' }, r: { name: 'vzácná', color: '#60a5fa' }, e: { name: 'epická', color: '#c084fc' }, l: { name: 'legendární', color: '#facc15' } };
-var RELICS = [
-  { id: 'kamen', icon: '🪨', r: 'c', name: 'Kamínek z brodu', lore: 'Hladký od tisíců kroků. Připomíná, že i řeka se prosadí vytrvalostí, ne silou.' },
-  { id: 'kompas', icon: '🧭', r: 'c', name: 'Kompas bez střelky', lore: 'Ukazuje vždy směrem k tomu, čemu ses dnes chtěl vyhnout.' },
-  { id: 'lahev', icon: '🫙', r: 'c', name: 'Lahvička ranní rosy', lore: 'Nasbíraná v pět ráno. Kdo ji vypije, už nikdy nezmáčkne „odložit budík“.' },
-  { id: 'pirko', icon: '🪶', r: 'c', name: 'Vojtěchovo pírko', lore: 'Kos tvrdí, že mu vypadlo náhodou. Ve skutečnosti ti ho dal, protože jsi ho dojal.' },
-  { id: 'svicka', icon: '🕯️', r: 'c', name: 'Svíčka z hostince', lore: 'Hoří přesně tak dlouho, jako trvá jedna pořádná rozcvička.' },
-  { id: 'ostruha', icon: '⚙️', r: 'r', name: 'Ozubené kolo mlýna', lore: 'Malý díl, který rozhýbal velký stroj. Jako jeden set, který rozhýbe celý den.' },
-  { id: 'zvonek', icon: '🔔', r: 'r', name: 'Zvoneček novice', lore: 'Zazvoní sám pokaždé, když místo „zítra“ řekneš „teď“.' },
-  { id: 'mapa', icon: '🗺️', r: 'r', name: 'Mapa nakreslená krokem', lore: 'Neukazuje cestu dopředu. Ukazuje, kolik už jsi ušel. Je překvapivě dlouhá.' },
-  { id: 'hul', icon: '🦯', r: 'r', name: 'Pastýřská hůl se zářezy', lore: 'Tisíce zářezů od lidí, kteří řekli „dneska ano“. Jeden z nich je tvůj.' },
-  { id: 'kladivo', icon: '🔨', r: 'e', name: 'Kladivo kováře spáčů', lore: 'Kovář ho prý nepoužil dvacet let. Pak jsi přišel ty a vzbudil ho dřepy.' },
-  { id: 'tyc', icon: '🏋️', r: 'e', name: 'Železná tyč z kovárny', lore: 'Až ti přijde lehká, přijď si pro těžší. To je celé tajemství síly.' },
-  { id: 'vymluva', icon: '📜', r: 'e', name: 'Trollova sbírka výmluv', lore: 'Stovky výmluv svázaných provázkem. Troll ti ji věnoval – tobě už nebude k ničemu.' },
-  { id: 'led', icon: '❄️', r: 'e', name: 'Úlomek ledové jeskyně', lore: 'Nikdy neroztaje. Jako odhodlání, které se jednou opravdu rozhodne.' },
-  { id: 'srdce', icon: '❤️‍🔥', r: 'l', name: 'Srdce hory', lore: 'Bije v rytmu tvých kroků. Když se zastavíš, bije pomaleji – a smutně.' },
-  { id: 'zvon', icon: '🛎️', r: 'l', name: 'Srdce Velkého zvonu', lore: 'Jeho tón probouzí celá údolí. Teď zní i v tobě.' },
-  { id: 'koruna', icon: '👑', r: 'l', name: 'Koruna Strážců', lore: 'Nenosí ji ten nejsilnější, ale ten, kdo se nejčastěji vrátil na cestu.' },
-];
-
-/* Nálezy – náhodná kořist z dokončených workoutů (w = váha šance) */
-var FINDS = [
-  { id: 'ponozka', icon: '🧦', w: 10, name: 'Ponožka hrdiny', lore: 'Jen jedna. Druhá je prý pořád na vrcholu hřebene.' },
-  { id: 'protein', icon: '🥤', w: 10, name: 'Prošlý proteinový sáček', lore: 'Datum spotřeby: 1987. Nejez. Ale je to krásná připomínka.' },
-  { id: 'gumicka', icon: '🎗️', w: 9, name: 'Ztracená gumička do vlasů', lore: 'Každá posilovna jich má tisíce. Tuhle jsi našel ty.' },
-  { id: 'jablko', icon: '🍎', w: 9, name: 'Jablko poutníka', lore: 'Jedno denně a doktor se nestačí divit.' },
-  { id: 'lahev', icon: '🧴', w: 8, name: 'Zapomenutá láhev', lore: 'Pořád napůl plná. Optimistická láhev.' },
-  { id: 'rucnik', icon: '🧻', w: 8, name: 'Ručník se jménem „Pepa“', lore: 'Pepo, jestli tohle čteš, máme ho.' },
-  { id: 'lano', icon: '🪢', w: 6, name: 'Švihadlo s uzlem', lore: 'Uzel zůstal po jedné odvážné kombinaci dvojšvihů.' },
-  { id: 'medaile', icon: '🥉', w: 5, name: 'Bronzová medaile z roku nula', lore: 'Za třetí místo v závodě, který nikdo nepamatuje.' },
-  { id: 'ploutev', icon: '🧤', w: 5, name: 'Rukavice bez prstů', lore: 'Vypadají drsně. Funkce: vypadat drsně.' },
-  { id: 'zvoncek', icon: '🎐', w: 4, name: 'Větrná zvonkohra', lore: 'Zvoní, jen když se hýbeš. Nikdy nezvoní na gauči.' },
-  { id: 'kniha', icon: '📕', w: 4, name: '„Jak začít v pondělí“', lore: 'Kniha má 300 stran. Všechny jsou prázdné.' },
-  { id: 'kotouc', icon: '💿', w: 3, name: 'Kotouč 1,25 kg', lore: 'Nejmenší kotouč, největší pokrok.' },
-  { id: 'kristal', icon: '🔮', w: 2, name: 'Křišťál vytrvalosti', lore: 'Svítí slabě. S každým workoutem o kousek víc.' },
-  { id: 'pero', icon: '🪽', w: 2, name: 'Pírko z křídla Vojtěchova dědy', lore: 'Legendární kos, který prý jednou přeletěl hřeben bez zastávky.' },
-  { id: 'hodinky', icon: '⌚', w: 1, name: 'Hodinky, které jdou jen při pohybu', lore: 'Na gauči se zastaví. Logicky.' },
-  { id: 'drak', icon: '🐉', w: 1, name: 'Dračí šupina', lore: 'Nikdo neví, odkud se vzala. Vojtěch tvrdí, že o tom nechce mluvit.' },
-];
+function loadStory() {
+  var st = (ST && ST.story) || {};
+  ACTS = st.acts || []; RELICS = st.relics || []; FINDS = st.finds || [];
+  if (st.ranks && st.ranks.length) LEVEL_TITLES = st.ranks;
+  if (st.labels) for (var k in st.labels) LABELS[k] = st.labels[k];
+}
 var FIND_CHANCE = 0.3; // šance na nález za každý workout
 
 /* ODZNAKY – test(A) vrací true/false nebo { v: hodnota, n: cíl } pro průběh. hidden = skrytý, dokud ho nezískáš. */
@@ -140,9 +86,9 @@ var BADGES = [
   { id: 'g5star', icon: '🌟', name: 'Odvážný závazek', desc: 'Splň cíl s 5 hvězdičkami.', hidden: true, test: function (A) { return A.hardDone; } },
   { id: 'q7', icon: '📜', name: 'Plnič úkolů', desc: 'Splň 7 denních výzev.', test: function (A) { return { v: A.questsDone, n: 7 }; } },
   { id: 'q50', icon: '🗞️', name: 'Spolehlivý', desc: 'Splň 50 denních výzev.', test: function (A) { return { v: A.questsDone, n: 50 }; } },
-  { id: 'relics5', icon: '🏺', name: 'Sběratel', desc: 'Získej 5 relikvií.', test: function (A) { return { v: A.relics.length, n: 5 }; } },
-  { id: 'finds10', icon: '🎒', name: 'Plný batoh', desc: 'Najdi 10 předmětů.', test: function (A) { return { v: A.findsCount, n: 10 }; } },
-  { id: 'summit', icon: '⛰️', name: 'Na vrcholu', desc: 'Dokonči první akt výpravy.', title: 'Strážce zvonu', test: function (A) { return { v: A.expKm, n: 300 }; } },
+  { id: 'relics5', icon: '🏺', name: 'Sběratel', desc: 'Získej 5 kusů výbavy za cíle.', test: function (A) { return { v: A.relics.length, n: 5 }; } },
+  { id: 'finds10', icon: '🎒', name: 'Plný batoh', desc: 'Najdi 10 kusů kořisti.', test: function (A) { return { v: A.findsCount, n: 10 }; } },
+  { id: 'summit', icon: '⛰️', name: 'Konec aktu', desc: 'Dokonči první akt příběhu.', title: 'Hrdina prvního aktu', test: function (A) { return { v: A.expKm, n: (ACTS[0] && ACTS[0].km) || 300 }; } },
 ];
 /* Odznaky za každý cvik zvlášť (vytvoří se automaticky): opakování celkem vč. rozcviček */
 var EX_TIERS = [[100, '🥉'], [1000, '🥈'], [5000, '🥇'], [10000, '👑']];
@@ -285,6 +231,7 @@ function dlKey(dl) { var p = String(dl).split('.'); return p.length >= 3 ? p[2].
 
 /* Souhrn všech dat pro hru (server + neodeslané záznamy z fronty) */
 function buildAgg() {
+  loadStory();
   var A = { today: keyOf(new Date()), days: {}, exDay: {}, runsByDay: {}, wo: [], prs: [] };
   var src = (ST && ST.act && ST.act.days) || {};
   Object.keys(src).forEach(function (k) { A.days[k] = JSON.parse(JSON.stringify(src[k])); A.days[k].ex = A.days[k].ex || {}; });
@@ -621,14 +568,16 @@ function renderGame() {
   // 3) cíle
   var goals = gameGoals(), active = goals.filter(function (g) { return g.status === 'active'; });
   h += '<div class="card"><div class="rh"><span>🎯 Cíle a závazky</span><span class="mut">' + pl(active.length, 'aktivní', 'aktivní', 'aktivních') + '</span></div>';
-  if (!active.length) h += '<div class="mut">Žádný aktivní cíl. Zavaž se k něčemu – za splnění dostaneš energii, relikvii a amulet.</div>';
+  if (!active.length) h += '<div class="mut">Žádný aktivní cíl. Zavaž se k něčemu – za splnění dostaneš energii, ' + esc(LABELS.relics.toLowerCase()) + ' a amulet.</div>';
   active.sort(function (a, b) { return a.end < b.end ? -1 : 1; }).forEach(function (g) { h += goalCardHtml(g, A); });
   h += '<div class="gbtns"><button class="btn2" data-gnew="1">＋ Nový cíl</button><button class="btn2" data-gexport="1">📋 Pro Clauda</button><button class="btn2" data-gimport="1">⬇ Import</button></div></div>';
 
   // 4) výprava
   var chs = allChapters(), cur = null, next = null;
   chs.forEach(function (c) { if (A.expKm >= c.km) cur = c; else if (!next) next = c; });
-  var actNow = cur ? cur.act : ACTS[0], actStart = 0;
+  var actNow = cur ? cur.act : ACTS[0] || ((gameProfile().content || {}).acts || [])[0], actStart = 0;
+  if (!actNow) { h += '<div class="card"><div class="rh"><span>🗺️ ' + esc(LABELS.story) + '</span></div><div class="mut">Příběh se načítá ze serveru – aktualizuj Apps Script na nejnovější verzi.</div></div>'; actNow = null; }
+  if (actNow) {
   chs.some(function (c) { if (c.act === actNow) { actStart = c.km - c.c.km; return true; } return false; });
   var inAct = A.expKm - actStart;
   h += '<div class="card"><div class="rh"><span>🗺️ ' + esc(actNow.name) + '</span><span class="mut">' + fmtN(Math.min(inAct, actNow.km), 1) + ' / ' + actNow.km + ' km</span></div>' +
@@ -636,12 +585,13 @@ function renderGame() {
       return '<span class="wp' + (A.expKm >= c.km ? ' on' : '') + '" style="left:' + (c.c.km / actNow.km * 100) + '%"></span>';
     }).join('') + '</div>' +
     '<div class="ln">📍 ' + (cur ? esc(cur.c.name) : 'Na začátku cesty') + (next ? ' · další zastávka za <b>' + fmtN(next.km - A.expKm, 1) + ' km</b>' : ' · cíl aktu dosažen!') + '</div>' +
-    '<div class="mut">Každých 100 ⚡ = 1 km cesty. Pohyb pohání příběh.</div>' +
+    '<div class="mut">Každých 100 ⚡ = 1 km příběhu. Tvůj trénink posiluje hrdinu.</div>' +
     '<div class="chlist">' + chs.filter(function (c) { return c.act === actNow; }).map(function (c) {
       var open = A.expKm >= c.km;
       return '<button class="chb' + (open ? '' : ' locked') + '" ' + (open ? 'data-chap="' + c.id + '"' : '') + '><span>' + (open ? c.c.icon : '🔒') + '</span>' +
         '<span>' + (open ? esc(c.c.name) : '??? · ' + fmtN(c.km - A.expKm, 1) + ' km') + '</span></button>';
     }).join('') + '</div></div>';
+  }
 
   // 5) pohyb celkem (vč. rozcviček)
   h += '<div class="card"><div class="rh"><span>🔢 Pohyb celkem</span><span class="mut">vč. rozcviček</span></div>' + totalsHtml(A) + '</div>' + chartBox('g-tot', 'Opakování za den (posledních 30 dní)');
@@ -658,10 +608,10 @@ function renderGame() {
   // 7) sbírka
   var rel = allRelics(), owned = A.relics, fcount = {};
   A.finds.forEach(function (f) { fcount[f.id] = (fcount[f.id] || 0) + 1; });
-  h += '<div class="card"><div class="rh"><span>🏺 Sbírka</span><span class="mut">' + owned.length + ' / ' + rel.length + ' relikvií · ' + A.findsCount + ' nálezů</span></div>' +
-    '<div class="mut" style="margin-bottom:6px">Relikvie – za splněné cíle (podle obtížnosti)</div><div class="bgrid">' +
-    rel.map(function (r) { var o = owned.indexOf(r.id) > -1; return '<button class="bdg' + (o ? ' got' : '') + '" ' + (o ? 'data-relic="' + r.id + '"' : '') + ' style="' + (o ? 'border-color:' + RARITY[r.r].color : '') + '"><span class="bi">' + (o ? r.icon : '❔') + '</span><span class="bn">' + (o ? esc(r.name) : RARITY[r.r].name) + '</span></button>'; }).join('') +
-    '</div><div class="mut" style="margin:10px 0 6px">Nálezy – občas najdeš něco po workoutu</div><div class="bgrid">' +
+  h += '<div class="card"><div class="rh"><span>🎒 ' + esc(LABELS.relics) + ' a ' + esc(LABELS.finds.toLowerCase()) + '</span><span class="mut">' + owned.length + ' / ' + rel.length + ' · ' + A.findsCount + '</span></div>' +
+    '<div class="mut" style="margin-bottom:6px">' + esc(LABELS.relics) + ' – ' + esc(LABELS.relicsHint) + '</div><div class="bgrid">' +
+    rel.map(function (r) { var o = owned.indexOf(r.id) > -1, ra = RARITY[r.r] || RARITY.c; return '<button class="bdg' + (o ? ' got' : '') + '" ' + (o ? 'data-relic="' + r.id + '"' : '') + ' style="' + (o ? 'border-color:' + ra.color : '') + '"><span class="bi">' + (o ? r.icon : '❔') + '</span><span class="bn">' + (o ? esc(r.name) : esc(r.slot || ra.name)) + '</span></button>'; }).join('') +
+    '</div><div class="mut" style="margin:10px 0 6px">' + esc(LABELS.finds) + ' – ' + esc(LABELS.findsHint) + '</div><div class="bgrid">' +
     FINDS.map(function (f) { var n = fcount[f.id] || 0; return '<button class="bdg' + (n ? ' got' : '') + '" ' + (n ? 'data-find="' + f.id + '"' : '') + '><span class="bi">' + (n ? f.icon : '❔') + '</span><span class="bn">' + (n ? esc(f.name) + (n > 1 ? ' ×' + n : '') : '???') + '</span></button>'; }).join('') +
     '</div></div>';
 
@@ -745,8 +695,8 @@ function unlockLine(u) {
   if (u.kind === 'level') return '⬆️ <b>Úroveň ' + u.lvl + '</b>';
   if (u.kind === 'badge') return u.b.icon + ' Odznak <b>' + esc(u.b.name) + '</b>' + (u.b.title ? ' · titul „' + esc(u.b.title) + '“' : '');
   if (u.kind === 'chapter') return u.c.c.icon + ' Kapitola <b>' + esc(u.c.c.name) + '</b> <button class="chip sm" data-chap="' + u.c.id + '">📖 Číst</button>';
-  if (u.kind === 'relic') return '🏺 Relikvie <b>' + esc(relicName(u.id)) + '</b>';
-  if (u.kind === 'find') { var f = FINDS.filter(function (x) { return x.id === u.id; })[0]; return f ? f.icon + ' Nález <b>' + esc(f.name) + '</b>' : ''; }
+  if (u.kind === 'relic') return '🎒 ' + esc(LABELS.relics) + ': <b>' + esc(relicName(u.id)) + '</b>';
+  if (u.kind === 'find') { var f = FINDS.filter(function (x) { return x.id === u.id; })[0]; return f ? f.icon + ' ' + esc(LABELS.finds) + ': <b>' + esc(f.name) + '</b>' : ''; }
   if (u.kind === 'theme') return '🎨 Téma <b>' + esc(u.t.name) + '</b>';
   if (u.kind === 'goal') return '🎯 Cíl splněn: <b>' + esc(u.g.title) + '</b> · +' + fmtN(u.g.xp) + ' ⚡';
   return '';
@@ -760,11 +710,11 @@ function showUnlocks(A, modal) {
     if (modal) {
       openModal('<h2>🏔️ Vítej ve Výzvách!</h2><div class="ln">Za dosavadní pohyb sis už vysloužil:</div>' +
         '<div class="ln">⬆️ <b>Úroveň ' + L.lvl + '</b> – ' + esc(L.title) + '</div>' +
-        '<div class="ln">⚡ <b>' + fmtN(A.energy) + '</b> energie = ' + fmtN(A.expKm, 1) + ' km výpravy</div>' +
-        '<div class="ln">🏅 <b>' + now.filter(function (u) { return u.kind === 'badge'; }).length + '</b> odznaků · 🎒 <b>' + A.findsCount + '</b> nálezů</div>' +
+        '<div class="ln">⚡ <b>' + fmtN(A.energy) + '</b> energie = ' + fmtN(A.expKm, 1) + ' km příběhu</div>' +
+        '<div class="ln">🏅 <b>' + now.filter(function (u) { return u.kind === 'badge'; }).length + '</b> odznaků · 🎒 <b>' + A.findsCount + '</b> ' + esc(LABELS.finds.toLowerCase()) + '</div>' +
         '<div class="ln">📖 <b>' + now.filter(function (u) { return u.kind === 'chapter'; }).length + '</b> kapitol příběhu</div>' +
-        '<div class="mut" style="margin-top:8px">Začni prologem – Vojtěch už čeká.</div>' +
-        '<div class="mbtns"><button class="save" data-chap="a1:0">📖 Číst prolog</button><button class="btn2" data-close="1">Později</button></div>');
+        '<div class="mut" style="margin-top:8px">Začni první kapitolou.</div>' +
+        '<div class="mbtns">' + (allChapters()[0] ? '<button class="save" data-chap="' + allChapters()[0].id + '">📖 Číst první kapitolu</button>' : '') + '<button class="btn2" data-close="1">Později</button></div>');
       confetti();
     }
     return;
@@ -797,9 +747,10 @@ function gameAfterSave() {
 
 /* ---------- modální okna ---------- */
 function openChapter(id) {
-  var c = allChapters().filter(function (x) { return x.id === id; })[0];
-  if (!c) return;
-  var all = allChapters(), i = all.indexOf(c), nx = all[i + 1], A = buildAgg();
+  var all = allChapters(), i = -1;
+  all.forEach(function (x, j) { if (x.id === id) i = j; });
+  if (i < 0) return;
+  var c = all[i], nx = all[i + 1], A = buildAgg();
   openModal('<div class="mut">' + esc(c.act.name) + ' · ' + fmtN(c.km) + '. km</div><h2>' + c.c.icon + ' ' + esc(c.c.name) + '</h2><div class="story">' + esc(c.c.text) + '</div>' +
     '<div class="mbtns">' + (nx && A.expKm >= nx.km ? '<button class="save" data-chap="' + nx.id + '">Další kapitola ›</button>' : '') +
     '<button class="btn2" data-close="1">Zavřít</button></div>' + (nx && A.expKm < nx.km ? '<div class="mut" style="margin-top:10px;text-align:center">Další kapitola za ' + fmtN(nx.km - A.expKm, 1) + ' km cesty</div>' : ''));
@@ -813,8 +764,8 @@ function openBadge(id) {
     '<div class="mbtns"><button class="btn2" data-close="1">Zavřít</button></div>');
 }
 function openLore(item, kind) {
-  var rar = kind === 'relic' ? RARITY[item.r] : null;
-  openModal('<h2>' + item.icon + ' ' + esc(item.name) + '</h2>' + (rar ? '<div style="color:' + rar.color + ';font-weight:600">' + rar.name + ' relikvie</div>' : '') +
+  var rar = kind === 'relic' ? RARITY[item.r] || RARITY.c : null;
+  openModal('<h2>' + item.icon + ' ' + esc(item.name) + '</h2>' + (rar ? '<div style="color:' + rar.color + ';font-weight:600">' + rar.name + (item.slot ? ' · ' + esc(item.slot) : '') + '</div>' : '') +
     '<div class="story">' + esc(item.lore) + '</div><div class="mbtns"><button class="btn2" data-close="1">Zavřít</button></div>');
 }
 
@@ -874,7 +825,7 @@ function goalPreview() {
   if (!$('gPrev')) return;
   var g = readGoalForm(), A = buildAgg(), T = GOAL_TYPES[g.type], r = goalReward(g, A);
   $('gPrev').innerHTML = '<b>' + esc(g.title) + '</b><div class="mut">' + kLbl(g.start) + ' – ' + kLbl(g.end, true) + '</div>' +
-    '<div class="ln">' + starsHtml(r.stars) + ' · odměna <b>+' + fmtN(r.xp) + ' ⚡</b> + relikvie + 🧿 amulet</div>' +
+    '<div class="ln">' + starsHtml(r.stars) + ' · odměna <b>+' + fmtN(r.xp) + ' ⚡</b> + ' + esc(LABELS.relics.toLowerCase()) + ' + 🧿 amulet</div>' +
     '<div class="mut">📊 ' + esc(r.base.txt) + '</div>' + (T.kind === 'each' ? '<div class="mut">Zmeškaný den = nesplněno (pokud nemáš amulet).</div>' : '');
 }
 function commitGoal(g, extra) {
@@ -903,7 +854,11 @@ function exportForClaude() {
   lines.push('', 'Aktivní cíle: ' + (gameGoals().filter(function (g) { return g.status === 'active'; }).map(function (g) { return g.title + ' (do ' + g.end + ')'; }).join('; ') || 'žádné'));
   var hist = gameGoals().filter(function (g) { return g.status !== 'active'; });
   lines.push('Historie: splněno ' + hist.filter(function (g) { return g.status === 'done'; }).length + ', nesplněno ' + hist.filter(function (g) { return g.status === 'failed'; }).length + ', vzdáno ' + hist.filter(function (g) { return g.status === 'given'; }).length);
-  lines.push('', 'Odemčené kapitoly výpravy: ' + allChapters().filter(function (c) { return A.expKm >= c.km; }).length + ' / ' + allChapters().length + ' (' + fmtN(A.expKm, 1) + ' km)');
+  var chs = allChapters(), openC = chs.filter(function (c) { return A.expKm >= c.km; });
+  lines.push('', 'PŘÍBĚH: ' + openC.length + ' / ' + chs.length + ' kapitol odemčeno (' + fmtN(A.expKm, 1) + ' km). Akty: ' + ACTS.concat((gameProfile().content || {}).acts || []).map(function (a) { return a.id + ' „' + a.name + '“ (' + a.km + ' km)'; }).join(', '));
+  lines.push('Poslední odemčené kapitoly: ' + openC.slice(-3).map(function (c) { return c.c.name + ' – ' + c.c.text.slice(0, 160).replace(/\s+/g, ' ') + '…'; }).join(' | '));
+  lines.push('Výbava hrdiny: ' + (A.relics.map(relicName).join(', ') || 'zatím nic'));
+  if (ST && ST.story && ST.story.notes) lines.push('', ST.story.notes);
   lines.push('', 'FORMÁT IMPORTU (pro Clauda): FIT1:<base64 JSON>, JSON = {"goals":[{"type":…,"p":{…},"days":7,"start":"yyyy-mm-dd"(nepovinné),"title":"…"(nepovinné),"story":"…","xp":… (nepovinné)}],"acts":[{"id","name","km","chapters":[{"km","icon","name","text"}]}],"relics":[{"id","icon","r":"c|r|e|l","name","lore"}]}');
   lines.push('Typy cílů: ' + Object.keys(GOAL_TYPES).map(function (id) { return id + '{' + GOAL_TYPES[id].fields.map(function (f) { return f.k; }).join(',') + '}'; }).join(' ') + ' (pace = min/km desetinně, what = w|r)');
   return lines.join('\n');
