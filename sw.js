@@ -1,7 +1,7 @@
 /* Service worker: uloží aplikaci do telefonu, aby šla otevřít i bez signálu.
    Data (tabulka) jdou vždy přímo na server – ta se tu neukládají.
    Při změně souborů zvyš číslo verze, ať se telefon aktualizuje. */
-const VERSION = 'fitness-v11';
+const VERSION = 'fitness-v13';
 const FILES = ['./', './index.html', './game.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -11,7 +11,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k.indexOf('ilu') !== 0).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
