@@ -383,6 +383,9 @@ function storyState(A, prof) {
   S.today = dayCredit(S.eToday);
   S.rewards = list.slice(0, done).map(function (c) { return c.c.reward; }).filter(Boolean);
   S.cur = done < list.length ? list[done] : null;
+  var chosen = prof.choices || {};
+  S.choices = chosen;
+  S.pending = list.slice(0, done).filter(function (c) { return parseVol(c.c.vol) && !chosen[c.id]; })[0] || null;
   S.ready = !!S.cur && done < S.avail;
   return S;
 }
@@ -392,6 +395,26 @@ function storyHint(S) {
   if (S.today >= 2) return '🌙 Dnešní kapitoly máš za sebou (max. 2 denně). Pokračuj zítra.';
   var need = STORY_E[S.today] - S.eToday;
   return '⚡ Další kapitola dnes za ' + fmtN(Math.ceil(need)) + ' ⚡ (dnes ' + fmtN(Math.round(S.eToday)) + ' / ' + STORY_E[S.today] + ').';
+}
+/* Volba: první řádky = otázka, pak „A: možnost | reakce“ a „B: možnost | reakce“ */
+function parseVol(txt) {
+  if (!txt) return null;
+  var q = [], opts = [];
+  String(txt).split(/\n/).forEach(function (l) {
+    var m = l.match(/^\s*([AB])\s*[:)]\s*(.*)$/);
+    if (m) { var p = m[2].split('|'); opts.push({ label: p[0].trim(), react: p.slice(1).join('|').trim() }); }
+    else if (l.trim()) q.push(l.trim());
+  });
+  return opts.length >= 2 ? { q: q.join(' '), opts: opts } : null;
+}
+function chooseVol(idx, k) {
+  var A = buildAgg(), S = A.st, c = S.list[idx], v = c && parseVol(c.c.vol);
+  if (!v || !v.opts[k] || idx >= S.done || S.choices[c.id]) return;
+  var p = JSON.parse(JSON.stringify(gameProfile()));
+  p.choices = p.choices || {};
+  p.choices[c.id] = { k: k, l: v.opts[k].label, d: A.today };
+  saveGameProfile(p);
+  openChapter(c.id, false, true);
 }
 function parseChal(txt) {
   return String(txt || '').split(/\s*\/\s*|\s+nebo\s+/i).map(function (p) {
@@ -410,7 +433,7 @@ function resolveEx(name) {
 var buildAggCache = {};
 function completeChapter(idx, opt) {
   var A = buildAgg(), S = A.st, c = S.list[idx];
-  if (!c || idx !== S.done || !S.ready) return;
+  if (!c || idx !== S.done || !S.ready || S.pending) return;
   var o = parseChal(c.c.ch)[opt];
   if (o) {
     var ex = resolveEx(o.ex), sec = o.sec || isTimedEx(ex);
@@ -567,7 +590,7 @@ function unlockedNow(A) {
   var u = [], L = levelInfo(A.energy);
   for (var l = 2; l <= L.lvl; l++) u.push({ key: 'L' + l, kind: 'level', lvl: l });
   badgeList(A).forEach(function (x) { if (x.got) u.push({ key: 'B:' + x.b.id, kind: 'badge', b: x.b }); });
-  A.st.list.forEach(function (c, i) { if (i < A.st.avail && i <= A.st.done) u.push({ key: 'C:' + c.id, kind: 'chapter', c: c }); });
+  A.st.list.forEach(function (c, i) { if (i < A.st.avail && (i < A.st.done || (i === A.st.done && !A.st.pending))) u.push({ key: 'C:' + c.id, kind: 'chapter', c: c }); });
   A.relics.forEach(function (id) { u.push({ key: 'R:' + id, kind: 'relic', id: id }); });
   A.finds.forEach(function (f) { u.push({ key: 'F:' + f.key, kind: 'find', id: f.id }); });
   THEMES.forEach(function (t) { if (L.lvl >= t.lvl && t.lvl > 1) u.push({ key: 'T:' + t.id, kind: 'theme', t: t }); });
@@ -635,15 +658,20 @@ function renderGame() {
     var focus = S.list[Math.min(S.done, S.list.length - 1)], actName = focus.act, inAct = S.list.filter(function (c) { return c.act === actName; });
     var doneIn = inAct.filter(function (c) { return c.idx < S.done; }).length;
     h += '<div class="card"><div class="rh"><span>📖 ' + esc(actName || LABELS.story) + '</span><span class="mut">' + doneIn + ' / ' + inAct.length + '</span></div>' + bar(doneIn / Math.max(inAct.length, 1));
-    if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + S.cur.c.icon + ' Číst: ' + esc(S.cur.c.name) + '</button>';
+    if (S.pending) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.pending.id) + '">⚖️ Čeká rozhodnutí: ' + esc(S.pending.c.name) + '</button>';
+    else if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + S.cur.c.icon + ' Číst: ' + esc(S.cur.c.name) + '</button>';
     else h += '<div class="ln" style="margin-top:8px">' + esc(storyHint(S)) + '</div>';
     if (!S.ready && S.cur && S.today < 2) h += bar(S.eToday / STORY_E[S.today]);
     h += '<div class="mut">Kapitola za ' + STORY_E[0] + ' ⚡ za den, druhá za ' + STORY_E[1] + ' ⚡ (víc ne). Druhou půlku odemkne mini-výzva.</div>' +
       '<div class="chlist">' + inAct.map(function (c) {
         var open = c.idx < S.done || (c.idx === S.done && S.ready);
         return '<button class="chb' + (open ? '' : ' locked') + '" ' + (open ? 'data-chap="' + esc(c.id) + '"' : '') + '><span>' + (open ? c.c.icon : '🔒') + '</span>' +
-          '<span>' + (open ? esc(c.c.name) + (c.idx === S.done ? ' ⚔️' : '') : 'Kapitola ' + (c.idx + 1)) + '</span></button>';
+          '<span>' + (open ? esc(c.c.name) + (c.idx === S.done ? ' ⚔️' : '') + (S.pending === c ? ' ⚖️' : '') : 'Kapitola ' + (c.idx + 1)) + '</span></button>';
       }).join('') + '</div></div>';
+    var made = S.list.filter(function (c) { return S.choices[c.id] && parseVol(c.c.vol); });
+    if (made.length) h += '<div class="card"><div class="rh"><span>⚖️ Deník rozhodnutí</span><span class="mut">' + made.length + '</span></div>' +
+      '<div class="chlist">' + made.map(function (c) { return '<button class="chb" data-chap="' + esc(c.id) + '"><span>' + c.c.icon + '</span><span><b>' + esc(c.c.name) + ':</b> ' + esc(S.choices[c.id].l) + '</span></button>'; }).join('') + '</div>' +
+      '<div class="mut">Tvé volby se projeví v dalších aktech.</div></div>';
   }
 
   // 5) pohyb celkem (vč. rozcviček)
@@ -774,6 +802,8 @@ function showUnlocks(A, modal) {
   var fresh = now.filter(function (u) { return seen.indexOf(u.key) < 0; });
   if (!fresh.length) { setTabDot(false); return; }
   if (!modal) { setTabDot(true); return; }
+  var mo = document.getElementById('modal');
+  if (mo && mo.className.indexOf('on') > -1) { setTabDot(true); return; } // nepřebíjet otevřenou kapitolu – ukáže se příště
   store('seen', JSON.stringify(seen.concat(fresh.map(function (u) { return u.key; }))));
   setTabDot(false);
   var lv = fresh.filter(function (u) { return u.kind === 'level'; }).pop();
@@ -798,11 +828,12 @@ function gameAfterSave() {
 }
 
 /* ---------- modální okna ---------- */
-function openChapter(id, justDone) {
+function openChapter(id, justDone, justChose) {
   var A = buildAgg(), S = A.st, c = S.list.filter(function (x) { return x.id === String(id); })[0];
   if (!c) return;
   var i = c.idx;
   if (i > S.done || (i === S.done && !S.ready)) return;
+  if (i === S.done && S.pending) { c = S.pending; i = c.idx; }
   var done = i < S.done, h = '<div class="mut">' + esc(c.act) + ' · kapitola ' + (i + 1) + '</div><h2>' + c.c.icon + ' ' + esc(c.c.name) + '</h2>' +
     '<div class="story">' + esc(c.c.t1) + '</div>';
   if (!done) {
@@ -816,13 +847,50 @@ function openChapter(id, justDone) {
       '<div class="mbtns"><button class="btn2" data-close="1">Později</button></div>';
   } else {
     h += '<div class="story" style="border-top:1px solid #2a2f3a;padding-top:12px">' + esc(c.c.t2) + '</div>';
+    h += '<div id="iluBox" data-id="' + esc(c.id) + '" style="display:none;margin-top:14px"></div>';
     if (c.c.reward && relicName(c.c.reward)) h += '<div class="ln">🎒 ' + esc(LABELS.relics) + ': <b>' + esc(relicName(c.c.reward)) + '</b></div>';
-    var nx = S.list[i + 1], canNext = nx && (nx.idx < S.done || (nx.idx === S.done && S.ready));
+    var vol = parseVol(c.c.vol), mine = S.choices[c.id];
+    if (vol) {
+      h += '<div class="card" id="volCard" style="margin:14px 0 4px;border:1px solid var(--acc)"><div class="rh"><span>⚖️ Rozhodnutí</span></div>' +
+        '<div class="story" style="margin-bottom:8px">' + esc(vol.q) + '</div>';
+      if (mine && vol.opts[mine.k]) h += '<div class="ln">Tvá volba: <b>' + esc(vol.opts[mine.k].label) + '</b></div>' +
+        (vol.opts[mine.k].react ? '<div class="story" style="margin-top:8px">' + esc(vol.opts[mine.k].react) + '</div>' : '');
+      else h += '<div class="mut" style="margin-bottom:6px">Volba je nevratná a projeví se v dalších aktech.</div>' +
+        vol.opts.slice(0, 2).map(function (o, k) { return '<button class="save" style="margin-top:6px" data-choice="' + i + '|' + k + '">' + (k ? 'B' : 'A') + ': ' + esc(o.label) + '</button>'; }).join('');
+      h += '</div>';
+    }
+    var nx = S.list[i + 1], canNext = nx && (!vol || mine) && (nx.idx < S.done || (nx.idx === S.done && S.ready && !S.pending));
     h += '<div class="mbtns">' + (canNext ? '<button class="save" data-chap="' + esc(nx.id) + '">Další kapitola ›</button>' : '') + '<button class="btn2" data-close="1">Zavřít</button></div>' +
-      (!canNext && i === S.done - 1 ? '<div class="mut" style="margin-top:10px;text-align:center">' + esc(storyHint(S)) + '</div>' : '');
+      (!canNext && i === S.done - 1 ? '<div class="mut" style="margin-top:10px;text-align:center">' + esc(vol && !mine ? '⚖️ Rozhodni se a pak můžeš pokračovat.' : storyHint(S)) + '</div>' : '');
   }
   openModal(h);
+  if (done) showIllustration(c.id);
   if (justDone) { var m = document.querySelector('#mbox .story + .story'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (justChose) { var vc = document.getElementById('volCard'); if (vc) vc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+/* ---------- ilustrace kapitol (z Disku přes server, v telefonu se uloží) ---------- */
+var ILU = {}, ILU_CACHE = 'ilu-v1';
+function showIllustration(id) {
+  id = String(id);
+  var put = function (src) {
+    var b = document.getElementById('iluBox');
+    if (!src || !b || b.getAttribute('data-id') !== id) return;
+    b.innerHTML = '<img src="' + src + '" alt="" style="width:100%;height:auto;border-radius:12px;display:block">';
+    b.style.display = '';
+  };
+  if (ILU[id] !== undefined) { put(ILU[id]); return; }
+  var fetchSrv = function () {
+    google.script.run.withSuccessHandler(function (src) {
+      ILU[id] = src || '';
+      if (src && window.caches) caches.open(ILU_CACHE).then(function (c) { return c.put('ilu/' + id, new Response(src)); }).catch(function () {});
+      put(src);
+    }).withFailureHandler(function () {}).getIllustration(id);
+  };
+  if (!window.caches) { fetchSrv(); return; }
+  caches.open(ILU_CACHE).then(function (c) { return c.match('ilu/' + id); })
+    .then(function (r) { return r ? r.text() : null; })
+    .then(function (src) { if (src) { ILU[id] = src; put(src); } else fetchSrv(); })
+    .catch(fetchSrv);
 }
 function openBadge(id) {
   var x = badgeList(buildAgg()).filter(function (y) { return y.b.id === id; })[0]; if (!x) return;
@@ -927,8 +995,14 @@ function exportForClaude() {
   lines.push('', 'PŘÍBĚH: dokončeno ' + S.done + ' z ' + S.list.length + ' napsaných kapitol (zbývá ' + (S.list.length - S.done) + '). Aktuální akt: ' + (S.cur ? S.cur.act : (S.list[S.list.length - 1] || {}).act || '–') + '. Tempo: ' + fmtN(S.done / Math.max(1, (kDay(A.today) - kDay(S.start) + 1)), 1) + ' kapitoly denně.');
   lines.push('Poslední dokončené: ' + (last.map(function (c) { return (c.idx + 1) + '. ' + c.c.name + ' – ' + String(c.c.t2).slice(-220).replace(/\s+/g, ' '); }).join(' | ') || '–'));
   lines.push('Výbava hrdiny: ' + (A.relics.map(relicName).join(', ') || 'zatím nic'));
+  var vols = S.list.filter(function (c) { return parseVol(c.c.vol); });
+  if (vols.length) lines.push('ROZHODNUTÍ HRÁČE (zohlednit v dalších aktech): ' + vols.map(function (c) {
+    var v = parseVol(c.c.vol), m = S.choices[c.id];
+    return (c.idx + 1) + '. ' + c.c.name + ' – ' + v.q + ' → ' + (m ? m.l : 'zatím nerozhodnuto');
+  }).join(' | '));
   if (OUTLINE.length) lines.push('', 'OSNOVA PŘÍBĚHU:', OUTLINE.map(function (r) { return '## ' + r[0] + '\n' + r[1]; }).join('\n'));
-  lines.push('', 'NOVÉ KAPITOLY: dodej jako .xlsx se sloupci Č. | Akt | Ikona | Název | Text 1 | Výzva (např. Dřep 30 / Kliky 10) | Text 2 | Odměna (ID předmětu), k připojení na konec listu Příběh; nové předměty pro list Předměty (Typ | ID | Ikona | Název | Popis | Vzácnost | Slot | Váha | Úroveň | Zdroj).');
+  lines.push('', 'ILUSTRACE: ke každé nové kapitole dodej i soubor s prompty pro ChatGPT podle oddílu ILUSTRACE v osnově.');
+  lines.push('', 'NOVÉ KAPITOLY: dodej jako .xlsx se sloupci Č. | Akt | Ikona | Název | Text 1 | Výzva (např. Dřep 30 / Kliky 10) | Text 2 | Odměna (ID předmětu) | Volba (otázka, pak řádky „A: možnost | reakce“ a „B: možnost | reakce“; jen u některých kapitol), k připojení na konec listu Příběh; nové předměty pro list Předměty (Typ | ID | Ikona | Název | Popis | Vzácnost | Slot | Váha | Úroveň | Zdroj).');
   lines.push('', 'FORMÁT IMPORTU (pro Clauda): FIT1:<base64 JSON>, JSON = {"goals":[{"type":…,"p":{…},"days":7,"start":"yyyy-mm-dd"(nepovinné),"title":"…"(nepovinné),"story":"…","xp":… (nepovinné)}],"acts":[{"id","name","km","chapters":[{"km","icon","name","text"}]}],"relics":[{"id","icon","r":"c|r|e|l","name","lore"}]}');
   lines.push('Typy cílů: ' + Object.keys(GOAL_TYPES).map(function (id) { return id + '{' + GOAL_TYPES[id].fields.map(function (f) { return f.k; }).join(',') + '}'; }).join(' ') + ' (pace = min/km desetinně, what = w|r)');
   return lines.join('\n');
@@ -967,6 +1041,7 @@ document.addEventListener('click', function (ev) {
   var d = b.dataset;
   if (d.chap) { openChapter(d.chap); return; }
   if (d.chdone) { var pr = d.chdone.split('|'); completeChapter(+pr[0], +pr[1]); return; }
+  if (d.choice) { var pc = d.choice.split('|'); chooseVol(+pc[0], +pc[1]); return; }
   if (d.badge) { openBadge(d.badge); return; }
   if (d.relic) { openLore(allRelics().filter(function (r) { return r.id === d.relic; })[0], 'relic'); return; }
   if (d.find) { openLore(FINDS.filter(function (f) { return f.id === d.find; })[0], 'find'); return; }
