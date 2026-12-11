@@ -263,7 +263,7 @@ function buildAgg() {
   Object.keys(exDays).forEach(function (ex) {
     var m = (A.exDay[ex] = {}), best = { w: 0, e1: 0, r: 0, s: 0 };
     exDays[ex].forEach(function (a) {
-      var k = dlKey(a[1]); if (!k) return;
+      var k = dlKey(a[1]); if (!k || (a[11] && a[6] === a[11])) return; // den jen s rozcvičkou: maxima ani rekordy nemá
       var o = { maxW: a[2] || 0, e1: a[3] || 0, maxReps: a[5] || 0, maxSec: a[8] || 0 };
       m[k] = o;
       var pr = (o.maxW > best.w && best.w > 0) || (o.e1 > best.e1 && best.e1 > 0) || (!o.maxW && o.maxReps > best.r && best.r > 0) || (o.maxSec > best.s && best.s > 0);
