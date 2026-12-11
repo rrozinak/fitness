@@ -15,7 +15,7 @@
 /* ============================== OBSAH ============================== */
 
 /* Energie ⚡ – kolik bodů dává který pohyb (rozcvičky se počítají stejně) */
-var ENERGY = { rep: 1, sec: 0.5, steps100: 1.5, km: 50, workout: 75, weighIn: 0, quest: 40 };
+var ENERGY = { rep: 1, sec: 0.5, steps100: 1.5, km: 50, workout: 75, weighIn: 0, quest: 40, side: 100 };
 /* Příběh: energie za den ≥ STORY_E[0] → 1 kapitola, ≥ STORY_E[1] → 2 kapitoly (víc ne). Orientačně: 7 000 kroků ≈ 105 ⚡, workout ≈ 75 ⚡ + opakování */
 var STORY_E = [100, 250];
 /* Výprava: 100 ⚡ = 1 km cesty */
@@ -39,12 +39,12 @@ var THEMES = [
    a aplikace je dostane spolu s tvými daty. Další akty a předměty přidává import od Clauda.
    Tvar dat: acts [{ id, name, km, chapters: [{ km, icon, name, text }] }],
              relics [{ id, icon, r: 'c|r|e|l', slot, name, lore }], finds [{ id, icon, w, name, lore }] */
-var ACTS = [], CHAPTERS = [], OUTLINE = [], RELICS = [], FINDS = [];
+var ACTS = [], CHAPTERS = [], OUTLINE = [], RELICS = [], FINDS = [], QDEFS = [];
 var LABELS = { relics: 'Relikvie', relicsHint: 'za splněné cíle (podle obtížnosti)', finds: 'Nálezy', findsHint: 'občas najdeš něco po workoutu', story: 'Výprava' };
 var RARITY = { c: { name: 'běžná', color: '#cbd5e1' }, r: { name: 'vzácná', color: '#60a5fa' }, e: { name: 'epická', color: '#c084fc' }, l: { name: 'legendární', color: '#facc15' } };
 function loadStory() {
   var st = (ST && ST.story) || {};
-  CHAPTERS = st.chapters || []; OUTLINE = st.outline || []; RELICS = st.relics || []; FINDS = st.finds || [];
+  CHAPTERS = st.chapters || []; QDEFS = st.quests || []; OUTLINE = st.outline || []; RELICS = st.relics || []; FINDS = st.finds || [];
   if (st.ranks && st.ranks.length) LEVEL_TITLES = st.ranks;
   if (st.labels) for (var k in st.labels) LABELS[k] = st.labels[k];
 }
@@ -337,16 +337,23 @@ function buildAgg() {
   A.amulets = goals.filter(function (g) { return g.status === 'done'; }).length - goals.reduce(function (n, g) { return n + (g.saved || []).length; }, 0);
   var eGoals = goals.reduce(function (n, g) { return n + (g.status === 'done' ? g.xp || 0 : 0); }, 0);
   var eQuests = (prof.quests || []).reduce(function (n, q) { return n + (q.xp || ENERGY.quest); }, 0);
+  var sqDone = Object.keys(prof.sq || {}).map(function (id) { return prof.sq[id].done; }).filter(Boolean);
+  eQuests += sqDone.length * ENERGY.side;
   A.energy = Math.round(A.keys.reduce(function (n, k) { return n + A.energyDay[k]; }, 0) + eGoals + eQuests);
   A.energyToday = (A.energyDay[A.today] || 0) + (prof.quests || []).filter(function (q) { return q.k === A.today; }).reduce(function (n, q) { return n + (q.xp || ENERGY.quest); }, 0) +
-    goals.filter(function (g) { return g.doneAt === A.today; }).reduce(function (n, g) { return n + (g.xp || 0); }, 0);
+    goals.filter(function (g) { return g.doneAt === A.today; }).reduce(function (n, g) { return n + (g.xp || 0); }, 0) +
+    sqDone.filter(function (k) { return k === A.today; }).length * ENERGY.side;
   A.expKm = A.energy * KM_PER_ENERGY;
   A.eDay = {};
   A.keys.forEach(function (k) { A.eDay[k] = A.energyDay[k] || 0; });
+  A.eDayBase = A.energyDay; // energie jen z pohybu (pro výzvu aktu)
+  sqDone.forEach(function (k) { A.eDay[k] = (A.eDay[k] || 0) + ENERGY.side; });
   (prof.quests || []).forEach(function (q) { A.eDay[q.k] = (A.eDay[q.k] || 0) + (q.xp || ENERGY.quest); });
   goals.forEach(function (g) { if (g.status === 'done' && g.doneAt) A.eDay[g.doneAt] = (A.eDay[g.doneAt] || 0) + (g.xp || 0); });
   A.st = storyState(A, prof);
   A.relics = A.relics.concat(A.st.rewards);
+  A.sq = sideQuestState(A, prof);
+  A.sq.forEach(function (x) { if (x.q.type === 'w' && x.state === 'done' && x.rec.done && x.q.reward) A.relics.push(x.q.reward); });
 
   // nálezy z workoutů (náhoda daná daty – stejná na všech zařízeních)
   var tw = FINDS.reduce(function (n, f) { return n + f.w; }, 0);
@@ -441,6 +448,7 @@ function completeChapter(idx, opt) {
   }
   var p = JSON.parse(JSON.stringify(gameProfile()));
   p.sStart = p.sStart || S.start; p.sDone = idx + 1;
+  freezeActChallenge(c, A, p);
   saveGameProfile(p);
   if (typeof derive === 'function') derive();
   if (c.c.reward) toast('🎒 ' + LABELS.relics + ': ' + relicName(c.c.reward));
@@ -448,6 +456,129 @@ function completeChapter(idx, opt) {
   if (typeof gameAfterSave === 'function') gameAfterSave();
 }
 function allRelics() { return RELICS.concat(((gameProfile().content || {}).relics) || []); }
+
+/* ---------- TÝDENNÍ ÚKOLY A VÝZVA AKTU (list Questy v tabulce, od Aktu II) ----------
+   Cíl = „metrika číslo“, u výzvy aktu 5 čísel oddělených lomítkem (milníky).
+   Metriky: energie, opakovani, km, kroky, dny (aktivní dny), workouty, behy, cvik:Název          */
+var QMETRICS = {
+  energie: { name: '⚡ energie', unit: ' ⚡', val: function (A, k) { return A.eDayBase ? A.eDayBase[k] || 0 : 0; } },
+  opakovani: { name: 'opakování (vč. rozcviček)', unit: '×', val: function (A, k) { var d = A.days[k], t = 0; if (d) for (var e in d.ex) t += d.ex[e][0]; return t; } },
+  km: { name: 'km běhu', unit: ' km', dec: 1, val: function (A, k) { return (A.days[k] || {}).km || 0; } },
+  kroky: { name: 'kroků', unit: ' kroků', val: function (A, k) { return (A.days[k] || {}).s || 0; } },
+  dny: { name: 'aktivních dní', unit: ' dní', val: function (A, k) { return isActive(A.days[k]) ? 1 : 0; } },
+  workouty: { name: 'workoutů', unit: '×', val: function (A, k) { return (A.days[k] || {}).w || 0; } },
+  behy: { name: 'běhů', unit: '×', val: function (A, k) { return (A.days[k] || {}).rn || 0; } },
+};
+QMETRICS.aktivnidny = QMETRICS.dny;
+function parseQGoal(txt) {
+  var m = String(txt || '').trim().match(/^(.*?)\s+([\d\s.,\/]+)$/);
+  if (!m) return null;
+  var key = m[1].trim(), nums = m[2].split('/').map(function (x) { return parseFloat(x.replace(/\s/g, '').replace(',', '.')); }).filter(function (x) { return x > 0; });
+  var M = null;
+  if (/^cvik\s*:/i.test(key)) {
+    var ex = key.replace(/^cvik\s*:/i, '').trim();
+    M = { name: ex, unit: '×', val: function (A, k) { return dayEx(A, k, resolveEx(ex)); } };
+  } else M = QMETRICS[normEx(key)];
+  return M && nums.length ? { m: M, n: nums } : null;
+}
+function sideQuestState(A, prof) {
+  var sq = prof.sq || {}, S = A.st, doneIds = {}, out = [];
+  S.list.slice(0, S.done).forEach(function (c) { doneIds[c.id] = 1; });
+  QDEFS.forEach(function (q) {
+    var g = parseQGoal(q.goal);
+    if (!g || !q.id || !doneIds[String(q.after)]) return;
+    var r = sq[q.id] || {}, start = r.s || A.today;
+    var x = { q: q, g: g, rec: r, start: start, fresh: !r.s };
+    x.end = q.type === 'w' ? addDays(start, (q.days || 7) - 1) : (r.d || A.today);
+    var to = x.end < A.today ? x.end : A.today, v = 0;
+    for (var k = start; k <= to; k = addDays(k, 1)) v += g.m.val(A, k);
+    var closed = q.type === 'w' ? (r.done || r.fail) : r.d;
+    x.v = closed && r.v !== undefined ? r.v : v;
+    if (q.type === 'w') {
+      x.target = g.n[0];
+      x.state = r.done ? 'done' : r.fail ? 'failed' : x.v >= x.target ? 'done' : A.today > x.end ? 'failed' : 'active';
+    } else {
+      x.level = closed && r.m !== undefined ? r.m : g.n.filter(function (n) { return x.v >= n; }).length;
+      x.next = g.n[x.level] || null;
+      x.state = closed ? 'closed' : 'active';
+      x.lines = String(q.miles || '').split(/\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    out.push(x);
+  });
+  return out;
+}
+/* zapíše začátky, splnění, nesplnění a nové milníky do profilu (jednou) */
+function checkSideQuests(A) {
+  var p = null, msgs = [];
+  var P = function () { if (!p) { p = JSON.parse(JSON.stringify(gameProfile())); p.sq = p.sq || {}; } return p; };
+  (A.sq || []).forEach(function (x) {
+    var id = x.q.id, r;
+    if (x.fresh) { P().sq[id] = { s: x.start }; msgs.push((x.q.icon || '🗺️') + ' ' + (x.q.type === 'w' ? 'Nový týdenní úkol' : 'Nová výzva aktu') + ': ' + x.q.name); }
+    if (x.q.type === 'w') {
+      if (x.state === 'done' && !x.rec.done) { r = P().sq[id] = P().sq[id] || { s: x.start }; r.done = A.today; r.v = x.v; msgs.push('✅ Týdenní úkol splněn: ' + x.q.name); }
+      else if (x.state === 'failed' && !x.rec.fail) { r = P().sq[id] = P().sq[id] || { s: x.start }; r.fail = A.today; r.v = x.v; }
+    } else if (x.state === 'active' && x.level > (x.rec.ann || 0)) {
+      r = P().sq[id] = P().sq[id] || { s: x.start }; r.ann = x.level;
+      msgs.push('🏁 Milník ' + x.level + ' / ' + x.g.n.length + (x.lines[x.level - 1] ? ': ' + x.lines[x.level - 1] : ''));
+    }
+  });
+  if (p) saveGameProfile(p);
+  msgs.forEach(function (m, i) { setTimeout(function () { toast(m); }, i * 2600); });
+  return !!p;
+}
+/* text druhé části kapitoly: u finále aktu varianta podle dosaženého milníku */
+function finaleVariant(c) {
+  var sq = gameProfile().sq || {}, out = null;
+  QDEFS.forEach(function (q) {
+    if (q.type !== 'a' || String(q.fin) !== String(c.id)) return;
+    var r = sq[q.id];
+    if (r && r.d) out = { n: Math.max(r.m || 0, 1), q: q };
+  });
+  return out;
+}
+function chapT2(c) { var f = finaleVariant(c), v = f && (f.q.vars || [])[f.n - 1]; return v || c.c.t2; }
+/* ilustrace: kapitola = ch + číslo, finále = ch + číslo + -vN, týdenní úkol = q-ID */
+function chapIluKey(c) { var f = finaleVariant(c); return String(c.id) + (f ? '-v' + f.n : ''); }
+/* při dokončení finálové kapitoly se zamrazí dosažený milník */
+function freezeActChallenge(c, A, p) {
+  (A.sq || []).forEach(function (x) {
+    if (x.q.type !== 'a' || x.state !== 'active' || String(x.q.fin) !== String(c.id)) return;
+    p.sq = p.sq || {};
+    var r = p.sq[x.q.id] = p.sq[x.q.id] || { s: x.start };
+    r.d = A.today; r.m = x.level; r.v = x.v; r.ann = Math.max(r.ann || 0, x.level);
+  });
+}
+function sideQuestCards(A) {
+  var h = '', recent = addDays(A.today, -3);
+  (A.sq || []).forEach(function (x) {
+    var q = x.q, r = x.rec, unit = x.g.m.unit, f = function (v) { return fmtN(v, x.g.m.dec && v % 1 ? 1 : 0); };
+    if (q.type === 'w') {
+      var endK = r.done || r.fail;
+      if (x.state !== 'active' && endK && endK < recent) return;
+      h += '<div class="card' + (x.state === 'done' ? ' gquest done' : '') + '"><div class="rh"><span>' + (q.icon || '🗺️') + ' Týdenní úkol</span><span class="mut">' +
+        (x.state === 'active' ? 'do ' + fmtDateK(x.end) : x.state === 'done' ? '✅ splněno' : 'nesplněno') + '</span></div>' +
+        '<div class="ln"><b>' + esc(q.name) + '</b></div>' + (q.intro ? '<div class="story" style="margin:6px 0">' + esc(q.intro) + '</div>' : '') +
+        bar(x.v / x.target) + '<div class="mut">' + f(Math.min(x.v, x.target)) + ' / ' + f(x.target) + unit + ' · ' + esc(x.g.m.name) + '</div>';
+      if (x.state === 'done') h += '<div id="ilu-q-' + esc(q.id) + '" data-id="q-' + esc(q.id) + '" style="display:none;margin-top:10px"></div>' +
+        (q.done ? '<div class="story" style="margin-top:8px">' + esc(q.done) + '</div>' : '') +
+        (q.reward && relicName(q.reward) ? '<div class="ln">🎒 ' + esc(LABELS.relics) + ': <b>' + esc(relicName(q.reward)) + '</b></div>' : '') + '<div class="mut">+' + ENERGY.side + ' ⚡</div>';
+      if (x.state === 'failed' && q.fail) h += '<div class="story" style="margin-top:8px">' + esc(q.fail) + '</div>';
+      h += '</div>';
+    } else {
+      if (x.state === 'closed' && r.d < recent) return;
+      var N = x.g.n.length, prev = x.g.n[x.level - 1] || 0, nx = x.next;
+      h += '<div class="card"><div class="rh"><span>' + (q.icon || '🏁') + ' Výzva aktu</span><span class="mut">milník ' + x.level + ' / ' + N + '</span></div>' +
+        '<div class="ln"><b>' + esc(q.name) + '</b></div>' + (q.intro ? '<div class="story" style="margin:6px 0">' + esc(q.intro) + '</div>' : '') +
+        '<div class="ln" style="letter-spacing:4px">' + x.g.n.map(function (n, i) { return i < x.level ? '●' : '○'; }).join('') + '</div>' +
+        (nx ? bar((x.v - prev) / (nx - prev)) + '<div class="mut">' + f(x.v) + unit + ' · další milník při ' + f(nx) + unit + ' (' + esc(x.g.m.name) + ')</div>'
+          : bar(1) + '<div class="mut">' + f(x.v) + unit + ' · všechny milníky splněny</div>') +
+        x.lines.slice(0, x.level).map(function (l, i) { return '<div class="ln">' + (i + 1) + '. ' + esc(l) + '</div>'; }).join('') +
+        '<div class="mut" style="margin-top:6px">' + (x.state === 'closed' ? 'Výzva uzavřena. Konec aktu se odvinul od toho, kam jsi došel.' : 'Počítá se do dokončení poslední kapitoly aktu. Podle dosaženého milníku se odvine konec aktu.') + '</div></div>';
+    }
+  });
+  return h;
+}
+function fmtDateK(k) { var p = String(k).split('-'); return p.length === 3 ? (+p[2]) + '. ' + (+p[1]) + '.' : k; }
 
 /* ---------- vyhodnocení cíle ---------- */
 function goalLen(g) { return kDay(g.end) - kDay(g.start) + 1; }
@@ -624,7 +755,7 @@ function starsHtml(n) { var s = ''; for (var i = 0; i < 5; i++) s += i < n ? '�
 function renderGame() {
   if (!ST || !ST.act) { $('v-gm').innerHTML = '<div class="mut" style="padding:16px 0">Načítám… (pokud to trvá, aktualizuj Apps Script na novou verzi)</div>'; return; }
   var A = buildAgg();
-  if (checkGoals(A) || checkQuest(A)) A = buildAgg();
+  if (checkGoals(A) | checkQuest(A) | checkSideQuests(A)) A = buildAgg();
   var L = levelInfo(A.energy), prof = gameProfile(), title = prof.title || L.title;
   var h = '';
 
@@ -642,6 +773,9 @@ function renderGame() {
       '<div class="ln"><b>' + esc(q.text) + '</b></div>' + bar(q.v / q.target) +
       '<div class="mut">' + (q.done ? '✅ Splněno – zítra čeká nová' : fmtN(Math.min(q.v, q.target), q.v % 1 ? 1 : 0) + ' / ' + fmtN(q.target) + q.unit) + '</div></div>';
   }
+
+  // 2b) týdenní úkol a výzva aktu
+  h += sideQuestCards(A);
 
   // 3) cíle
   var goals = gameGoals(), active = goals.filter(function (g) { return g.status === 'active'; });
@@ -719,6 +853,7 @@ function renderGame() {
   h += '<div class="mut" style="margin:6px 0 24px">⚡ energie: 1 opakování = ' + ENERGY.rep + ', 1 s výdrže = ' + ENERGY.sec + ', 1 000 kroků = ' + fmtN(ENERGY.steps100 * 10) + ', 1 km běhu = ' + ENERGY.km + ', workout = ' + ENERGY.workout + '.</div>';
 
   $('v-gm').innerHTML = h;
+  (A.sq || []).forEach(function (x) { if (x.q.type === 'w' && x.state === 'done' && document.getElementById('ilu-q-' + x.q.id)) showIllustration('q-' + x.q.id, 'ilu-q-' + x.q.id); });
   drawTotals(A);
   showUnlocks(A, true);
 }
@@ -823,6 +958,7 @@ function gameAfterSave() {
     checkGoals(A);
     var after = gameGoals().filter(function (g) { return g.status === 'active'; }).length;
     if (after < before) toast('🎯 Cíl vyhodnocen – mrkni do Výzev!');
+    checkSideQuests(A);
     showUnlocks(buildAgg(), false);
   }, 50);
 }
@@ -846,8 +982,8 @@ function openChapter(id, justDone, justChose) {
       }).join('') : '<button class="save" data-chdone="' + i + '|0">✔ Pokračovat</button>') + '</div>' +
       '<div class="mbtns"><button class="btn2" data-close="1">Později</button></div>';
   } else {
-    h += '<div class="story" style="border-top:1px solid #2a2f3a;padding-top:12px">' + esc(c.c.t2) + '</div>';
-    h += '<div id="iluBox" data-id="' + esc(c.id) + '" style="display:none;margin-top:14px"></div>';
+    h += '<div class="story" style="border-top:1px solid #2a2f3a;padding-top:12px">' + esc(chapT2(c)) + '</div>';
+    h += '<div id="iluBox" data-id="' + esc(chapIluKey(c)) + '" style="display:none;margin-top:14px"></div>';
     if (c.c.reward && relicName(c.c.reward)) h += '<div class="ln">🎒 ' + esc(LABELS.relics) + ': <b>' + esc(relicName(c.c.reward)) + '</b></div>';
     var vol = parseVol(c.c.vol), mine = S.choices[c.id];
     if (vol) {
@@ -864,16 +1000,16 @@ function openChapter(id, justDone, justChose) {
       (!canNext && i === S.done - 1 ? '<div class="mut" style="margin-top:10px;text-align:center">' + esc(vol && !mine ? '⚖️ Rozhodni se a pak můžeš pokračovat.' : storyHint(S)) + '</div>' : '');
   }
   openModal(h);
-  if (done) showIllustration(c.id);
+  if (done) showIllustration(chapIluKey(c));
   if (justDone) { var m = document.querySelector('#mbox .story + .story'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   if (justChose) { var vc = document.getElementById('volCard'); if (vc) vc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 /* ---------- ilustrace kapitol (z Disku přes server, v telefonu se uloží) ---------- */
 var ILU = {}, ILU_CACHE = 'ilu-v1';
-function showIllustration(id) {
+function showIllustration(id, boxId) {
   id = String(id);
   var put = function (src) {
-    var b = document.getElementById('iluBox');
+    var b = document.getElementById(boxId || 'iluBox');
     if (!src || !b || b.getAttribute('data-id') !== id) return;
     b.innerHTML = '<img src="' + src + '" alt="" style="width:100%;height:auto;border-radius:12px;display:block">';
     b.style.display = '';
@@ -993,7 +1129,12 @@ function exportForClaude() {
   lines.push('Historie: splněno ' + hist.filter(function (g) { return g.status === 'done'; }).length + ', nesplněno ' + hist.filter(function (g) { return g.status === 'failed'; }).length + ', vzdáno ' + hist.filter(function (g) { return g.status === 'given'; }).length);
   var S = A.st, last = S.list.slice(Math.max(0, S.done - 3), S.done);
   lines.push('', 'PŘÍBĚH: dokončeno ' + S.done + ' z ' + S.list.length + ' napsaných kapitol (zbývá ' + (S.list.length - S.done) + '). Aktuální akt: ' + (S.cur ? S.cur.act : (S.list[S.list.length - 1] || {}).act || '–') + '. Tempo: ' + fmtN(S.done / Math.max(1, (kDay(A.today) - kDay(S.start) + 1)), 1) + ' kapitoly denně.');
-  lines.push('Poslední dokončené: ' + (last.map(function (c) { return (c.idx + 1) + '. ' + c.c.name + ' – ' + String(c.c.t2).slice(-220).replace(/\s+/g, ' '); }).join(' | ') || '–'));
+  lines.push('Poslední dokončené: ' + (last.map(function (c) { return (c.idx + 1) + '. ' + c.c.name + ' – ' + String(chapT2(c)).slice(-220).replace(/\s+/g, ' '); }).join(' | ') || '–'));
+  if ((A.sq || []).length) lines.push('TÝDENNÍ ÚKOLY A VÝZVA AKTU (zohlednit v dalším aktu): ' + A.sq.map(function (x) {
+    var f = function (v) { return fmtN(v, v % 1 ? 1 : 0); };
+    return x.q.id + ' „' + x.q.name + '“ – ' + (x.q.type === 'w' ? (x.state === 'done' ? 'splněno' : x.state === 'failed' ? 'nesplněno' : 'běží') + ' (' + f(x.v) + ' / ' + f(x.target) + ' ' + x.g.m.name + ')'
+      : 'milník ' + x.level + ' / ' + x.g.n.length + (x.state === 'closed' ? ', uzavřeno, finále ve variantě ' + Math.max(x.level, 1) : ', běží') + ' (' + f(x.v) + ' ' + x.g.m.name + ', milníky ' + x.g.n.join('/') + ')');
+  }).join(' | '));
   lines.push('Výbava hrdiny: ' + (A.relics.map(relicName).join(', ') || 'zatím nic'));
   var vols = S.list.filter(function (c) { return parseVol(c.c.vol); });
   if (vols.length) lines.push('ROZHODNUTÍ HRÁČE (zohlednit v dalších aktech): ' + vols.map(function (c) {
@@ -1002,6 +1143,7 @@ function exportForClaude() {
   }).join(' | '));
   if (OUTLINE.length) lines.push('', 'OSNOVA PŘÍBĚHU:', OUTLINE.map(function (r) { return '## ' + r[0] + '\n' + r[1]; }).join('\n'));
   lines.push('', 'ILUSTRACE: ke každé nové kapitole dodej i soubor s prompty pro ChatGPT podle oddílu ILUSTRACE v osnově.');
+  lines.push('', 'TÝDENNÍ ÚKOLY A VÝZVA AKTU: dodej i řádky pro list Questy (formát a pravidla v osnově, oddíl TÝDENNÍ ÚKOLY A VÝZVA AKTU).');
   lines.push('', 'NOVÉ KAPITOLY: dodej jako .xlsx se sloupci Č. | Akt | Ikona | Název | Text 1 | Výzva (např. Dřep 30 / Kliky 10) | Text 2 | Odměna (ID předmětu) | Volba (otázka, pak řádky „A: možnost | reakce“ a „B: možnost | reakce“; jen u některých kapitol), k připojení na konec listu Příběh; nové předměty pro list Předměty (Typ | ID | Ikona | Název | Popis | Vzácnost | Slot | Váha | Úroveň | Zdroj).');
   lines.push('', 'FORMÁT IMPORTU (pro Clauda): FIT1:<base64 JSON>, JSON = {"goals":[{"type":…,"p":{…},"days":7,"start":"yyyy-mm-dd"(nepovinné),"title":"…"(nepovinné),"story":"…","xp":… (nepovinné)}],"acts":[{"id","name","km","chapters":[{"km","icon","name","text"}]}],"relics":[{"id","icon","r":"c|r|e|l","name","lore"}]}');
   lines.push('Typy cílů: ' + Object.keys(GOAL_TYPES).map(function (id) { return id + '{' + GOAL_TYPES[id].fields.map(function (f) { return f.k; }).join(',') + '}'; }).join(' ') + ' (pace = min/km desetinně, what = w|r)');
