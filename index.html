@@ -130,6 +130,15 @@ select.sel{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);ba
 .warmh{color:#fcd34d}
 .reptab tr[data-ovex]{cursor:pointer}
 .ghero{display:flex;align-items:center;gap:14px}
+.glegend{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+.glegend summary{cursor:pointer;color:var(--mut);list-style:none;padding:2px 0}
+.glegend summary::-webkit-details-marker{display:none}
+.glegend summary::after{content:' ▾'}.glegend[open] summary::after{content:' ▴'}
+.gleg{width:100%;border-collapse:collapse;margin-top:6px}
+.gleg td{padding:5px 4px;border-bottom:1px solid #20242d;vertical-align:top}
+.gleg td:first-child{width:24px;text-align:center}
+.gleg td.ge{text-align:right;white-space:nowrap;font-weight:600;color:var(--acc)}
+.gleg .mut{font-size:12px}
 .gtitle{font-size:20px;font-weight:700;margin-bottom:2px}
 .gstats{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:13px;color:var(--txt)}
 .gbar{height:8px;background:#2a2f3a;border-radius:4px;overflow:hidden;margin:8px 0 4px}
@@ -162,11 +171,11 @@ select.sel{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);ba
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 </style></head><body>
 <div class="toast" id="toast"></div>
-<div class="tabs"><button data-tab="log" class="on">Zápis</button><button data-tab="gm">🏆 Výzvy</button><button data-tab="ov">Přehled</button><button data-tab="ex">Cviky</button><button data-tab="bd">Tělo</button><button data-tab="rn">Běh</button><button data-tab="di">Deník</button></div>
+<div class="tabs"><button data-tab="log" class="on">Zápis</button><button data-tab="gm">🏆 Výzvy</button><button data-tab="ov">Přehled</button><button data-tab="ex">Cviky</button><button data-tab="bd">Měření</button><button data-tab="rn">Běh</button><button data-tab="di">Deník</button></div>
 
 <div class="sync" id="sync"></div>
 <div id="v-log">
-  <div class="seg" id="seg"><button data-mode="TR" class="on">Trénink</button><button data-mode="BODY">Tělo</button><button data-mode="STEPS">Kroky</button><button data-mode="RUN">Běh</button></div>
+  <div class="seg" id="seg"><button data-mode="TR" class="on">Trénink</button><button data-mode="BODY">Měření</button><button data-mode="STEPS">Kroky</button><button data-mode="RUN">Běh</button><button data-mode="OTHER">Ostatní</button></div>
   <div id="m-daily" style="display:none"></div>
   <div id="m-tr">
   <div class="chips" id="wos"></div>
@@ -893,7 +902,7 @@ function openDailyEdit(id) {
     var v = r.vals && r.vals[f] != null ? (f === 'Čas' ? r.vals[f] : fmtW(r.vals[f])) : '';
     h += '<div class="fld"><span class="lbl">' + esc(f) + '</span><input class="big" id="e' + i + '" value="' + esc(v) + '" inputmode="' + (f === 'Čas' ? 'numeric' : 'decimal') + '"></div>';
   });
-  if (mode !== 'STEPS') h += '<input class="noteIn" id="eNote" placeholder="Poznámka" value="' + esc(r.note || '') + '">';
+  if (mode !== 'STEPS' && mode !== 'OTHER') h += '<input class="noteIn" id="eNote" placeholder="Poznámka" value="' + esc(r.note || '') + '">';
   h += '<div class="mbtns"><button class="save" data-esave="1">Uložit změny</button><button class="btn2" data-close="1">Zrušit</button></div>';
   openModal(h);
 }
@@ -1345,8 +1354,9 @@ function renderDaily() {
   var el = $('m-daily');
   if (!DS) { el.innerHTML = '<div class="mut" style="padding:16px 0">Načítám…</div>'; return; }
   var k = DS.kinds[mode];
+  if (!k) { el.innerHTML = '<div class="card"><h2>Ostatní</h2><div class="mut">Tabulka zatím tenhle zápis nezná – v Apps Scriptu vlož novou verzi skriptu, spusť <b>upgrade</b> a nasaď novou verzi.</div></div>'; return; }
   if (!dDate) dDate = DS.today;
-  var h = '<div class="card"><h2>' + { BODY: 'Tělo', STEPS: 'Kroky', RUN: 'Běh' }[mode] + '</h2>' +
+  var h = '<div class="card"><h2>' + { BODY: 'Měření', STEPS: 'Kroky', RUN: 'Běh', OTHER: 'Ostatní' }[mode] + '</h2>' +
     '<div class="dates"><button class="chip' + (dDate === DS.today ? ' on' : '') + '" data-dd="' + DS.today + '">Dnes</button>' +
     '<button class="chip' + (dDate === DS.yesterday ? ' on' : '') + '" data-dd="' + DS.yesterday + '">Včera</button>' +
     '<input type="date" id="dDate" value="' + dDate + '"></div>';
@@ -1355,8 +1365,33 @@ function renderDaily() {
       '<button class="save" data-step1k="1">＋ 1 000 kroků</button>' +
       '<div class="mut" style="margin:10px 0 4px">Nebo zapiš přesný počet (přepíše hodnotu dne):</div>';
   }
+  var calH = '';
+  if (mode === 'OTHER') {
+    k.fields.forEach(function (f) {
+      var c = habitCfg(f); if (!c) return;
+      if (c.cal) { // jednou denně (ledová sprcha): tlačítko + roční kalendář
+        var done = habitOn(dDate, f) > 0, dl = dDate === DS.today ? 'dnes' : kLbl(dDate);
+        h += '<div style="border-top:1px solid var(--line);margin:14px 0 8px;padding-top:12px">' +
+          '<div class="ln" style="text-align:center;margin:0 0 8px">' + c.icon + ' ' + esc(shortName(f)) + ' – ' + dl + ': <b>' + (done ? 'hotovo ✔' : 'zatím ne') + '</b></div>' +
+          (done ? '<button class="btn2" style="width:100%" data-hbadd="' + esc(f) + '" data-hbd="-1">Zrušit zápis (' + dl + ')</button>'
+                : '<button class="save" style="width:100%;background:#4fc3f7;border-color:#4fc3f7" data-hbadd="' + esc(f) + '" data-hbd="1">' + c.icon + ' ' + esc(c.btn) + ' (+' + c.e + ' ⚡)</button>') +
+          '</div>';
+        calH += habitCalendar(f, c);
+        return;
+      }
+      var v = habitOn(dDate, f), u = unitOf(f), n = Math.floor(Math.min(v, c.max) / c.step), all = Math.round(c.max / c.step), ic = '';
+      for (var j = 0; j < all; j++) ic += '<span style="opacity:' + (j < n ? 1 : .25) + '">' + c.icon + '</span>';
+      h += '<div class="ln" style="text-align:center;margin:6px 0">' + esc(shortName(f)) + ' – ' + (dDate === DS.today ? 'dnes' : kLbl(dDate)) + ': <b data-hbnow="' + esc(f) + '">' + fmtN(v) + '</b> / ' + fmtN(c.max) + ' ' + esc(u) + '</div>' +
+        '<div style="text-align:center;font-size:22px;letter-spacing:2px;margin:2px 0 8px">' + ic + '</div>' +
+        '<div style="display:flex;gap:8px"><button class="btn2" style="flex:0 0 64px" data-hbadd="' + esc(f) + '" data-hbd="-1">−</button>' +
+        '<button class="save" style="flex:1" data-hbadd="' + esc(f) + '" data-hbd="1">＋ ' + c.icon + ' ' + esc(c.btn) + ' (' + fmtN(c.step) + ' ' + esc(u) + ')</button></div>' +
+        '<div class="mut" style="margin:6px 0 2px">⚡ ' + c.e + ' za každých ' + fmtN(c.step) + ' ' + esc(u) + ', body do ' + fmtN(c.max) + ' ' + esc(u) + ' denně' + (v >= c.max ? ' – dnešní maximum máš ✔' : '') + '.</div>';
+    });
+    h += '<div class="mut" style="margin:10px 0 4px">Nebo zapiš přesné množství za den (přepíše hodnotu dne):</div>';
+  }
   k.fields.forEach(function (f, i) {
     var last = k.last[f];
+    if (mode === 'OTHER' && habitCfg(f) && habitCfg(f).cal) return; // má vlastní tlačítko
     if (f === 'Čas') {
       h += '<div class="fld"><span class="lbl">Čas <span class="mut">h:mm:ss / mm:ss</span></span><input class="big" id="f' + i + '" inputmode="numeric" placeholder="52:30"></div><div class="calc" id="pace"></div>';
     } else if (mode === 'BODY') {
@@ -1367,9 +1402,11 @@ function renderDaily() {
     }
   });
   if (mode === 'BODY') h += '<div class="mut">Šedá čísla = poslední hodnota; −/+ od ní začne. Prázdné pole se neuloží.</div>';
-  if (mode !== 'STEPS') h += '<input class="noteIn" id="dNote" placeholder="Poznámka (nepovinné)">';
+  if (mode !== 'STEPS' && mode !== 'OTHER') h += '<input class="noteIn" id="dNote" placeholder="Poznámka (nepovinné)">';
   h += '<button class="save" data-dsave="1" data-label="Uložit">Uložit</button></div>';
+  h += calH;
   if (mode === 'STEPS') h += chartBox('d-chart', 'Kroky za den (posledních 30 dní)');
+  if (mode === 'OTHER' && k.fields[0]) h += chartBox('d-chart', shortName(k.fields[0]) + ' za den (posledních 30 dní)');
   if (mode === 'BODY') h += weightBoxes('d');
   if (k.recent.length) {
     h += '<div class="card"><h3>Poslední záznamy</h3>';
@@ -1399,10 +1436,98 @@ function addSteps1k() {
   toast('👣 ' + fmtN(v) + ' kroků' + (navigator.onLine === false ? ' – odešle se po připojení' : ''));
   if (typeof gameAfterSave === 'function') gameAfterSave();
 }
+/* návyky v zápisu „Ostatní“ (voda…) – nastavení v game.js (HABITS) */
+function habitCfg(f) { return typeof HABITS !== 'undefined' ? HABITS[f] : null; }
+function habitOn(date, f) {
+  var p = pendingDaily('OTHER')[date];
+  if (p && p[f] !== undefined && p[f] !== '') return parseFloat(p[f]) || 0;
+  var k = DS && DS.kinds.OTHER, r = k && k.recent.filter(function (x) { return x.key === date && x.vals && x.vals[f] !== undefined; })[0];
+  if (r) return parseFloat(r.vals[f]) || 0;
+  var d = ST && ST.act && ST.act.days && ST.act.days[date];
+  return (d && d.hb && d.hb[f]) || 0;
+}
+function addHabit(f, dir) {
+  var c = habitCfg(f); if (!c) return;
+  var date = ($('dDate') && $('dDate').value) || DS.today, old = habitOn(date, f), v = Math.max(0, old + dir * c.step);
+  if (c.cal) v = dir > 0 ? c.max : 0;
+  if (v === old) return;
+  if (c.cal && dir < 0 && !confirm('Zrušit zápis: ' + shortName(f) + ' (' + (date === DS.today ? 'dnes' : kLbl(date)) + ')?')) return;
+  var vals = {}; vals[f] = String(v);
+  enqueue({ type: 'daily', kind: 'OTHER', date: date, values: vals, note: '' });
+  setDS(DSbase, false); renderDaily();
+  var pts = dir > 0 && old < c.max ? ' · +' + c.e + ' ⚡' : '';
+  if (c.cal) {
+    var sr = habitStreak(f).cur;
+    toast(dir > 0 ? c.icon + ' ' + shortName(f) + ' zapsána' + pts + (sr > 1 ? ' · série ' + sr + ' dní 🔥' : '') : shortName(f) + ' zrušena');
+    if (typeof gameAfterSave === 'function') gameAfterSave();
+    return;
+  }
+  toast(c.icon + ' ' + fmtN(v) + ' ' + unitOf(f) + pts + (dir > 0 && old >= c.max ? ' (body už jen do ' + fmtN(c.max) + ' ' + unitOf(f) + ')' : '') + (navigator.onLine === false ? ' – odešle se po připojení' : ''));
+  if (typeof gameAfterSave === 'function') gameAfterSave();
+}
+/* dny se splněným návykem: { 'yyyy-mm-dd': true } (server + neodeslané zápisy) */
+function habitDays(f) {
+  var cand = {}, out = {};
+  var days = (ST && ST.act && ST.act.days) || {};
+  for (var k in days) if (days[k].hb && days[k].hb[f] !== undefined) cand[k] = 1;
+  var p = pendingDaily('OTHER'); for (var k2 in p) cand[k2] = 1;
+  ((DS && DS.kinds.OTHER && DS.kinds.OTHER.recent) || []).forEach(function (r) { if (r.key) cand[r.key] = 1; });
+  for (var k3 in cand) if (habitOn(k3, f) > 0) out[k3] = true;
+  return out;
+}
+function dayShift(key, n) { var d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + n); return keyOf(d); }
+/* série: cur = aktuální (dnešek se počítá, když už je hotovo; jinak od včerejška), best = nejdelší */
+function habitStreak(f, set) {
+  set = set || habitDays(f);
+  var today = DS ? DS.today : keyOf(new Date()), k = set[today] ? today : dayShift(today, -1), cur = 0;
+  while (set[k]) { cur++; k = dayShift(k, -1); }
+  var keys = Object.keys(set).sort(), best = 0, run = 0, prev = null;
+  keys.forEach(function (x) { run = prev && dayShift(prev, 1) === x ? run + 1 : 1; best = Math.max(best, run); prev = x; });
+  return { cur: cur, best: best, set: set };
+}
+var calYear = 0;
+/* roční kalendář: jedna tečka = jeden den (sloupce = týdny Po–Ne) */
+function habitCalendar(f, c) {
+  var st = habitStreak(f), set = st.set, today = DS.today, ty = +today.slice(0, 4), y = calYear || ty;
+  var minY = Object.keys(set).reduce(function (m, k) { return Math.min(m, +k.slice(0, 4)); }, ty);
+  var first = new Date(y, 0, 1), off = (first.getDay() + 6) % 7, nDays = (new Date(y, 1, 29).getDate() === 29 ? 366 : 365);
+  var S = 11, R = 4.4, L = 26, T = 19, cols = Math.ceil((off + nDays) / 7), W = L + cols * S, H = T + 7 * S;
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" font-size="13" fill="#8b93a5">';
+  ['Po', '', 'St', '', 'Pá', '', 'Ne'].forEach(function (t, i) { if (t) svg += '<text x="0" y="' + (T + i * S + S / 2 + 4.5) + '">' + t + '</text>'; });
+  var MN = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'], cnt = 0;
+  for (var i = 0; i < nDays; i++) {
+    var d = new Date(y, 0, 1 + i), k = keyOf(d), idx = off + i, cx = L + Math.floor(idx / 7) * S + S / 2, cy = T + (idx % 7) * S + S / 2;
+    if (d.getDate() === 1) svg += '<text x="' + (cx - S / 2) + '" y="13">' + MN[d.getMonth()] + '</text>';
+    var on = !!set[k], fut = k > today; if (on) cnt++;
+    svg += '<circle data-calday="' + k + '" cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + (on ? '#4fc3f7' : '#2a2f3a') + '"' + (fut ? ' opacity=".35"' : '') +
+      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : k === dDate ? ' stroke="#4ade80" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + '</title></circle>';
+  }
+  svg += '</svg>';
+  var nav = '<span style="display:flex;gap:6px;align-items:center">' +
+    (y > minY ? '<span data-calyr="' + (y - 1) + '" style="cursor:pointer;padding:2px 8px">‹</span>' : '') + '<b>' + y + '</b>' +
+    (y < ty ? '<span data-calyr="' + (y + 1) + '" style="cursor:pointer;padding:2px 8px">›</span>' : '') + '</span>';
+  return '<div class="card"><div class="rh" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span>' + c.icon + ' ' + esc(shortName(f)) + ' – série</span>' + nav + '</div>' +
+    '<div style="display:flex;gap:8px;text-align:center;margin-bottom:10px">' +
+    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.cur + (st.cur ? ' 🔥' : '') + '</div><div class="mut">aktuální série</div></div>' +
+    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.best + '</div><div class="mut">nejdelší série</div></div>' +
+    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + cnt + '</div><div class="mut">za rok ' + y + '</div></div></div>' +
+    svg + '<div class="mut" style="margin-top:6px">Jedna tečka = jeden den. Ťukni na den a můžeš ho zapsat zpětně. ⚡ ' + c.e + ' za každou sprchu (jednou denně).</div></div>';
+}
+function habitSeries(f, days) {
+  var labels = [], vals = [];
+  for (var i = days - 1; i >= 0; i--) {
+    var d = new Date(Date.now() - i * 864e5), k = keyOf(d);
+    labels.push(d.getDate() + '. ' + (d.getMonth() + 1) + '.');
+    var v = habitOn(k, f); vals.push(v > 0 ? v : null);
+  }
+  return { labels: labels, vals: vals };
+}
 /* neodeslané záznamy z fronty, ať je graf aktuální hned po uložení: { 'd. M.': hodnoty } */
 function pendingDaily(kind) { // { 'yyyy-mm-dd': hodnoty }
   var m = {};
-  OB.forEach(function (it) { if ((it.type === 'daily' || it.type === 'editDaily') && it.kind === kind) m[it.date] = it.values; });
+  OB.forEach(function (it) { // víc zápisů na stejný den se slučuje (voda a sprcha jsou samostatné řádky)
+    if ((it.type === 'daily' || it.type === 'editDaily') && it.kind === kind) { var o = (m[it.date] = m[it.date] || {}); for (var f in (it.values || {})) o[f] = it.values[f]; }
+  });
   return m;
 }
 function drawDailyChart() {
@@ -1413,6 +1538,11 @@ function drawDailyChart() {
   if (mode === 'STEPS') {
     var ss = stepsSeries(30);
     drawBars('d-chart', ss.labels, ss.vals, 'kroků', 0, STEP_OPTS);
+  } else if (mode === 'OTHER') {
+    var f = DS && DS.kinds.OTHER && DS.kinds.OTHER.fields[0], c = f && habitCfg(f);
+    if (!c) { $('d-chart').style.display = 'none'; return; }
+    var hs = habitSeries(f, 30);
+    drawBars('d-chart', hs.labels, hs.vals, unitOf(f), 0, { line: c.max, color: function (v) { return v >= c.max ? '#2fb866' : '#4a90d9'; } });
   } else if (mode === 'BODY') {
   }
 }
@@ -1431,7 +1561,7 @@ function saveD() {
   if (Date.now() - lastSave < 700) return;
   var k = DS.kinds[mode], vals = {}, any = false;
   k.fields.forEach(function (f, i) {
-    var v = ($('f' + i).value || '').trim();
+    var v = (($('f' + i) && $('f' + i).value) || '').trim();
     if (v) { vals[f] = f === 'Čas' ? v : v.replace(/ /g, '').replace(',', '.'); any = true; }
   });
   if (!any) { toast('Vyplň aspoň jednu hodnotu', true); return; }
@@ -1671,6 +1801,14 @@ document.addEventListener('click', function (ev) {
       return;
     }
   }
+  var cal = ev.target.closest('[data-calday],[data-calyr]');
+  if (cal) {
+    var cy = cal.getAttribute('data-calyr');
+    if (cy) { calYear = +cy; renderDaily(); return; }
+    var cd2 = cal.getAttribute('data-calday');
+    if (cd2 <= DS.today) { dDate = cd2; renderDaily(); window.scrollTo(0, 0); }
+    return;
+  }
   var b = ev.target.closest('button');
   if (!b) return;
   var d = b.dataset;
@@ -1726,6 +1864,7 @@ document.addEventListener('click', function (ev) {
   if (d.mode) { setMode(d.mode); return; }
   if (d.dd) {
     dDate = d.dd; $('dDate').value = dDate;
+    if (mode === 'STEPS' || mode === 'OTHER') { renderDaily(); return; } // ukaž stav zvoleného dne
     Array.prototype.forEach.call(document.querySelectorAll('[data-dd]'), function (x) { x.className = 'chip' + (x.getAttribute('data-dd') === dDate ? ' on' : ''); });
     return;
   }
@@ -1737,6 +1876,7 @@ document.addEventListener('click', function (ev) {
   }
   if (d.dsave) { saveD(); return; }
   if (d.step1k) { addSteps1k(); return; }
+  if (d.hbadd) { addHabit(d.hbadd, +d.hbd); return; }
   if (d.ddel) { if (confirm('Smazat tento záznam?')) { removeOrQueue(d.ddel, { type: 'delDaily', kind: mode, id: d.ddel }); setDS(DSbase, false); renderDaily(); } return; }
   if (d.drop) { if (confirm('Opravdu zahodit tento neodeslaný záznam?')) { OB.shift(); saveOB(); derive(); render(); setDS(DSbase, false); if (mode !== 'TR') renderDaily(); flush(); } return; }
   if (d.retry) { if (OB[0]) OB[0].err = ''; flush(); return; }
@@ -1840,6 +1980,7 @@ document.addEventListener('change', function (ev) {
   if (ev.target.id === 'gDate') { gUpdate(); return; }
   if (ev.target.id !== 'dDate') return;
   dDate = ev.target.value;
+  if (mode === 'STEPS' || mode === 'OTHER') { renderDaily(); return; }
   Array.prototype.forEach.call(document.querySelectorAll('[data-dd]'), function (x) { x.className = 'chip' + (x.getAttribute('data-dd') === dDate ? ' on' : ''); });
 });
 
