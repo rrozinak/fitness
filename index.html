@@ -900,7 +900,7 @@ function openDailyEdit(id) {
   var h = '<h2>Upravit záznam</h2><div class="dates"><input type="date" id="eDate" value="' + esc(r.key || DS.today) + '"></div>';
   k.fields.forEach(function (f, i) {
     var v = r.vals && r.vals[f] != null ? (f === 'Čas' ? r.vals[f] : fmtW(r.vals[f])) : '';
-    h += '<div class="fld"><span class="lbl">' + esc(f) + '</span><input class="big" id="e' + i + '" value="' + esc(v) + '" inputmode="' + (f === 'Čas' ? 'numeric' : 'decimal') + '"></div>';
+    h += '<div class="fld"><span class="lbl">' + esc(f) + '</span><input class="big" id="e' + i + '" value="' + esc(v) + '" inputmode="decimal"></div>';
   });
   if (mode !== 'STEPS' && mode !== 'OTHER') h += '<input class="noteIn" id="eNote" placeholder="Poznámka" value="' + esc(r.note || '') + '">';
   h += '<div class="mbtns"><button class="save" data-esave="1">Uložit změny</button><button class="btn2" data-close="1">Zrušit</button></div>';
@@ -908,7 +908,7 @@ function openDailyEdit(id) {
 }
 function saveDailyEdit() {
   var k = DS.kinds[mode], vals = {};
-  k.fields.forEach(function (f, i) { var v = ($('e' + i).value || '').trim(); if (v) vals[f] = f === 'Čas' ? v : v.replace(/ /g, '').replace(',', '.'); });
+  k.fields.forEach(function (f, i) { var v = ($('e' + i).value || '').trim(); if (v) vals[f] = f === 'Čas' ? durNorm(v) : v.replace(/ /g, '').replace(',', '.'); });
   var it = { kind: mode, id: EDIT.id, date: $('eDate').value || DS.today, values: vals, note: $('eNote') ? $('eNote').value.trim() : '' };
   var i = OB.findIndex(function (x) { return x.type === 'daily' && x.qid === it.id; });
   if (i > 0 || (i === 0 && !syncing)) { OB[i].values = vals; OB[i].date = it.date; OB[i].note = it.note; saveOB(); }
@@ -1335,8 +1335,9 @@ function fmtDur(sec) {
   var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
   return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + x).slice(-2);
 }
+function durNorm(t) { return String(t || '').trim().replace(/\s+/g, '').replace(/[.,]/g, ':'); }
 function durSec(t) {
-  var p = String(t || '').trim().split(':').map(Number);
+  var p = durNorm(t).split(':').map(Number);
   if (p.some(isNaN)) return 0;
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : 0;
 }
@@ -1369,7 +1370,7 @@ function renderDaily() {
   k.fields.forEach(function (f, i) {
     var last = k.last[f];
     if (f === 'Čas') {
-      h += '<div class="fld"><span class="lbl">Čas <span class="mut">h:mm:ss / mm:ss</span></span><input class="big" id="f' + i + '" inputmode="numeric" placeholder="52:30"></div><div class="calc" id="pace"></div>';
+      h += '<div class="fld"><span class="lbl">Čas <span class="mut">h.mm.ss / mm.ss</span></span><input class="big" id="f' + i + '" inputmode="decimal" placeholder="52.30"></div><div class="calc" id="pace"></div>';
     } else if (mode === 'BODY') {
       h += '<div class="fld"><span class="lbl">' + esc(f) + '</span><div class="step"><button data-fs="' + i + '" data-d="-1">−</button>' +
         '<input id="f' + i + '" inputmode="decimal" placeholder="' + (last != null ? fmtW(last) : '') + '"><button data-fs="' + i + '" data-d="1">+</button></div></div>';
@@ -1569,10 +1570,10 @@ function saveD() {
   var k = DS.kinds[mode], vals = {}, any = false;
   k.fields.forEach(function (f, i) {
     var v = (($('f' + i) && $('f' + i).value) || '').trim();
-    if (v) { vals[f] = f === 'Čas' ? v : v.replace(/ /g, '').replace(',', '.'); any = true; }
+    if (v) { vals[f] = f === 'Čas' ? durNorm(v) : v.replace(/ /g, '').replace(',', '.'); any = true; }
   });
   if (!any) { toast('Vyplň aspoň jednu hodnotu', true); return; }
-  if (mode === 'RUN' && !(durSec(vals['Čas']) > 0 && parseFloat(vals['Vzdálenost (km)']) > 0)) { toast('Vyplň vzdálenost a čas (např. 52:30)', true); return; }
+  if (mode === 'RUN' && !(durSec(vals['Čas']) > 0 && parseFloat(vals['Vzdálenost (km)']) > 0)) { toast('Vyplň vzdálenost (např. 5.25) a čas (např. 52.30 nebo 1.05.30)', true); return; }
   lastSave = Date.now();
   var date = $('dDate').value || DS.today;
   enqueue({ type: 'daily', kind: mode, date: date, values: vals, note: $('dNote') ? $('dNote').value.trim() : '' });
