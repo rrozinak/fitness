@@ -22,7 +22,7 @@ var STORY_E = [100, 250];
    step = jedno ťuknutí, e = ⚡ za jeden krok, max = do kolika za den se body počítají (víc se zapíše, ale body nedá).
    Další návyk (např. spánek) = nový řádek tady + název sloupce v HABITS v .gs. */
 var HABITS = {
-  'Voda (ml)': { icon: '🥛', btn: 'Sklenice vody', step: 200, e: 5, max: 2000 },
+  'Voda (ml)': { icon: '🥛', title: 'Pitný režim', btn: 'Voda', step: 100, e: 2.5, max: 2000, iconStep: 200 },
   /* cal: true = jednou denně (ano/ne), v zápisu tlačítko + roční kalendář série */
   'Ledová sprcha': { icon: '🧊', btn: 'Ledová sprcha', step: 1, e: 30, max: 1, cal: true },
 };
@@ -807,7 +807,18 @@ function bar(pct, color) { return '<div class="gbar"><i style="width:' + Math.ro
 function starsHtml(n) { var s = ''; for (var i = 0; i < 5; i++) s += i < n ? '★' : '☆'; return '<span class="stars">' + s + '</span>'; }
 
 /* Rozbalovací legenda „Za co jsou body ⚡“ v dlaždici úrovně – generuje se z ENERGY, HABITS a STORY_E, takže sedí i po změně hodnot */
-var gLegendOpen = false;
+var gLegendOpen = false, gChapOpen = false;
+/* osa dnešní energie pro kapitoly: délka = 2. kapitola dne (STORY_E[1]), značka = 1. kapitola (STORY_E[0]) */
+function storyEnergyAxis(S) {
+  var max = STORY_E[1], e = S.eToday, p1 = STORY_E[0] / max * 100, pct = clamp(e / max, 0, 1) * 100;
+  return '<div style="position:relative;height:8px;background:#2a2f3a;border-radius:4px;margin:12px 0 4px">' +
+    '<i style="position:absolute;left:0;top:0;bottom:0;width:' + pct.toFixed(1) + '%;background:var(--acc);border-radius:4px"></i>' +
+    '<i style="position:absolute;left:' + p1.toFixed(1) + '%;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:' + (e >= STORY_E[0] ? '#fff' : '#fcd34d') + ';border-radius:2px"></i></div>' +
+    '<div class="mut" style="position:relative;height:16px;font-size:12px">' +
+    '<span style="position:absolute;left:0">dnes ' + fmtN(Math.round(e)) + ' ⚡</span>' +
+    '<span style="position:absolute;left:' + p1.toFixed(1) + '%;transform:translateX(-50%)">📖 1. · ' + STORY_E[0] + '</span>' +
+    '<span style="position:absolute;right:0">📖 2. · ' + max + '</span></div>';
+}
 function energyLegend(L) {
   var rows = [], add = function (ic, what, e, note) { rows.push('<tr><td>' + ic + '</td><td>' + what + (note ? '<div class="mut">' + note + '</div>' : '') + '</td><td class="ge">' + e + '</td></tr>'); };
   var pe = function (v) { return '+' + fmtN(v, v % 1 ? 1 : 0) + ' ⚡'; };
@@ -877,17 +888,19 @@ function renderGame() {
   else {
     var focus = S.list[Math.min(S.done, S.list.length - 1)], actName = focus.act, inAct = S.list.filter(function (c) { return c.act === actName; });
     var doneIn = inAct.filter(function (c) { return c.idx < S.done; }).length;
-    h += '<div class="card"><div class="rh"><span>📖 ' + esc(actName || LABELS.story) + '</span><span class="mut">' + doneIn + ' / ' + inAct.length + '</span></div>' + bar(doneIn / Math.max(inAct.length, 1));
+    h += '<div class="card"><div class="rh"><span>📖 ' + esc(actName || LABELS.story) + '</span><span class="mut">' + doneIn + ' / ' + inAct.length + '</span></div>';
+    if (!S.ready && !S.pending) h += '<div class="ln" style="margin-top:8px">' + esc(storyHint(S)) + '</div>';
+    if (S.cur) h += storyEnergyAxis(S);
+    var last = S.done > 0 ? S.list[S.done - 1] : null;
     if (S.pending) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.pending.id) + '">⚖️ Čeká rozhodnutí: ' + esc(S.pending.c.name) + '</button>';
     else if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + S.cur.c.icon + ' Číst: ' + esc(S.cur.c.name) + '</button>';
-    else h += '<div class="ln" style="margin-top:8px">' + esc(storyHint(S)) + '</div>';
-    if (!S.ready && S.cur && S.today < 2) h += bar(S.eToday / STORY_E[S.today]);
-    h += '<div class="mut">Kapitola za ' + STORY_E[0] + ' ⚡ za den, druhá za ' + STORY_E[1] + ' ⚡ (víc ne). Druhou půlku odemkne mini-výzva.</div>' +
+    else if (last) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(last.id) + '">' + last.c.icon + ' Aktuální kapitola: ' + esc(last.c.name) + '</button>';
+    h += '<details class="glegend"' + (gChapOpen ? ' open' : '') + ' ontoggle="gChapOpen=this.open"><summary>📚 Kapitoly aktu (' + doneIn + ' / ' + inAct.length + ')</summary>' +
       '<div class="chlist">' + inAct.map(function (c) {
         var open = c.idx < S.done || (c.idx === S.done && S.ready);
         return '<button class="chb' + (open ? '' : ' locked') + '" ' + (open ? 'data-chap="' + esc(c.id) + '"' : '') + '><span>' + (open ? c.c.icon : '🔒') + '</span>' +
           '<span>' + (open ? esc(c.c.name) + (c.idx === S.done ? ' ⚔️' : '') + (S.pending === c ? ' ⚖️' : '') : 'Kapitola ' + (c.idx + 1)) + '</span></button>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div></details></div>';
     var made = S.list.filter(function (c) { return S.choices[c.id] && parseVol(c.c.vol); });
     if (made.length) h += '<div class="card"><div class="rh"><span>⚖️ Deník rozhodnutí</span><span class="mut">' + made.length + '</span></div>' +
       '<div class="chlist">' + made.map(function (c) { return '<button class="chb" data-chap="' + esc(c.id) + '"><span>' + c.c.icon + '</span><span><b>' + esc(c.c.name) + ':</b> ' + esc(S.choices[c.id].l) + '</span></button>'; }).join('') + '</div>' +
@@ -937,7 +950,7 @@ function renderGame() {
       }).join('') + '</div>';
   }
   h += '<div class="mut" style="margin:6px 0 24px">⚡ energie: 1 opakování = ' + ENERGY.rep + ', 1 s výdrže = ' + ENERGY.sec + ', 1 000 kroků = ' + fmtN(ENERGY.steps100 * 10) + ', 1 km běhu = ' + ENERGY.km + ', workout = ' + ENERGY.workout +
-    Object.keys(HABITS).map(function (f) { var c = HABITS[f]; return c.cal ? ', ' + c.btn.toLowerCase() + ' = ' + c.e + ' (jednou denně)' : ', ' + c.btn.toLowerCase() + ' (' + fmtN(c.step) + ' ' + unitOf(f) + ') = ' + c.e + ' (do ' + fmtN(c.max) + ' ' + unitOf(f) + ' denně)'; }).join('') + '.</div>';
+    Object.keys(HABITS).map(function (f) { var c = HABITS[f]; return c.cal ? ', ' + c.btn.toLowerCase() + ' = ' + c.e + ' (jednou denně)' : ', ' + c.btn.toLowerCase() + ' (' + fmtN(c.step) + ' ' + unitOf(f) + ') = ' + fmtN(c.e, 1) + ' (do ' + fmtN(c.max) + ' ' + unitOf(f) + ' denně)'; }).join('') + '.</div>';
 
   $('v-gm').innerHTML = h;
   (A.sq || []).forEach(function (x) { if (x.q.type === 'w' && x.state === 'done' && document.getElementById('ilu-q-' + x.q.id)) showIllustration('q-' + x.q.id, 'ilu-q-' + x.q.id); });
@@ -1059,6 +1072,7 @@ function openChapter(id, justDone, justChose) {
   if (i === S.done && S.pending) { c = S.pending; i = c.idx; }
   var done = i < S.done, h = '<div class="mut">' + esc(c.act) + ' · kapitola ' + (i + 1) + '</div><h2>' + c.c.icon + ' ' + esc(c.c.name) + '</h2>' +
     '<div class="story">' + esc(c.c.t1) + '</div>';
+  var pv = i > 0 ? S.list[i - 1] : null, prevBtn = pv ? '<button class="btn2" data-chap="' + esc(pv.id) + '">‹ Předchozí kapitola</button>' : '';
   if (!done) {
     var opts = parseChal(c.c.ch);
     h += '<div class="card" style="margin:14px 0 4px;border:1px solid var(--acc)"><div class="rh"><span>⚔️ Výzva</span></div>' +
@@ -1067,7 +1081,7 @@ function openChapter(id, justDone, justChose) {
         var ex = resolveEx(o.ex), sec = o.sec || isTimedEx(ex);
         return '<button class="save" style="margin-top:6px" data-chdone="' + i + '|' + k + '">✔ Hotovo: ' + (sec ? o.n + ' s ' : o.n + '× ') + esc(ex) + '</button>';
       }).join('') : '<button class="save" data-chdone="' + i + '|0">✔ Pokračovat</button>') + '</div>' +
-      '<div class="mbtns"><button class="btn2" data-close="1">Později</button></div>';
+      '<div class="mbtns">' + prevBtn + '<button class="btn2" data-close="1">Později</button></div>';
   } else {
     h += '<div class="story" style="border-top:1px solid #2a2f3a;padding-top:12px">' + esc(chapT2(c)) + '</div>';
     h += '<div id="iluBox" data-id="' + esc(chapIluKey(c)) + '" style="display:none;margin-top:14px"></div>';
@@ -1083,7 +1097,7 @@ function openChapter(id, justDone, justChose) {
       h += '</div>';
     }
     var nx = S.list[i + 1], canNext = nx && (!vol || mine) && (nx.idx < S.done || (nx.idx === S.done && S.ready && !S.pending));
-    h += '<div class="mbtns">' + (canNext ? '<button class="save" data-chap="' + esc(nx.id) + '">Další kapitola ›</button>' : '') + '<button class="btn2" data-close="1">Zavřít</button></div>' +
+    h += '<div class="mbtns">' + prevBtn + (canNext ? '<button class="save" data-chap="' + esc(nx.id) + '">Další kapitola ›</button>' : '') + '<button class="btn2" data-close="1">Zavřít</button></div>' +
       (!canNext && i === S.done - 1 ? '<div class="mut" style="margin-top:10px;text-align:center">' + esc(vol && !mine ? '⚖️ Rozhodni se a pak můžeš pokračovat.' : storyHint(S)) + '</div>' : '');
   }
   openModal(h);

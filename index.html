@@ -1355,6 +1355,7 @@ function renderDaily() {
   if (!DS) { el.innerHTML = '<div class="mut" style="padding:16px 0">Načítám…</div>'; return; }
   var k = DS.kinds[mode];
   if (!k) { el.innerHTML = '<div class="card"><h2>Ostatní</h2><div class="mut">Tabulka zatím tenhle zápis nezná – v Apps Scriptu vlož novou verzi skriptu, spusť <b>upgrade</b> a nasaď novou verzi.</div></div>'; return; }
+  if (mode === 'OTHER') { renderOther(el, k); return; }
   if (!dDate) dDate = DS.today;
   var h = '<div class="card"><h2>' + { BODY: 'Měření', STEPS: 'Kroky', RUN: 'Běh', OTHER: 'Ostatní' }[mode] + '</h2>' +
     '<div class="dates"><button class="chip' + (dDate === DS.today ? ' on' : '') + '" data-dd="' + DS.today + '">Dnes</button>' +
@@ -1365,33 +1366,8 @@ function renderDaily() {
       '<button class="save" data-step1k="1">＋ 1 000 kroků</button>' +
       '<div class="mut" style="margin:10px 0 4px">Nebo zapiš přesný počet (přepíše hodnotu dne):</div>';
   }
-  var calH = '';
-  if (mode === 'OTHER') {
-    k.fields.forEach(function (f) {
-      var c = habitCfg(f); if (!c) return;
-      if (c.cal) { // jednou denně (ledová sprcha): tlačítko + roční kalendář
-        var done = habitOn(dDate, f) > 0, dl = dDate === DS.today ? 'dnes' : kLbl(dDate);
-        h += '<div style="border-top:1px solid var(--line);margin:14px 0 8px;padding-top:12px">' +
-          '<div class="ln" style="text-align:center;margin:0 0 8px">' + c.icon + ' ' + esc(shortName(f)) + ' – ' + dl + ': <b>' + (done ? 'hotovo ✔' : 'zatím ne') + '</b></div>' +
-          (done ? '<button class="btn2" style="width:100%" data-hbadd="' + esc(f) + '" data-hbd="-1">Zrušit zápis (' + dl + ')</button>'
-                : '<button class="save" style="width:100%;background:#4fc3f7;border-color:#4fc3f7" data-hbadd="' + esc(f) + '" data-hbd="1">' + c.icon + ' ' + esc(c.btn) + ' (+' + c.e + ' ⚡)</button>') +
-          '</div>';
-        calH += habitCalendar(f, c);
-        return;
-      }
-      var v = habitOn(dDate, f), u = unitOf(f), n = Math.floor(Math.min(v, c.max) / c.step), all = Math.round(c.max / c.step), ic = '';
-      for (var j = 0; j < all; j++) ic += '<span style="opacity:' + (j < n ? 1 : .25) + '">' + c.icon + '</span>';
-      h += '<div class="ln" style="text-align:center;margin:6px 0">' + esc(shortName(f)) + ' – ' + (dDate === DS.today ? 'dnes' : kLbl(dDate)) + ': <b data-hbnow="' + esc(f) + '">' + fmtN(v) + '</b> / ' + fmtN(c.max) + ' ' + esc(u) + '</div>' +
-        '<div style="text-align:center;font-size:22px;letter-spacing:2px;margin:2px 0 8px">' + ic + '</div>' +
-        '<div style="display:flex;gap:8px"><button class="btn2" style="flex:0 0 64px" data-hbadd="' + esc(f) + '" data-hbd="-1">−</button>' +
-        '<button class="save" style="flex:1" data-hbadd="' + esc(f) + '" data-hbd="1">＋ ' + c.icon + ' ' + esc(c.btn) + ' (' + fmtN(c.step) + ' ' + esc(u) + ')</button></div>' +
-        '<div class="mut" style="margin:6px 0 2px">⚡ ' + c.e + ' za každých ' + fmtN(c.step) + ' ' + esc(u) + ', body do ' + fmtN(c.max) + ' ' + esc(u) + ' denně' + (v >= c.max ? ' – dnešní maximum máš ✔' : '') + '.</div>';
-    });
-    h += '<div class="mut" style="margin:10px 0 4px">Nebo zapiš přesné množství za den (přepíše hodnotu dne):</div>';
-  }
   k.fields.forEach(function (f, i) {
     var last = k.last[f];
-    if (mode === 'OTHER' && habitCfg(f) && habitCfg(f).cal) return; // má vlastní tlačítko
     if (f === 'Čas') {
       h += '<div class="fld"><span class="lbl">Čas <span class="mut">h:mm:ss / mm:ss</span></span><input class="big" id="f' + i + '" inputmode="numeric" placeholder="52:30"></div><div class="calc" id="pace"></div>';
     } else if (mode === 'BODY') {
@@ -1404,10 +1380,14 @@ function renderDaily() {
   if (mode === 'BODY') h += '<div class="mut">Šedá čísla = poslední hodnota; −/+ od ní začne. Prázdné pole se neuloží.</div>';
   if (mode !== 'STEPS' && mode !== 'OTHER') h += '<input class="noteIn" id="dNote" placeholder="Poznámka (nepovinné)">';
   h += '<button class="save" data-dsave="1" data-label="Uložit">Uložit</button></div>';
-  h += calH;
   if (mode === 'STEPS') h += chartBox('d-chart', 'Kroky za den (posledních 30 dní)');
-  if (mode === 'OTHER' && k.fields[0]) h += chartBox('d-chart', shortName(k.fields[0]) + ' za den (posledních 30 dní)');
   if (mode === 'BODY') h += weightBoxes('d');
+  h += recentBox(k);
+  el.innerHTML = h;
+  drawDailyChart();
+}
+function recentBox(k) {
+  var h = '';
   if (k.recent.length) {
     h += '<div class="card"><h3>Poslední záznamy</h3>';
     k.recent.forEach(function (r) {
@@ -1416,7 +1396,34 @@ function renderDaily() {
     });
     h += '</div>';
   }
-  el.innerHTML = h;
+  return h;
+}
+/* Ostatní: každý návyk vlastní dlaždice, vše se zapisuje k dnešku; pod tím statistiky */
+function renderOther(el, k) {
+  dDate = DS.today;
+  var h = '', stats = '';
+  k.fields.forEach(function (f) {
+    var c = habitCfg(f); if (!c) return;
+    if (c.cal) { // jednou denně (ledová sprcha)
+      var done = habitOn(dDate, f) > 0;
+      h += '<div class="card"><h2>' + c.icon + ' ' + esc(c.title || shortName(f)) + '</h2>' +
+        '<div class="ln" style="text-align:center;margin:0 0 8px">Dnes: <b>' + (done ? 'hotovo ✔' : 'zatím ne') + '</b></div>' +
+        (done ? '<button class="btn2" style="width:100%" data-hbadd="' + esc(f) + '" data-hbd="-1">Zrušit dnešní zápis</button>'
+              : '<button class="save" style="width:100%;background:#4fc3f7;border-color:#4fc3f7" data-hbadd="' + esc(f) + '" data-hbd="1">' + c.icon + ' ' + esc(c.btn) + ' (+' + c.e + ' ⚡)</button>') +
+        '</div>';
+      stats += habitCalendar(f, c);
+      return;
+    }
+    var v = habitOn(dDate, f), u = unitOf(f), is = c.iconStep || c.step, all = Math.round(c.max / is), ic = '';
+    for (var j = 0; j < all; j++) { var fr = clamp(v / is - j, 0, 1); ic += '<span style="opacity:' + (.25 + .75 * fr) + '">' + c.icon + '</span>'; }
+    h += '<div class="card"><h2>' + c.icon + ' ' + esc(c.title || shortName(f)) + '</h2>' +
+      '<div class="ln" style="text-align:center;margin:6px 0">Dnes: <b data-hbnow="' + esc(f) + '">' + fmtN(v) + '</b> / ' + fmtN(c.max) + ' ' + esc(u) + '</div>' +
+      '<div style="text-align:center;font-size:22px;letter-spacing:2px;margin:2px 0 8px">' + ic + '</div>' +
+      '<button class="save" style="width:100%" data-hbadd="' + esc(f) + '" data-hbd="1">＋ ' + c.icon + ' ' + esc(c.btn) + ' (' + fmtN(c.step) + ' ' + esc(u) + ')</button>' +
+      '<div class="mut" style="margin:6px 0 2px">⚡ ' + fmtN(c.e, c.e % 1 ? 1 : 0) + ' za každých ' + fmtN(c.step) + ' ' + esc(u) + ', body do ' + fmtN(c.max) + ' ' + esc(u) + ' denně' + (v >= c.max ? ' – dnešní maximum máš ✔' : '') + '.</div></div>';
+    if (f === k.fields[0]) stats = chartBox('d-chart', esc(c.title || shortName(f)) + ' – ' + esc(u) + ' za den (posledních 30 dní)') + stats;
+  });
+  el.innerHTML = h + stats + recentBox(k);
   drawDailyChart();
 }
 
@@ -1455,7 +1462,7 @@ function addHabit(f, dir) {
   var vals = {}; vals[f] = String(v);
   enqueue({ type: 'daily', kind: 'OTHER', date: date, values: vals, note: '' });
   setDS(DSbase, false); renderDaily();
-  var pts = dir > 0 && old < c.max ? ' · +' + c.e + ' ⚡' : '';
+  var pts = dir > 0 && old < c.max ? ' · +' + fmtN(c.e, c.e % 1 ? 1 : 0) + ' ⚡' : '';
   if (c.cal) {
     var sr = habitStreak(f).cur;
     toast(dir > 0 ? c.icon + ' ' + shortName(f) + ' zapsána' + pts + (sr > 1 ? ' · série ' + sr + ' dní 🔥' : '') : shortName(f) + ' zrušena');
@@ -1499,8 +1506,8 @@ function habitCalendar(f, c) {
     var d = new Date(y, 0, 1 + i), k = keyOf(d), idx = off + i, cx = L + Math.floor(idx / 7) * S + S / 2, cy = T + (idx % 7) * S + S / 2;
     if (d.getDate() === 1) svg += '<text x="' + (cx - S / 2) + '" y="13">' + MN[d.getMonth()] + '</text>';
     var on = !!set[k], fut = k > today; if (on) cnt++;
-    svg += '<circle data-calday="' + k + '" cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + (on ? '#4fc3f7' : '#2a2f3a') + '"' + (fut ? ' opacity=".35"' : '') +
-      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : k === dDate ? ' stroke="#4ade80" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + '</title></circle>';
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + (on ? '#4fc3f7' : '#2a2f3a') + '"' + (fut ? ' opacity=".35"' : '') +
+      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + '</title></circle>';
   }
   svg += '</svg>';
   var nav = '<span style="display:flex;gap:6px;align-items:center">' +
@@ -1511,7 +1518,7 @@ function habitCalendar(f, c) {
     '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.cur + (st.cur ? ' 🔥' : '') + '</div><div class="mut">aktuální série</div></div>' +
     '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.best + '</div><div class="mut">nejdelší série</div></div>' +
     '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + cnt + '</div><div class="mut">za rok ' + y + '</div></div></div>' +
-    svg + '<div class="mut" style="margin-top:6px">Jedna tečka = jeden den. Ťukni na den a můžeš ho zapsat zpětně. ⚡ ' + c.e + ' za každou sprchu (jednou denně).</div></div>';
+    svg + '<div class="mut" style="margin-top:6px">Jedna tečka = jeden den. ⚡ ' + c.e + ' za každou sprchu (jednou denně).</div></div>';
 }
 function habitSeries(f, days) {
   var labels = [], vals = [];
@@ -1801,12 +1808,10 @@ document.addEventListener('click', function (ev) {
       return;
     }
   }
-  var cal = ev.target.closest('[data-calday],[data-calyr]');
+  var cal = ev.target.closest('[data-calyr]');
   if (cal) {
     var cy = cal.getAttribute('data-calyr');
     if (cy) { calYear = +cy; renderDaily(); return; }
-    var cd2 = cal.getAttribute('data-calday');
-    if (cd2 <= DS.today) { dDate = cd2; renderDaily(); window.scrollTo(0, 0); }
     return;
   }
   var b = ev.target.closest('button');
