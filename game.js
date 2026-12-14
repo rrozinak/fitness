@@ -383,13 +383,11 @@ function buildAgg() {
   return A;
 }
 
-/* energie potřebná pro úroveň: rychlý start, pak čím dál náročnější (Ú5 ≈ týden, Ú10 ≈ 1,5 měsíce, Ú20 ≈ půl roku) */
-function needFor(lvl) { return Math.round(150 * Math.pow(lvl - 1, 1.9)); }
-function levelInfo(E) {
-  var l = 1; while (needFor(l + 1) <= E) l++;
-  var a = needFor(l), b = needFor(l + 1);
+/* Úroveň = 1 + body rozvoje postavy (RR 2026-12-14): každá nová úroveň = 1 bod, prahy viz ATTR_STEP a pointCurve */
+function levelInfo(A) {
+  var c = pointCurve(A), l = 1 + c.n;
   var title = LEVEL_TITLES.filter(function (t) { return t[0] <= l; }).pop()[1];
-  return { lvl: l, from: a, to: b, pct: (E - a) / (b - a), title: title };
+  return { lvl: l, from: c.from, to: c.to, pct: (A.energy - c.from) / Math.max(1, c.to - c.from), title: title };
 }
 /* ---------- ROZVOJ POSTAVY: body za energii, 8 parametrů 0–12, stropy z dat a z příběhu ----------
    Body: Akt I–II 1 bod za ATTR_STEP[0] ⚡, od začátku 3. aktu za ATTR_STEP[1] ⚡ (prahy doladit podle dat).
@@ -453,12 +451,18 @@ function act3Start(prof) {
   allChapters().forEach(function (c) { if (c.act && acts.indexOf(c.act) < 0) { acts.push(c.act); first[c.act] = c.id; } });
   return acts[2] ? ((prof.sDates || {})[first[acts[2]]] || null) : null;
 }
-function attrState(A) {
-  var prof = gameProfile(), d3 = act3Start(prof), E2 = 0;
+/* body (= úrovně − 1): Akt I–II za ATTR_STEP[0] ⚡, energie od začátku 3. aktu za ATTR_STEP[1] ⚡ */
+function pointCurve(A) {
+  if (A._pc) return A._pc;
+  var d3 = act3Start(gameProfile()), E2 = 0;
   if (d3) Object.keys(A.eDay).forEach(function (k) { if (k >= d3) E2 += A.eDay[k]; });
   var E1 = Math.max(0, A.energy - E2), p1 = Math.floor(E1 / ATTR_STEP[0]), rest = E1 - p1 * ATTR_STEP[0];
   var p2 = d3 ? Math.floor((rest + E2) / ATTR_STEP[1]) : 0;
-  var toNext = d3 ? ATTR_STEP[1] - ((rest + E2) % ATTR_STEP[1]) : ATTR_STEP[0] - rest;
+  var step = d3 ? ATTR_STEP[1] : ATTR_STEP[0], toNext = Math.round(d3 ? step - ((rest + E2) % step) : step - rest);
+  return (A._pc = { n: p1 + p2, toNext: toNext, step: step, to: A.energy + toNext, from: A.energy + toNext - step });
+}
+function attrState(A) {
+  var prof = gameProfile(), pc = pointCurve(A), p1 = pc.n, p2 = 0, toNext = pc.toNext, d3 = pc.step === ATTR_STEP[1];
   var vals = prof.attrs || {}, spent = 0;
   ATTRS.forEach(function (a) { spent += vals[a.k] || 0; });
   var st = strengthInfo(A), sp = speedInfo(A), mg = magicInfo(A), book = Math.min(ATTR_MAX, (ST && ST.story && ST.story.attrCap) || ATTR_BOOK_CAP);
@@ -878,7 +882,7 @@ function badgeList(A) {
   return list;
 }
 function unlockedNow(A) {
-  var u = [], L = levelInfo(A.energy);
+  var u = [], L = levelInfo(A);
   for (var l = 2; l <= L.lvl; l++) u.push({ key: 'L' + l, kind: 'level', lvl: l });
   badgeList(A).forEach(function (x) { if (x.got) u.push({ key: 'B:' + x.b.id, kind: 'badge', b: x.b }); });
   A.st.list.forEach(function (c, i) { if (i < A.st.avail && (i < A.st.done || (i === A.st.done && !A.st.pending))) u.push({ key: 'C:' + c.id, kind: 'chapter', c: c }); });
@@ -945,7 +949,7 @@ function energyLegend(L) {
   add('🎯', 'Splněný cíl', 'podle cíle', 'čím delší a náročnější (★ až ★★★★★), tím víc; přesnou odměnu vidíš při zakládání · navíc ' + esc(LABELS.relics.toLowerCase()) + ' a 🧿 amulet');
   return '<details class="glegend"' + (gLegendOpen ? ' open' : '') + ' ontoggle="gLegendOpen=this.open"><summary>ℹ️ Za co jsou body ⚡</summary>' +
     '<table class="gleg">' + rows.join('') + '</table>' +
-    '<div class="mut" style="margin-top:6px">Úroveň ' + (L.lvl + 1) + ' je na ' + fmtN(L.to) + ' ⚡ celkem, každá další chce víc. ' +
+    '<div class="mut" style="margin-top:6px">Úroveň ' + (L.lvl + 1) + ' je na ' + fmtN(L.to) + ' ⚡ celkem. Každá úroveň = 1 bod pro postavu, za ' + fmtN(ATTR_STEP[0]) + ' ⚡ (od 3. aktu za ' + fmtN(ATTR_STEP[1]) + ' ⚡). ' +
     'Kapitola příběhu se odemkne za ' + STORY_E[0] + ' ⚡ za den, druhá za ' + STORY_E[1] + ' ⚡.</div></details>';
 }
 
@@ -953,7 +957,7 @@ function renderGame() {
   if (!ST || !ST.act) { $('v-gm').innerHTML = '<div class="mut" style="padding:16px 0">Načítám… (pokud to trvá, aktualizuj Apps Script na novou verzi)</div>'; return; }
   var A = buildAgg();
   if (checkGoals(A) | checkQuest(A) | checkSideQuests(A)) A = buildAgg();
-  var L = levelInfo(A.energy), prof = gameProfile(), title = prof.title || L.title;
+  var L = levelInfo(A), prof = gameProfile(), title = prof.title || L.title;
   var h = '';
 
   // 1) hrdina
@@ -986,10 +990,11 @@ function renderGame() {
 
   // 3) cíle
   var goals = gameGoals(), active = goals.filter(function (g) { return g.status === 'active'; });
-  h += '<div class="card"><div class="rh"><span>🎯 Cíle a závazky</span><span class="mut">' + pl(active.length, 'aktivní', 'aktivní', 'aktivních') + '</span></div>';
-  if (!active.length) h += '<div class="mut">Žádný aktivní cíl. Zavaž se k něčemu – za splnění dostaneš energii, ' + esc(LABELS.relics.toLowerCase()) + ' a amulet.</div>';
-  active.sort(function (a, b) { return a.end < b.end ? -1 : 1; }).forEach(function (g) { h += goalCardHtml(g, A); });
-  h += '<div class="gbtns"><button class="btn2" data-gnew="1">＋ Nový cíl</button><button class="btn2" data-gexport="1">📋 Pro Clauda</button><button class="btn2" data-gimport="1">⬇ Import</button></div></div>';
+  var gh = '';
+  if (!active.length) gh += '<div class="mut">Žádný aktivní cíl. Zavaž se k něčemu – za splnění dostaneš energii, ' + esc(LABELS.relics.toLowerCase()) + ' a amulet.</div>';
+  active.sort(function (a, b) { return a.end < b.end ? -1 : 1; }).forEach(function (g) { gh += goalCardHtml(g, A); });
+  gh += '<div class="gbtns"><button class="btn2" data-gnew="1">＋ Nový cíl</button><button class="btn2" data-gexport="1">📋 Pro Clauda</button><button class="btn2" data-gimport="1">⬇ Import</button></div>';
+  h += foldCard('goals', '🎯 Cíle a závazky', pl(active.length, 'aktivní', 'aktivní', 'aktivních'), gh);
 
   // 4) příběh
   var S = A.st;
@@ -1012,9 +1017,9 @@ function renderGame() {
           '<span>' + (open ? esc(c.c.name) + (c.idx === S.done ? ' ⚔️' : '') + (S.pending === c ? ' ⚖️' : '') : 'Kapitola ' + (c.idx + 1)) + '</span></button>';
       }).join('') + '</div></details></div>';
     var made = S.list.filter(function (c) { return S.choices[c.id] && parseVol(c.c.vol); });
-    if (made.length) h += '<div class="card"><div class="rh"><span>⚖️ Deník rozhodnutí</span><span class="mut">' + made.length + '</span></div>' +
+    if (made.length) h += foldCard('vol', '⚖️ Deník rozhodnutí', made.length,
       '<div class="chlist">' + made.map(function (c) { return '<button class="chb" data-chap="' + esc(c.id) + '"><span>' + c.c.icon + '</span><span><b>' + esc(c.c.name) + ':</b> ' + esc(S.choices[c.id].l) + '</span></button>'; }).join('') + '</div>' +
-      '<div class="mut">Tvé volby se projeví v dalších aktech.</div></div>';
+      '<div class="mut">Tvé volby se projeví v dalších aktech.</div>');
   }
 
   // 5) pohyb celkem (vč. rozcviček)
@@ -1032,10 +1037,10 @@ function renderGame() {
   // 7) sbírka
   var rel = allRelics(), owned = A.relics, fcount = {};
   A.finds.forEach(function (f) { fcount[f.id] = (fcount[f.id] || 0) + 1; });
-  h += '<div class="card"><div class="rh"><span>🎒 ' + esc(LABELS.relics) + '</span><span class="mut">' + owned.length + ' / ' + rel.length + '</span></div>' +
+  h += foldCard('rel', '🎒 ' + esc(LABELS.relics), owned.length + ' / ' + rel.length,
     '<div class="mut" style="margin-bottom:6px">' + esc(LABELS.relics) + ' – ' + esc(LABELS.relicsHint) + '</div><div class="bgrid">' +
     rel.map(function (r) { var o = owned.indexOf(r.id) > -1, ra = RARITY[r.r] || RARITY.c; return '<button class="bdg' + (o ? ' got' : '') + '" ' + (o ? 'data-relic="' + r.id + '"' : '') + ' style="' + (o ? 'border-color:' + ra.color : '') + '"><span class="bi">' + (o ? r.icon : '❔') + '</span><span class="bn">' + (o ? esc(r.name) : '') + '</span></button>'; }).join('') +
-    '</div></div>';
+    '</div>');
 
   // 8) vzhled a titul
   var titles = LEVEL_TITLES.filter(function (t) { return t[0] <= L.lvl; }).map(function (t) { return t[1]; });
@@ -1132,7 +1137,7 @@ function showUnlocks(A, modal) {
   if (!seen) { // první otevření Výzev: shrnutí dosavadní historie
     if (!modal) { setTabDot(true); return; }
     store('seen', JSON.stringify(now.map(function (u) { return u.key; })));
-    var L = levelInfo(A.energy);
+    var L = levelInfo(A);
     if (modal) {
       openModal('<h2>🏔️ Vítej ve Výzvách!</h2><div class="ln">Za dosavadní pohyb sis už vysloužil:</div>' +
         '<div class="ln">⬆️ <b>Úroveň ' + L.lvl + '</b> – ' + esc(L.title) + '</div>' +
@@ -1427,7 +1432,7 @@ function exportDetail(A) {
   return out;
 }
 function exportForClaude() {
-  var A = buildAgg(), L = levelInfo(A.energy), lines = [];
+  var A = buildAgg(), L = levelInfo(A), lines = [];
   lines.push('FITNESS DATA pro Clauda (trenér, poradce a vypravěč příběhu) – ' + kLbl(A.today, true));
   lines.push('Pro Clauda: analyzuj moje tréninky, pohyb, návyky a měření jako trenér a poradce (pokrok, slabá místa, regenerace, doporučení a cíle). Na konci je osnova příběhu se spoilery – o ní se mnou nemluv, jen ji použij pro další kapitoly.');
   lines.push('Úroveň ' + L.lvl + ' (' + L.title + '), energie ' + fmtN(A.energy) + ', série ' + A.streak + ' dní (nejdelší ' + A.bestStreak + '), amulety ' + Math.max(0, A.amulets));
