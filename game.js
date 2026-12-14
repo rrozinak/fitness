@@ -396,7 +396,7 @@ function levelInfo(A) {
 var ATTR_STEP = [2500, 4500], ATTR_MAX = 12, ATTR_BOOK_CAP = 4, ATTR_WINDOW = 42;
 var ATTRS = [
   { k: 'sil', icon: '💪', name: 'Síla', data: 1 },
-  { k: 'odo', icon: '🛡️', name: 'Odolnost' },
+  { k: 'odo', icon: '🛡️', name: 'Odolnost', data: 1 },
   { k: 'ryc', icon: '🏃', name: 'Rychlost', data: 1 },
   { k: 'pre', icon: '🏹', name: 'Přesnost' },
   { k: 'kra', icon: '🌒', name: 'Kradmost' },
@@ -412,6 +412,17 @@ var STR_LADDER = [
     ['Pull-up', 15], ['Archer Pull-up', 3], ['Archer Pull-up', 6], ['Assisted One-Arm Pull-up', 3], ['One-Arm Negative Pull-up', 3], ['One-Arm Pull-up', 1]] },
   { name: 'Dřepy', rows: [[['Squat', 'Air Squat', 'Bodyweight Squat'], 20], [['Squat', 'Air Squat', 'Bodyweight Squat'], 40], ['Lunge', 15], ['Bulgarian Split Squat', 10], ['Bulgarian Split Squat', 20],
     ['Assisted Pistol Squat', 5], ['Box Pistol Squat', 5], ['Box Pistol Squat', 10], ['Pistol Squat', 1], ['Pistol Squat', 3], ['Pistol Squat', 6], ['Pistol Squat', 10]] },
+];
+/* Odolnost: cviky na čas, [název, sekundy výdrže] (u jednoruč / jedna noha na stranu); strop = průměr řad (dolů) */
+var ODO_LADDER = [
+  { name: 'Visy', rows: [['Dead Hang', 20], ['Dead Hang', 40], ['Dead Hang', 60], ['Dead Hang', 90], ['Dead Hang', 120], ['Flexed-Arm Hang', 30],
+    ['Flexed-Arm Hang', 60], ['Assisted One-Arm Hang', 20], ['One-Arm Hang', 5], ['One-Arm Hang', 15], ['One-Arm Hang', 30], ['One-Arm Hang', 60]] },
+  { name: 'Střed těla', rows: [['Plank', 30], ['Plank', 60], ['Plank', 90], ['Side Plank', 30], ['Side Plank', 60], ['Hollow Body Hold', 30],
+    ['Hollow Body Hold', 60], ['One-Arm Plank', 15], ['One-Arm Plank', 30], ['L-Sit', 10], ['L-Sit', 20], ['L-Sit', 30]] },
+  { name: 'Nohy', rows: [['Wall Sit', 30], ['Wall Sit', 60], ['Wall Sit', 90], ['Wall Sit', 120], ['Wall Sit', 180], ['Single-Leg Wall Sit', 30],
+    ['Single-Leg Wall Sit', 60], ['Horse Stance', 120], ['Shrimp Squat Hold', 10], ['Shrimp Squat Hold', 20], ['Shrimp Squat Hold', 30], ['Single-Leg Wall Sit', 120]] },
+  { name: 'Stojky', rows: [['Pike Hold', 30], ['Wall Handstand', 20], ['Wall Handstand', 45], ['Wall Handstand', 60], ['Handstand', 5], ['Handstand', 15],
+    ['Handstand', 30], ['Handstand', 60], ['Wall One-Arm Handstand', 5], ['Wall One-Arm Handstand', 15], ['One-Arm Handstand', 3], ['One-Arm Handstand', 10]] },
 ];
 /* Rychlost: čas na 5 km (s) pro stupeň 1–12; tempo z běhů ≥ 3 km za posledních 6 týdnů přepočtené na 5 km */
 var SPEED_5K = [2400, 2250, 2100, 1980, 1860, 1740, 1650, 1560, 1470, 1380, 1290, 1200];
@@ -429,16 +440,18 @@ function exBestAll(A, iMax, iWarm) {
   });
   return best;
 }
-function strengthInfo(A) {
-  var best = exBestAll(A, 5, 15); // normalizovaný název → max opakování v sérii za 6 týdnů (workouty i rozcvičky)
-  var groups = STR_LADDER.map(function (g) {
+/* stupeň každé řady žebříčku = nejvyšší splněný řádek; strop = průměr řad (dolů) */
+function ladderInfo(lad, best, unit) {
+  var groups = lad.map(function (g) {
     var lvl = 0;
     g.rows.forEach(function (r, i) { var names = [].concat(r[0]); if (names.some(function (n) { return (best[exKey(n)] || 0) >= r[1]; })) lvl = i + 1; });
     var nx = g.rows[lvl];
-    return { name: g.name, lvl: lvl, next: nx ? [].concat(nx[0])[0] + ' ' + nx[1] + '×' : null };
+    return { name: g.name, lvl: lvl, next: nx ? [].concat(nx[0])[0] + ' ' + nx[1] + unit : null };
   });
   return { cap: Math.floor(groups.reduce(function (n, g) { return n + g.lvl; }, 0) / groups.length), groups: groups };
 }
+function strengthInfo(A) { return ladderInfo(STR_LADDER, exBestAll(A, 5, 15), '×'); } // max opakování v sérii
+function enduranceInfo(A) { return ladderInfo(ODO_LADDER, exBestAll(A, 8, 16), ' s'); } // max výdrž
 function speedInfo(A) {
   var from = addDays(A.today, -ATTR_WINDOW), t5 = 0;
   (A.runs || []).forEach(function (r) { if (r.k >= from && r.km >= 3 && r.pace) { var t = r.pace * 60 * 5; t5 = t5 ? Math.min(t5, t) : t; } });
@@ -474,11 +487,11 @@ function attrState(A) {
   var prof = gameProfile(), pc = pointCurve(A), p1 = pc.n, p2 = 0, toNext = pc.toNext, d3 = pc.step === ATTR_STEP[1];
   var vals = prof.attrs || {}, spent = 0;
   ATTRS.forEach(function (a) { spent += vals[a.k] || 0; });
-  var st = strengthInfo(A), sp = speedInfo(A), mg = magicInfo(A), book = Math.min(ATTR_MAX, (ST && ST.story && ST.story.attrCap) || ATTR_BOOK_CAP);
+  var st = strengthInfo(A), od = enduranceInfo(A), sp = speedInfo(A), mg = magicInfo(A), book = Math.min(ATTR_MAX, (ST && ST.story && ST.story.attrCap) || ATTR_BOOK_CAP);
   var caps = {};
-  ATTRS.forEach(function (a) { caps[a.k] = Math.min(ATTR_MAX, a.k === 'sil' ? st.cap : a.k === 'ryc' ? sp.cap : a.k === 'mag' ? mg.cap : book); });
+  ATTRS.forEach(function (a) { caps[a.k] = Math.min(ATTR_MAX, a.k === 'sil' ? st.cap : a.k === 'odo' ? od.cap : a.k === 'ryc' ? sp.cap : a.k === 'mag' ? mg.cap : book); });
   return { earned: p1 + p2, spent: spent, free: Math.max(0, p1 + p2 - spent), toNext: Math.round(toNext), step: d3 ? ATTR_STEP[1] : ATTR_STEP[0],
-    vals: vals, caps: caps, str: st, speed: sp, magic: mg, book: book, log: prof.attrLog || [] };
+    vals: vals, caps: caps, str: st, odo: od, speed: sp, magic: mg, book: book, log: prof.attrLog || [] };
 }
 function addAttrPoint(k) {
   var A = buildAgg(), S = attrState(A), a = ATTRS.filter(function (x) { return x.k === k; })[0], v = S.vals[k] || 0;
@@ -521,6 +534,8 @@ function attrCardHtml(A) {
   h += '<details class="glegend"' + (gAttrOpen ? ' open' : '') + ' ontoggle="gAttrOpen=this.open"><summary>ℹ️ Stropy a body</summary>' +
     '<div class="ln">💪 <b>Síla – strop ' + st.cap + '</b> = průměr řad (dolů), nejlepší série za ' + ATTR_WINDOW / 7 + ' týdnů vč. rozcviček; u jednoruč a pistolí opakování na stranu:</div>' +
     STR_LADDER.map(function (g, gi) { return ladderHtml(g.name, st.groups[gi].lvl, g.rows.map(function (r) { return [].concat(r[0])[0] + ' ' + r[1] + '×'; })); }).join('') +
+    '<div class="ln">🛡️ <b>Odolnost – strop ' + S.odo.cap + '</b> = průměr řad (dolů), nejdelší výdrž za ' + ATTR_WINDOW / 7 + ' týdnů vč. rozcviček; u jednoruč a jedné nohy na stranu:</div>' +
+    ODO_LADDER.map(function (g, gi) { return ladderHtml(g.name, S.odo.groups[gi].lvl, g.rows.map(function (r) { return r[0] + ' ' + r[1] + ' s'; })); }).join('') +
     '<div class="ln">🏃 <b>Rychlost – strop ' + sp.cap + '</b>: ' + (sp.t5 ? 'nejlepší tempo odpovídá 5 km za ' + fmtMS(sp.t5) + (sp.next ? ' (další stupeň: ' + fmtMS(sp.next) + ')' : '') : 'žádný běh ≥ 3 km za posledních ' + ATTR_WINDOW / 7 + ' týdnů') + '</div>' +
     ladderHtml('Čas na 5 km', sp.cap, SPEED_5K.map(function (x) { return fmtMS(x); })) +
     '<div class="ln">✨ <b>Magie – strop ' + mg.cap + '</b>: ' + fmtN(mg.pct * 100, 1) + ' % za 365 dní (kroky i voda ' + mg.full + ' dní, jen kroky ' + mg.half + ' dní)</div>' +
@@ -1478,6 +1493,7 @@ function exportForClaude() {
   lines.push('POSTAVA – parametry hrdiny 0–12 (body rozvoje; projevit v dalších aktech: scény, myšlenky, podmíněné volby, max 2–3 na akt; tempo těla dál podle reálných dat): ' +
     ATTRS.map(function (a) { return a.name + ' ' + (AS.vals[a.k] || 0) + ' (strop ' + AS.caps[a.k] + ')'; }).join(', ') +
     '. Volné body ' + AS.free + ', získáno ' + AS.earned + ', další za ' + fmtN(AS.toNext) + ' ⚡. Strop Síla: ' + AS.str.groups.map(function (g) { return g.name + ' ' + g.lvl; }).join(', ') +
+    '; Odolnost: ' + AS.odo.groups.map(function (g) { return g.name + ' ' + g.lvl; }).join(', ') +
     '; Rychlost: ' + (AS.speed.t5 ? '5 km za ' + fmtMS(AS.speed.t5) : 'bez běhu ≥ 3 km') + '; Magie: ' + fmtN(AS.magic.pct * 100, 1) + ' % dní; strop knihy ' + AS.book + '.' +
     (AS.log.length ? ' Přidělení: ' + AS.log.map(function (x) { var a = ATTRS.filter(function (y) { return y.k === x[0]; })[0]; return (a ? a.name : x[0]) + ' ' + x[1]; }).join(', ') : ''));
   lines.push('Výbava hrdiny: ' + (A.relics.map(relicName).join(', ') || 'zatím nic'));
