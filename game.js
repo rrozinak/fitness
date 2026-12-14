@@ -98,7 +98,6 @@ var BADGES = [
   { id: 'q7', icon: '📜', name: 'Plnič úkolů', desc: 'Splň 7 denních výzev.', test: function (A) { return { v: A.questsDone, n: 7 }; } },
   { id: 'q50', icon: '🗞️', name: 'Spolehlivý', desc: 'Splň 50 denních výzev.', test: function (A) { return { v: A.questsDone, n: 50 }; } },
   { id: 'relics5', icon: '🏺', name: 'Sběratel', desc: 'Získej 5 kusů výbavy za cíle.', test: function (A) { return { v: A.relics.length, n: 5 }; } },
-  { id: 'finds10', icon: '🎒', name: 'Plný batoh', desc: 'Najdi 10 kusů kořisti.', test: function (A) { return { v: A.findsCount, n: 10 }; } },
   { id: 'summit', icon: '⛰️', name: 'Konec aktu', desc: 'Dokonči první akt příběhu.', title: 'Hrdina prvního aktu', test: function (A) { var L = A.st.list, a = L[0] && L[0].act, n = L.filter(function (c) { return c.act === a; }).length; return { v: Math.min(A.st.done, n), n: n || 20 }; } },
 ];
 /* Odznaky za každý cvik zvlášť (vytvoří se automaticky): opakování celkem vč. rozcviček */
@@ -377,16 +376,8 @@ function buildAgg() {
   A.sq = sideQuestState(A, prof);
   A.sq.forEach(function (x) { if (x.q.type === 'w' && x.state === 'done' && x.rec.done && x.q.reward) A.relics.push(x.q.reward); });
 
-  // nálezy z workoutů (náhoda daná daty – stejná na všech zařízeních)
-  var tw = FINDS.reduce(function (n, f) { return n + f.w; }, 0);
+  // kořist z workoutů zrušena (RR 2026-12-14) – nic se nepřidělí ani nezobrazí
   A.finds = [];
-  A.wo.forEach(function (w) {
-    var key = w[0] + '|' + w[1] + '|' + w[3];
-    if (hash01('find' + key) >= FIND_CHANCE) return;
-    var r = hash01('item' + key) * tw, f = null;
-    for (var i = 0; i < FINDS.length; i++) { r -= FINDS[i].w; if (r < 0) { f = FINDS[i]; break; } }
-    if (f) A.finds.push({ id: f.id, k: w[0], key: key });
-  });
   A.findsCount = A.finds.length;
   return A;
 }
@@ -918,11 +909,9 @@ function renderGame() {
   // 7) sbírka
   var rel = allRelics(), owned = A.relics, fcount = {};
   A.finds.forEach(function (f) { fcount[f.id] = (fcount[f.id] || 0) + 1; });
-  h += '<div class="card"><div class="rh"><span>🎒 ' + esc(LABELS.relics) + ' a ' + esc(LABELS.finds.toLowerCase()) + '</span><span class="mut">' + owned.length + ' / ' + rel.length + ' · ' + A.findsCount + '</span></div>' +
+  h += '<div class="card"><div class="rh"><span>🎒 ' + esc(LABELS.relics) + '</span><span class="mut">' + owned.length + ' / ' + rel.length + '</span></div>' +
     '<div class="mut" style="margin-bottom:6px">' + esc(LABELS.relics) + ' – ' + esc(LABELS.relicsHint) + '</div><div class="bgrid">' +
-    rel.map(function (r) { var o = owned.indexOf(r.id) > -1, ra = RARITY[r.r] || RARITY.c; return '<button class="bdg' + (o ? ' got' : '') + '" ' + (o ? 'data-relic="' + r.id + '"' : '') + ' style="' + (o ? 'border-color:' + ra.color : '') + '"><span class="bi">' + (o ? r.icon : '❔') + '</span><span class="bn">' + (o ? esc(r.name) : esc(r.slot || ra.name)) + '</span></button>'; }).join('') +
-    '</div><div class="mut" style="margin:10px 0 6px">' + esc(LABELS.finds) + ' – ' + esc(LABELS.findsHint) + '</div><div class="bgrid">' +
-    FINDS.map(function (f) { var n = fcount[f.id] || 0; return '<button class="bdg' + (n ? ' got' : '') + '" ' + (n ? 'data-find="' + f.id + '"' : '') + '><span class="bi">' + (n ? f.icon : '❔') + '</span><span class="bn">' + (n ? esc(f.name) + (n > 1 ? ' ×' + n : '') : '???') + '</span></button>'; }).join('') +
+    rel.map(function (r) { var o = owned.indexOf(r.id) > -1, ra = RARITY[r.r] || RARITY.c; return '<button class="bdg' + (o ? ' got' : '') + '" ' + (o ? 'data-relic="' + r.id + '"' : '') + ' style="' + (o ? 'border-color:' + ra.color : '') + '"><span class="bi">' + (o ? r.icon : '❔') + '</span><span class="bn">' + (o ? esc(r.name) : '') + '</span></button>'; }).join('') +
     '</div></div>';
 
   // 8) vzhled a titul
@@ -1023,7 +1012,7 @@ function showUnlocks(A, modal) {
       openModal('<h2>🏔️ Vítej ve Výzvách!</h2><div class="ln">Za dosavadní pohyb sis už vysloužil:</div>' +
         '<div class="ln">⬆️ <b>Úroveň ' + L.lvl + '</b> – ' + esc(L.title) + '</div>' +
         '<div class="ln">⚡ <b>' + fmtN(A.energy) + '</b> energie</div>' +
-        '<div class="ln">🏅 <b>' + now.filter(function (u) { return u.kind === 'badge'; }).length + '</b> odznaků · 🎒 <b>' + A.findsCount + '</b> ' + esc(LABELS.finds.toLowerCase()) + '</div>' +
+        '<div class="ln">🏅 <b>' + now.filter(function (u) { return u.kind === 'badge'; }).length + '</b> odznaků</div>' +
         '<div class="mut" style="margin-top:8px">Příběh začíná teď: kapitolu odemkne ' + STORY_E[0] + ' ⚡ za den, druhou ' + STORY_E[1] + ' ⚡. Ta první čeká už dnes.</div>' +
         '<div class="mbtns">' + (allChapters()[0] ? '<button class="save" data-chap="' + allChapters()[0].id + '">📖 Číst první kapitolu</button>' : '') + '<button class="btn2" data-close="1">Později</button></div>');
       confetti();
