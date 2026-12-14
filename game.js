@@ -18,14 +18,9 @@
 var ENERGY = { rep: 1, sec: 0.5, steps100: 1.5, km: 50, workout: 75, weighIn: 0, quest: 40, side: 100 };
 /* Příběh: energie za den ≥ STORY_E[0] → 1 kapitola, ≥ STORY_E[1] → 2 kapitoly (víc ne). Orientačně: 7 000 kroků ≈ 105 ⚡, workout ≈ 75 ⚡ + opakování */
 var STORY_E = [100, 250];
-/* Návyky v zápisu „Ostatní“ (klíč = sloupec v tabulce, musí být i v HABITS ve fitness-log.gs).
-   step = jedno ťuknutí, e = ⚡ za jeden krok, max = do kolika za den se body počítají (víc se zapíše, ale body nedá).
-   Další návyk (např. spánek) = nový řádek tady + název sloupce v HABITS v .gs. */
-var HABITS = {
-  'Voda (ml)': { icon: '🥛', title: 'Pitný režim', btn: 'Voda', step: 100, e: 2.5, max: 2000, iconStep: 200 },
-  /* cal: true = jednou denně (ano/ne), v zápisu tlačítko + roční kalendář série */
-  'Ledová sprcha': { icon: '🧊', btn: 'Ledová sprcha', step: 1, e: 30, max: 1, cal: true },
-};
+/* Návyky v zápisu „Ostatní“ (voda, ledová sprcha…) – nastavení je jen v Apps Scriptu (HABIT_CFG ve fitness-log.gs)
+   a aplikace ho dostává se statistikami (ST.habits). Nový návyk = nový řádek tam, tady nic. */
+var HABITS = (typeof ST !== 'undefined' && ST && ST.habits) || {};
 function habitEnergy(hb) {
   var e = 0;
   for (var f in (hb || {})) { var c = HABITS[f]; if (c) e += Math.floor(Math.min(hb[f] || 0, c.max) / c.step) * c.e; }
@@ -1222,6 +1217,8 @@ function exportDetail(A) {
   var bodyRows = (ST.body && ST.body.rows) || [], metrics = (ST.body && ST.body.metrics) || [];
   var runs = (ST.run && ST.run.all) || [];
   out.push('', '==== DETAILNÍ DATA (celá historie) – pro trenérskou analýzu ====');
+  var pf = ST.perf || {}, pk = Object.keys(pf);
+  if (pk.length) out.push('Rychlost serveru (ms, poslední / průměr / max, počet): ' + pk.map(function (f) { var o = pf[f]; return f + ' ' + o.last + '/' + o.avg + '/' + o.max + ' (' + o.n + ')'; }).join(', ') + '. Historie: ' + A.keys.length + ' dní.');
   out.push('Od ' + (A.keys[0] || '–') + ' do ' + A.today + '. Celkem: ' + A.tot.workouts + ' workoutů, ' + A.tot.reps + ' opakování (z toho rozcvičky ' + A.tot.warm + '), ' + Math.round(A.tot.secs) + ' s výdrží, ' + A.tot.steps + ' kroků, ' + r1(A.tot.km) + ' km běhu (' + A.tot.runs + ' běhů), ' + A.tot.weighIns + ' vážení, splněných denních výzev ' + A.questsDone + '.');
 
   // měsíční vývoj

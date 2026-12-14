@@ -306,6 +306,8 @@ function applyStats(r) {
     if (it.type === 'chal') r.goals = (r.goals || []).filter(function (g) { return g.id !== it.goal.id; }).concat([it.goal]);
     if (it.type === 'profile') r.profile = it.profile;
   });
+  if (r.habits) window.HABITS = r.habits; // nastavení návyků jde ze skriptu
+  checkVer(r);
   var str = JSON.stringify(r), changed = str !== stStr;
   ST = r; stStr = str; stAt = Date.now(); store('ST', str);
   if (typeof applyTheme === 'function') applyTheme();
@@ -325,6 +327,7 @@ function loadStats(cb) {
 /* ======================= ZÁPIS ======================= */
 function setState(st, fresh) {
   Sbase = st;
+  if (fresh) checkVer(st);
   if (fresh) { off = st.now - Date.now(); store('S', JSON.stringify(st)); }
   derive();
   render();
@@ -480,11 +483,21 @@ function flush() {
   r[fn].apply(r, args);
 }
 
+/* Kontrola, že aplikace a Apps Script k sobě sedí. APP_VERSION zvýšit, když aplikace potřebuje novější skript (NEED_SCRIPT),
+   skript naopak posílá minApp. */
+var APP_VERSION = 25, NEED_SCRIPT = 25, verWarn = '';
+function checkVer(r) {
+  var v = (r && r.v) || 0, w = '';
+  if (v < NEED_SCRIPT) w = 'Apps Script je starší než aplikace – vlož nový fitness-log.gs, spusť upgrade a nasaď novou verzi.';
+  else if ((r.minApp || 0) > APP_VERSION) w = 'Aplikace je starší než Apps Script – nahraj nový ZIP na GitHub a aplikaci 2× zavři a otevři.';
+  if (w !== verWarn) { verWarn = w; renderSync(); }
+}
 function renderSync() {
   var el = $('sync'), n = OB.length, off_ = navigator.onLine === false;
-  if (!n && !off_) { el.className = 'sync'; return; }
+  if (!n && !off_ && !verWarn) { el.className = 'sync'; return; }
   var h;
-  if (n && OB[0].err) h = '<span>⚠ Záznam nejde uložit: ' + esc(OB[0].err) + '</span><button data-drop="1">Zahodit</button><button data-retry="1">Znovu</button>';
+  if (!n && !off_) h = '<span>⚠ ' + esc(verWarn) + '</span>';
+  else if (n && OB[0].err) h = '<span>⚠ Záznam nejde uložit: ' + esc(OB[0].err) + '</span><button data-drop="1">Zahodit</button><button data-retry="1">Znovu</button>';
   else if (off_) h = '<span>⚠ Offline' + (n ? ' · ' + n + ' čeká na odeslání' : ' · zobrazuji uloženou kopii') + '</span>';
   else if (syncing) h = '<span>↻ Odesílám ' + n + '…</span>';
   else h = '<span>' + n + ' čeká na odeslání</span><button data-retry="1">Odeslat</button>';
