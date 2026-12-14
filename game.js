@@ -475,6 +475,7 @@ function completeChapter(idx, opt) {
   }
   var p = JSON.parse(JSON.stringify(gameProfile()));
   p.sStart = p.sStart || S.start; p.sDone = idx + 1;
+  p.sDates = p.sDates || {}; p.sDates[c.id] = A.today; // kdy byla kapitola dokončena (pro export)
   freezeActChallenge(c, A, p);
   saveGameProfile(p);
   if (typeof derive === 'function') derive();
@@ -1210,9 +1211,113 @@ function commitGoal(g, extra) {
 }
 
 /* ---------- spolupráce s Claudem ---------- */
+/* detailní data pro trenérskou analýzu (celá historie, kompaktně) */
+function exportDetail(A) {
+  var out = [], prof = gameProfile(), r1 = function (x) { return Math.round(x * 10) / 10; };
+  var DOW = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'], dow = function (k) { return DOW[new Date(kDay(k) * 864e5).getUTCDay()]; };
+  var hm = function (s) { s = Math.round(s || 0); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + x).slice(-2); };
+  var qByDay = {}; (prof.quests || []).forEach(function (q) { qByDay[q.k] = q.id; });
+  var exNames = Object.keys(A.exTot).sort(function (a, b) { return (A.exTot[b].reps + A.exTot[b].secs) - (A.exTot[a].reps + A.exTot[a].secs); });
+  var timed = function (e) { return isTimedEx(e); };
+  var bodyRows = (ST.body && ST.body.rows) || [], metrics = (ST.body && ST.body.metrics) || [];
+  var runs = (ST.run && ST.run.all) || [];
+  out.push('', '==== DETAILNÍ DATA (celá historie) – pro trenérskou analýzu ====');
+  out.push('Od ' + (A.keys[0] || '–') + ' do ' + A.today + '. Celkem: ' + A.tot.workouts + ' workoutů, ' + A.tot.reps + ' opakování (z toho rozcvičky ' + A.tot.warm + '), ' + Math.round(A.tot.secs) + ' s výdrží, ' + A.tot.steps + ' kroků, ' + r1(A.tot.km) + ' km běhu (' + A.tot.runs + ' běhů), ' + A.tot.weighIns + ' vážení, splněných denních výzev ' + A.questsDone + '.');
+
+  // měsíční vývoj
+  var M = {};
+  A.keys.forEach(function (k) {
+    var m = k.slice(0, 7), d = A.days[k], o = (M[m] = M[m] || { days: 0, act: 0, w: 0, reps: 0, warm: 0, secs: 0, s: 0, sd: 0, km: 0, rn: 0, wat: 0, wd: 0, ice: 0, e: 0, q: 0, ex: {} });
+    o.days++; if (isActive(d)) o.act++; o.w += d.w || 0; o.km += d.km || 0; o.rn += d.rn || 0; o.e += A.eDay[k] || 0;
+    if (d.s) { o.s += d.s; o.sd++; }
+    var hb = d.hb || {}; if (hb['Voda (ml)']) { o.wat += hb['Voda (ml)']; o.wd++; } if (hb['Ledová sprcha']) o.ice++;
+    if (qByDay[k]) o.q++;
+    for (var e in d.ex) { var x = d.ex[e]; o.reps += x[0]; o.warm += x[1]; o.secs += x[2]; var t = (o.ex[e] = o.ex[e] || { v: 0, d: 0 }); t.v += timed(e) ? x[2] : x[0]; t.d++; }
+  });
+  var wByM = {}; bodyRows.forEach(function (b) { var v = parseFloat(String(b.v && b.v[0]).replace(',', '.')); if (b.k && !isNaN(v)) { var w = (wByM[b.k.slice(0, 7)] = wByM[b.k.slice(0, 7)] || []); w.push(v); } });
+  out.push('', 'MĚSÍCE (měsíc: dní se záznamem / aktivních dní | workouty | opakování (rozcv.) | výdrž s | Ø kroky (dní se zápisem) | běh km (počet) | Ø hmotnost min–max | voda Ø ml (dní) | ledové sprchy | denní výzvy | ⚡ z pohybu+bonusy):');
+  Object.keys(M).sort().forEach(function (m) {
+    var o = M[m], w = wByM[m];
+    out.push(m + ': ' + o.days + '/' + o.act + ' | ' + o.w + ' | ' + o.reps + ' (' + o.warm + ') | ' + Math.round(o.secs) + ' | ' + (o.sd ? Math.round(o.s / o.sd) + ' (' + o.sd + ')' : '–') + ' | ' + r1(o.km) + ' (' + o.rn + ') | ' +
+      (w ? r1(w.reduce(function (a, b) { return a + b; }, 0) / w.length) + ' ' + Math.min.apply(null, w) + '–' + Math.max.apply(null, w) : '–') + ' | ' + (o.wd ? Math.round(o.wat / o.wd) + ' (' + o.wd + ')' : '–') + ' | ' + o.ice + ' | ' + o.q + ' | ' + Math.round(o.e));
+  });
+
+  // cviky po měsících
+  out.push('', 'CVIKY PO MĚSÍCÍCH (měsíc objem/dní/max v setu/max kg/max výdrž s; objem = opakování, u cviků na čas sekundy; vč. rozcviček, maxima bez nich):');
+  exNames.forEach(function (e) {
+    var parts = Object.keys(M).sort().filter(function (m) { return M[m].ex[e]; }).map(function (m) {
+      var mx = { r: 0, w: 0, s: 0 }; Object.keys(A.exDay[e] || {}).forEach(function (k) { if (k.slice(0, 7) === m) { var o = A.exDay[e][k]; mx.r = Math.max(mx.r, o.maxReps); mx.w = Math.max(mx.w, o.maxW); mx.s = Math.max(mx.s, o.maxSec); } });
+      return m + ' ' + M[m].ex[e].v + '/' + M[m].ex[e].d + '/' + mx.r + '/' + mx.w + '/' + mx.s;
+    });
+    out.push('- ' + e + (timed(e) ? ' (na čas)' : '') + ': ' + parts.join(' · '));
+  });
+
+  // rekordy
+  if ((ST.records || []).length) {
+    out.push('', 'REKORDY (cvik: nejlepší série [datum] | max kg | e1RM | max opak. | max výdrž s | počet setů celkem | poslední [datum]):');
+    ST.records.forEach(function (r) { out.push('- ' + r.ex + ': ' + r.best + ' [' + r.bestD + '] | ' + (r.maxW || 0) + ' | ' + (r.e1 || '–') + ' | ' + (r.maxReps || 0) + ' | ' + (r.maxSec || 0) + ' | ' + (r.sets || 0) + ' | ' + r.last + ' [' + r.lastD + ']'); });
+  }
+
+  // tréninky po dnech (sety)
+  var T = {};
+  Object.keys(ST.exDays || {}).forEach(function (e) {
+    (ST.exDays[e] || []).forEach(function (a) {
+      var k = dlKey(a[1]); if (!k) return; var t = (T[k] = T[k] || []);
+      if (a[7]) t.push(e + ' ' + String(a[7]).replace(/ \+ /g, ',')); if (a[14]) t.push('rozc. ' + e + ' ' + String(a[14]).replace(/ \+ /g, ','));
+    });
+  });
+  var WO = {}; A.wo.forEach(function (w) { (WO[w[0]] = WO[w[0]] || []).push(w[1] + 'h ' + w[2] + 'min ' + w[3] + ' setů ' + w[4] + 'kg'); });
+  var NOTE = {}; (ST.diary || []).forEach(function (w) { var k = dlKey(String(w.d).replace(/^\S+\s/, '').replace(/\s/g, '')); if (k && w.notes) NOTE[k] = (NOTE[k] ? NOTE[k] + ' | ' : '') + w.notes; });
+  out.push('', 'TRÉNINKY PO DNECH (datum den | workout: začátek, délka, sety, objem kg | cvik sety; „10x20“ = 10 opak. × 20 kg, čas = výdrž; rozc. = rozcvička / výzva příběhu | poznámky):');
+  Object.keys(T).concat(Object.keys(WO)).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort().forEach(function (k) {
+    out.push(k + ' ' + dow(k) + (WO[k] ? ' | W ' + WO[k].join(' + ') : '') + ' | ' + (T[k] || []).join('; ') + (NOTE[k] ? ' | pozn: ' + NOTE[k] : ''));
+  });
+
+  // denní záznamy
+  out.push('', 'DNY (datum den | k=kroky, v=voda ml, 🧊=ledová sprcha, b=běh km, o=opakování vč. rozcv., s=výdrž s, w=workouty, ⚡=energie dne, q=splněná denní výzva; jen dny s nějakým záznamem):');
+  A.keys.forEach(function (k) {
+    var d = A.days[k], hb = d.hb || {}, o = 0, s = 0, p = [];
+    for (var e in d.ex) { o += d.ex[e][0]; s += d.ex[e][2]; }
+    if (d.s) p.push('k' + d.s); if (hb['Voda (ml)']) p.push('v' + hb['Voda (ml)']); if (hb['Ledová sprcha']) p.push('🧊');
+    Object.keys(hb).forEach(function (f) { if (f !== 'Voda (ml)' && f !== 'Ledová sprcha' && hb[f]) p.push(f + ' ' + hb[f]); });
+    if (d.km) p.push('b' + r1(d.km)); if (o) p.push('o' + o); if (s) p.push('s' + Math.round(s)); if (d.w) p.push('w' + d.w);
+    if (A.eDay[k]) p.push('⚡' + Math.round(A.eDay[k])); if (qByDay[k]) p.push('q:' + qByDay[k]);
+    if (p.length) out.push(k + ' ' + dow(k) + ' ' + p.join(' '));
+  });
+
+  // běhy
+  if (runs.length) {
+    out.push('', 'BĚHY (datum | km | čas | tempo min/km | převýšení m | poznámka):');
+    runs.forEach(function (r) { out.push(r[0] + ' | ' + r[1] + ' | ' + (r[2] ? hm(r[2]) : '–') + ' | ' + (r[1] > 0 && r[2] ? fmtPace(r[2] / 60 / r[1]) : '–') + ' | ' + (r[3] == null || r[3] === '' ? '–' : r[3]) + (r[5] ? ' | ' + r[5] : '')); });
+  }
+
+  // měření
+  if (bodyRows.length) {
+    out.push('', 'MĚŘENÍ (datum | ' + metrics.join(' | ') + ' | 7denní Ø hmotnosti):');
+    bodyRows.forEach(function (b) { if (!b.k) return; out.push(b.k + ' | ' + (b.v || []).map(function (v) { return v === '' || v == null ? '–' : v; }).join(' | ') + ' | ' + (b.a === '' || b.a == null ? '–' : r1(b.a))); });
+  }
+
+  // cíle (detail)
+  var gl = gameGoals();
+  if (gl.length) {
+    out.push('', 'CÍLE – detail (název | typ | od–do | stav | hvězdy | ⚡):');
+    gl.sort(function (a, b) { return a.start < b.start ? -1 : 1; }).forEach(function (g) { out.push('- ' + g.title + ' | ' + g.type + ' ' + JSON.stringify(g.p || {}) + ' | ' + g.start + '–' + g.end + ' | ' + g.status + (g.doneAt || g.endedAt ? ' ' + (g.doneAt || g.endedAt) : '') + ' | ' + (g.stars || '–') + ' | ' + (g.xp || 0)); });
+  }
+
+  // denní výzvy a kapitoly
+  if ((prof.quests || []).length) out.push('', 'SPLNĚNÉ DENNÍ VÝZVY (datum výzva): ' + prof.quests.map(function (q) { var d = questDef(q.id); return q.k + ' ' + q.id + (d && d.by ? '(do ' + hhmm(d.by) + ')' : ''); }).join(', '));
+  var S = A.st, sd = prof.sDates || {};
+  out.push('', 'KAPITOLY – kdy dokončeny (data se ukládají od 13. 12. 2026; u voleb datum rozhodnutí): ' + S.list.slice(0, S.done).map(function (c) {
+    var ch = S.choices[c.id]; return (c.idx + 1) + ':' + (sd[c.id] || '?') + (ch && ch.d ? ' volba ' + ch.d : '');
+  }).join(', '));
+  out.push('Start příběhu: ' + S.start + '. Týdenní úkoly a výzva aktu (záznamy): ' + (Object.keys(prof.sq || {}).map(function (id) { var r = prof.sq[id]; return id + ' od ' + (r.s || '?') + (r.done ? ' splněno ' + r.done : '') + (r.fail ? ' nesplněno ' + r.fail : '') + (r.v != null ? ' (' + r.v + ')' : ''); }).join('; ') || '–'));
+  out.push('==== KONEC DETAILNÍCH DAT ====');
+  return out;
+}
 function exportForClaude() {
   var A = buildAgg(), L = levelInfo(A.energy), lines = [];
-  lines.push('FITNESS STATISTIKY pro návrh cílů – ' + kLbl(A.today, true));
+  lines.push('FITNESS DATA pro Clauda (trenér, poradce a vypravěč příběhu) – ' + kLbl(A.today, true));
+  lines.push('Pro Clauda: analyzuj moje tréninky, pohyb, návyky a měření jako trenér a poradce (pokrok, slabá místa, regenerace, doporučení a cíle). Na konci je osnova příběhu se spoilery – o ní se mnou nemluv, jen ji použij pro další kapitoly.');
   lines.push('Úroveň ' + L.lvl + ' (' + L.title + '), energie ' + fmtN(A.energy) + ', série ' + A.streak + ' dní (nejdelší ' + A.bestStreak + '), amulety ' + Math.max(0, A.amulets));
   lines.push('', 'CVIKY – posledních 28 dní (opakování vč. rozcviček / aktivní dny / průměr na aktivní den / max v setu / max váha / max výdrž):');
   Object.keys(A.exTot).forEach(function (e) {
@@ -1242,6 +1347,7 @@ function exportForClaude() {
     var v = parseVol(c.c.vol), m = S.choices[c.id];
     return (c.idx + 1) + '. ' + c.c.name + ' – ' + v.q + ' → ' + (m ? m.l : 'zatím nerozhodnuto');
   }).join(' | '));
+  try { lines = lines.concat(exportDetail(A)); } catch (e) { lines.push('', '(detailní data se nepodařilo sestavit: ' + e.message + ')'); }
   if (OUTLINE.length) lines.push('', 'OSNOVA PŘÍBĚHU:', OUTLINE.map(function (r) { return '## ' + r[0] + '\n' + r[1]; }).join('\n'));
   lines.push('', 'ILUSTRACE: ke každé nové kapitole dodej i soubor s prompty pro ChatGPT podle oddílu ILUSTRACE v osnově.');
   lines.push('', 'TÝDENNÍ ÚKOLY A VÝZVA AKTU: dodej i řádky pro list Questy (formát a pravidla v osnově, oddíl TÝDENNÍ ÚKOLY A VÝZVA AKTU).');
@@ -1305,7 +1411,7 @@ document.addEventListener('click', function (ev) {
   }
   if (d.gexport) {
     var txt = exportForClaude();
-    openModal('<h2>📋 Statistiky pro Clauda</h2><div class="mut">Zkopíruj text, pošli ho Claudovi a požádej o návrh cílů. Dostaneš kód k importu.</div>' +
+    openModal('<h2>📋 Statistiky pro Clauda</h2><div class="mut">Zkopíruj text a pošli ho Claudovi: rozebere tvoje tréninky a návyky, poradí a navrhne cíle (dostaneš kód k importu). Konec textu obsahuje spoilery příběhu.</div>' +
       '<textarea id="gExp" class="noteIn" style="height:220px;font-size:12px" readonly>' + esc(txt) + '</textarea>' +
       '<div class="mbtns"><button class="save" data-gcopy="1">Kopírovat</button><button class="btn2" data-close="1">Zavřít</button></div>');
     return;
