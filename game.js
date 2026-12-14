@@ -295,6 +295,7 @@ function buildAgg() {
   // běhy po dnech
   var runs = ((ST && ST.run && ST.run.all) || []).map(function (a) { return { k: a[0], km: a[1], sec: a[2], pace: a[1] > 0 && a[2] ? a[2] / 60 / a[1] : null }; });
   runs.forEach(function (r) { (A.runsByDay[r.k] = A.runsByDay[r.k] || []).push(r); });
+  A.runs = runs;
   A.bestPace = function (minKm) { var b = 0; runs.forEach(function (r) { if (r.km >= minKm && r.pace) b = b ? Math.min(b, r.pace) : r.pace; }); return b; };
 
   // součty
@@ -389,6 +390,113 @@ function levelInfo(E) {
   var a = needFor(l), b = needFor(l + 1);
   var title = LEVEL_TITLES.filter(function (t) { return t[0] <= l; }).pop()[1];
   return { lvl: l, from: a, to: b, pct: (E - a) / (b - a), title: title };
+}
+/* ---------- ROZVOJ POSTAVY: body za energii, 8 parametrů 0–12, stropy z dat a z příběhu ----------
+   Body: Akt I–II 1 bod za ATTR_STEP[0] ⚡, od začátku 3. aktu za ATTR_STEP[1] ⚡ (prahy doladit podle dat).
+   Rozdělení je natrvalo (profil: attrs {k: n}, attrLog [[k, den]]).
+   Stropy: Síla = průměr tří řad cviků (dolů), Rychlost = nejlepší tempo, Magie = pravidelnost, ostatní = strop knihy (STORY.attrCap). */
+var ATTR_STEP = [2500, 4500], ATTR_MAX = 12, ATTR_BOOK_CAP = 4, ATTR_WINDOW = 42;
+var ATTRS = [
+  { k: 'sil', icon: '💪', name: 'Síla', data: 1 },
+  { k: 'odo', icon: '🛡️', name: 'Odolnost' },
+  { k: 'ryc', icon: '🏃', name: 'Rychlost', data: 1 },
+  { k: 'pre', icon: '🏹', name: 'Přesnost' },
+  { k: 'kra', icon: '🌒', name: 'Kradmost' },
+  { k: 'int', icon: '🧠', name: 'Inteligence' },
+  { k: 'cha', icon: '🗣️', name: 'Charisma' },
+  { k: 'mag', icon: '✨', name: 'Magie', data: 1 },
+];
+/* Síla: řádek = stupeň 1–12, [standardní anglický název cviku (nebo seznam), opakování v jedné sérii (u jednoruč na stranu)] */
+var STR_LADDER = [
+  { name: 'Kliky', rows: [['Wall Push-up', 15], ['Incline Push-up', 10], ['Incline Push-up', 20], ['Push-up', 5], ['Push-up', 15], ['Push-up', 25],
+    ['Diamond Push-up', 12], ['Archer Push-up', 5], ['Archer Push-up', 10], ['One-Arm Incline Push-up', 5], ['One-Arm Incline Push-up', 12], ['One-Arm Push-up', 3]] },
+  { name: 'Shyby', rows: [['Australian Pull-up', 10], ['Australian Pull-up', 20], ['Negative Pull-up', 5], ['Pull-up', 1], ['Pull-up', 5], ['Pull-up', 10],
+    ['Pull-up', 15], ['Archer Pull-up', 3], ['Archer Pull-up', 6], ['Assisted One-Arm Pull-up', 3], ['One-Arm Negative Pull-up', 3], ['One-Arm Pull-up', 1]] },
+  { name: 'Dřepy', rows: [[['Squat', 'Air Squat', 'Bodyweight Squat'], 20], [['Squat', 'Air Squat', 'Bodyweight Squat'], 40], ['Lunge', 15], ['Bulgarian Split Squat', 10], ['Bulgarian Split Squat', 20],
+    ['Assisted Pistol Squat', 5], ['Box Pistol Squat', 5], ['Box Pistol Squat', 10], ['Pistol Squat', 1], ['Pistol Squat', 3], ['Pistol Squat', 6], ['Pistol Squat', 10]] },
+];
+/* Rychlost: čas na 5 km (s) pro stupeň 1–12; tempo z běhů ≥ 3 km za posledních 6 týdnů přepočtené na 5 km */
+var SPEED_5K = [2400, 2250, 2100, 1980, 1860, 1740, 1650, 1560, 1470, 1380, 1290, 1200];
+/* Magie: podíl dní za 365 dní (kroky ≥ 5000 a voda ≥ 2 l = 1, jen kroky = ½); 12 od 92 % */
+var MAGIC = { steps: 5000, water: 2000, waterKey: 'Voda (ml)', full: 0.92 };
+
+function exKey(s) { return normEx(s).replace(/s$/, ''); }
+function strengthInfo(A) {
+  var best = {}; // normalizovaný název → max opakování v sérii za 6 týdnů (bez rozcviček)
+  Object.keys(A.exDay).forEach(function (ex) { var n = bestEx(A, ex, 'maxReps', ATTR_WINDOW), k = exKey(ex); if (n > (best[k] || 0)) best[k] = n; });
+  var groups = STR_LADDER.map(function (g) {
+    var lvl = 0;
+    g.rows.forEach(function (r, i) { var names = [].concat(r[0]); if (names.some(function (n) { return (best[exKey(n)] || 0) >= r[1]; })) lvl = i + 1; });
+    var nx = g.rows[lvl];
+    return { name: g.name, lvl: lvl, next: nx ? [].concat(nx[0])[0] + ' ' + nx[1] + '×' : null };
+  });
+  return { cap: Math.floor(groups.reduce(function (n, g) { return n + g.lvl; }, 0) / groups.length), groups: groups };
+}
+function speedInfo(A) {
+  var from = addDays(A.today, -ATTR_WINDOW), t5 = 0;
+  (A.runs || []).forEach(function (r) { if (r.k >= from && r.km >= 3 && r.pace) { var t = r.pace * 60 * 5; t5 = t5 ? Math.min(t5, t) : t; } });
+  return { cap: t5 ? SPEED_5K.filter(function (s) { return t5 <= s; }).length : 0, t5: t5, next: t5 && SPEED_5K.filter(function (s) { return t5 > s; })[0] };
+}
+function magicInfo(A) {
+  var sc = 0, full = 0, half = 0;
+  for (var i = 0; i < 365; i++) {
+    var d = A.days[addDays(A.today, -i)];
+    if (!d || !(d.s >= MAGIC.steps)) continue;
+    if (d.hb && d.hb[MAGIC.waterKey] >= MAGIC.water) { sc += 1; full++; } else { sc += 0.5; half++; }
+  }
+  var r = sc / 365;
+  return { cap: Math.min(ATTR_MAX, Math.floor(ATTR_MAX * r / MAGIC.full + 1e-9)), pct: r, full: full, half: half };
+}
+/* den, kdy začal 3. akt (dokončení jeho první kapitoly); do té doby platí levnější body */
+function act3Start(prof) {
+  var acts = [], first = {};
+  allChapters().forEach(function (c) { if (c.act && acts.indexOf(c.act) < 0) { acts.push(c.act); first[c.act] = c.id; } });
+  return acts[2] ? ((prof.sDates || {})[first[acts[2]]] || null) : null;
+}
+function attrState(A) {
+  var prof = gameProfile(), d3 = act3Start(prof), E2 = 0;
+  if (d3) Object.keys(A.eDay).forEach(function (k) { if (k >= d3) E2 += A.eDay[k]; });
+  var E1 = Math.max(0, A.energy - E2), p1 = Math.floor(E1 / ATTR_STEP[0]), rest = E1 - p1 * ATTR_STEP[0];
+  var p2 = d3 ? Math.floor((rest + E2) / ATTR_STEP[1]) : 0;
+  var toNext = d3 ? ATTR_STEP[1] - ((rest + E2) % ATTR_STEP[1]) : ATTR_STEP[0] - rest;
+  var vals = prof.attrs || {}, spent = 0;
+  ATTRS.forEach(function (a) { spent += vals[a.k] || 0; });
+  var st = strengthInfo(A), sp = speedInfo(A), mg = magicInfo(A), book = Math.min(ATTR_MAX, (ST && ST.story && ST.story.attrCap) || ATTR_BOOK_CAP);
+  var caps = {};
+  ATTRS.forEach(function (a) { caps[a.k] = Math.min(ATTR_MAX, a.k === 'sil' ? st.cap : a.k === 'ryc' ? sp.cap : a.k === 'mag' ? mg.cap : book); });
+  return { earned: p1 + p2, spent: spent, free: Math.max(0, p1 + p2 - spent), toNext: Math.round(toNext), step: d3 ? ATTR_STEP[1] : ATTR_STEP[0],
+    vals: vals, caps: caps, str: st, speed: sp, magic: mg, book: book, log: prof.attrLog || [] };
+}
+function addAttrPoint(k) {
+  var A = buildAgg(), S = attrState(A), a = ATTRS.filter(function (x) { return x.k === k; })[0], v = S.vals[k] || 0;
+  if (!a || S.free < 1 || v >= S.caps[k]) return;
+  if (!confirm('Přidat bod do parametru ' + a.name + ' (' + v + ' → ' + (v + 1) + ')?\n\nRozdělení je natrvalo.')) return;
+  var p = JSON.parse(JSON.stringify(gameProfile()));
+  p.attrs = p.attrs || {}; p.attrs[k] = v + 1;
+  p.attrLog = (p.attrLog || []).concat([[k, A.today]]);
+  saveGameProfile(p);
+  toast(a.icon + ' ' + a.name + ' ' + (v + 1));
+  renderGame();
+}
+function fmtMS(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+var gAttrOpen = false;
+function attrCardHtml(A) {
+  var S = attrState(A), h = '<div class="card"><div class="rh"><span>🧬 Postava</span><span class="mut">' +
+    (S.free ? '<b style="color:var(--acc)">' + pl(S.free, 'bod', 'body', 'bodů') + ' k rozdělení</b>' : 'další bod za ' + fmtN(S.toNext) + ' ⚡') + '</span></div>';
+  ATTRS.forEach(function (a) {
+    var v = S.vals[a.k] || 0, cap = S.caps[a.k], can = S.free > 0 && v < cap;
+    h += '<div class="gattr"><span class="gai">' + a.icon + '</span><span class="gan">' + a.name + '</span>' +
+      '<span class="gad">' + Array.apply(null, Array(ATTR_MAX)).map(function (_, i) { return '<i class="' + (i < v ? 'on' : i < cap ? 'cap' : '') + '"></i>'; }).join('') + '</span>' +
+      '<b class="gav">' + v + '</b>' + (can ? '<button class="chip sm gplus" data-attr="' + a.k + '">＋</button>' : '<span class="gplus"></span>') + '</div>';
+  });
+  var st = S.str, sp = S.speed, mg = S.magic;
+  h += '<details class="glegend"' + (gAttrOpen ? ' open' : '') + ' ontoggle="gAttrOpen=this.open"><summary>ℹ️ Stropy a body</summary>' +
+    '<div class="ln">💪 <b>Síla – strop ' + st.cap + '</b> (průměr řad za ' + ATTR_WINDOW / 7 + ' týdnů): ' + st.groups.map(function (g) { return g.name + ' ' + g.lvl + (g.next ? ' (další: ' + esc(g.next) + ')' : ''); }).join(' · ') + '</div>' +
+    '<div class="ln">🏃 <b>Rychlost – strop ' + sp.cap + '</b>: ' + (sp.t5 ? 'nejlepší tempo odpovídá 5 km za ' + fmtMS(sp.t5) + (sp.next ? ' (další stupeň: ' + fmtMS(sp.next) + ')' : '') : 'žádný běh ≥ 3 km za posledních ' + ATTR_WINDOW / 7 + ' týdnů') + '</div>' +
+    '<div class="ln">✨ <b>Magie – strop ' + mg.cap + '</b>: ' + fmtN(mg.pct * 100, 1) + ' % za 365 dní (kroky i voda ' + mg.full + ' dní, jen kroky ' + mg.half + ' dní; 12 od ' + Math.round(MAGIC.full * 100) + ' %)</div>' +
+    '<div class="ln">📖 Ostatní parametry: strop ' + S.book + ', zvedá ho příběh.</div>' +
+    '<div class="mut" style="margin-top:6px">Bod za ' + fmtN(S.step) + ' ⚡ (Akt I–II ' + fmtN(ATTR_STEP[0]) + ', pak ' + fmtN(ATTR_STEP[1]) + '). Získáno ' + S.earned + ', rozděleno ' + S.spent + '. Rozdělení je natrvalo; když strop klesne, body zůstanou. Projeví se v dalších aktech příběhu.</div></details></div>';
+  return h;
 }
 /* ---------- PŘÍBĚH: kapitoly z listu Příběh, odemykání podle aktivních dní ---------- */
 function allChapters() {
@@ -765,6 +873,7 @@ function unlockedNow(A) {
   A.st.list.forEach(function (c, i) { if (i < A.st.avail && (i < A.st.done || (i === A.st.done && !A.st.pending))) u.push({ key: 'C:' + c.id, kind: 'chapter', c: c }); });
   A.relics.forEach(function (id) { u.push({ key: 'R:' + id, kind: 'relic', id: id }); });
   A.finds.forEach(function (f) { u.push({ key: 'F:' + f.key, kind: 'find', id: f.id }); });
+  for (var pn = 1, pe = attrState(A).earned; pn <= pe; pn++) u.push({ key: 'P' + pn, kind: 'point', n: pn });
   THEMES.forEach(function (t) { if (L.lvl >= t.lvl && t.lvl > 1) u.push({ key: 'T:' + t.id, kind: 'theme', t: t }); });
   gameGoals().forEach(function (g) { if (g.status === 'done') u.push({ key: 'G:' + g.id, kind: 'goal', g: g }); });
   return u;
@@ -842,6 +951,9 @@ function renderGame() {
     '<div class="mut">⚡ ' + fmtN(A.energy) + ' · další úroveň za ' + fmtN(L.to - A.energy) + '</div>' +
     '<div class="gstats"><span>🔥 ' + pl(A.streak, 'den', 'dny', 'dní') + ' v řadě</span><span>⚡ dnes +' + fmtN(A.energyToday) + '</span><span>🧿 ' + pl(Math.max(0, A.amulets), 'amulet', 'amulety', 'amuletů') + '</span></div>' +
     '</div></div>' + energyLegend(L) + '</div>';
+
+  // 1b) postava
+  h += attrCardHtml(A);
 
   // 2) denní výzva
   var q = dailyQuest(A);
@@ -998,6 +1110,7 @@ function unlockLine(u) {
   if (u.kind === 'chapter') return u.c.c.icon + ' Kapitola <b>' + esc(u.c.c.name) + '</b> <button class="chip sm" data-chap="' + u.c.id + '">📖 Číst</button>';
   if (u.kind === 'relic') return '🎒 ' + esc(LABELS.relics) + ': <b>' + esc(relicName(u.id)) + '</b>';
   if (u.kind === 'find') { var f = FINDS.filter(function (x) { return x.id === u.id; })[0]; return f ? f.icon + ' ' + esc(LABELS.finds) + ': <b>' + esc(f.name) + '</b>' : ''; }
+  if (u.kind === 'point') return '🧬 <b>' + pl(u.n, 'bod', 'body', 'bodů') + ' rozvoje postavy</b> – rozděl ' + (u.n > 1 ? 'je' : 'ho') + ' v kartě Postava';
   if (u.kind === 'theme') return '🎨 Téma <b>' + esc(u.t.name) + '</b>';
   if (u.kind === 'goal') return '🎯 Cíl splněn: <b>' + esc(u.g.title) + '</b> · +' + fmtN(u.g.xp) + ' ⚡';
   return '';
@@ -1027,8 +1140,9 @@ function showUnlocks(A, modal) {
   store('seen', JSON.stringify(seen.concat(fresh.map(function (u) { return u.key; }))));
   setTabDot(false);
   var lv = fresh.filter(function (u) { return u.kind === 'level'; }).pop();
+  var pts = fresh.filter(function (u) { return u.kind === 'point'; });
   openModal('<h2>' + (lv ? '⬆️ Úroveň ' + lv.lvl + '!' : '✨ Nové odměny') + '</h2>' +
-    fresh.filter(function (u) { return u.kind !== 'level' || u === lv; }).slice(0, 20).map(function (u) { return '<div class="ln">' + unlockLine(u) + '</div>'; }).join('') +
+    (pts.length ? [{ kind: 'point', n: pts.length }] : []).concat(fresh.filter(function (u) { return u.kind !== 'point' && (u.kind !== 'level' || u === lv); })).slice(0, 20).map(function (u) { return '<div class="ln">' + unlockLine(u) + '</div>'; }).join('') +
     '<div class="mbtns"><button class="save" data-close="1">Paráda</button></div>');
   confetti();
 }
@@ -1327,6 +1441,12 @@ function exportForClaude() {
     return x.q.id + ' „' + x.q.name + '“ – ' + (x.q.type === 'w' ? (x.state === 'done' ? 'splněno' : x.state === 'failed' ? 'nesplněno' : 'běží') + ' (' + f(x.v) + ' / ' + f(x.target) + ' ' + x.g.m.name + ')'
       : 'milník ' + x.level + ' / ' + x.g.n.length + (x.state === 'closed' ? ', uzavřeno, finále ve variantě ' + Math.max(x.level, 1) : ', běží') + ' (' + f(x.v) + ' ' + x.g.m.name + ', milníky ' + x.g.n.join('/') + ')');
   }).join(' | '));
+  var AS = attrState(A);
+  lines.push('POSTAVA – parametry hrdiny 0–12 (body rozvoje; projevit v dalších aktech: scény, myšlenky, podmíněné volby, max 2–3 na akt; tempo těla dál podle reálných dat): ' +
+    ATTRS.map(function (a) { return a.name + ' ' + (AS.vals[a.k] || 0) + ' (strop ' + AS.caps[a.k] + ')'; }).join(', ') +
+    '. Volné body ' + AS.free + ', získáno ' + AS.earned + ', další za ' + fmtN(AS.toNext) + ' ⚡. Strop Síla: ' + AS.str.groups.map(function (g) { return g.name + ' ' + g.lvl; }).join(', ') +
+    '; Rychlost: ' + (AS.speed.t5 ? '5 km za ' + fmtMS(AS.speed.t5) : 'bez běhu ≥ 3 km') + '; Magie: ' + fmtN(AS.magic.pct * 100, 1) + ' % dní; strop knihy ' + AS.book + '.' +
+    (AS.log.length ? ' Přidělení: ' + AS.log.map(function (x) { var a = ATTRS.filter(function (y) { return y.k === x[0]; })[0]; return (a ? a.name : x[0]) + ' ' + x[1]; }).join(', ') : ''));
   lines.push('Výbava hrdiny: ' + (A.relics.map(relicName).join(', ') || 'zatím nic'));
   var vols = S.list.filter(function (c) { return parseVol(c.c.vol); });
   if (vols.length) lines.push('ROZHODNUTÍ HRÁČE (zohlednit v dalších aktech): ' + vols.map(function (c) {
@@ -1376,6 +1496,7 @@ document.addEventListener('click', function (ev) {
   var d = b.dataset;
   if (d.chap) { openChapter(d.chap); return; }
   if (d.chdone) { var pr = d.chdone.split('|'); completeChapter(+pr[0], +pr[1]); return; }
+  if (d.attr) { addAttrPoint(d.attr); return; }
   if (d.choice) { var pc = d.choice.split('|'); chooseVol(+pc[0], +pc[1]); return; }
   if (d.badge) { openBadge(d.badge); return; }
   if (d.relic) { openLore(allRelics().filter(function (r) { return r.id === d.relic; })[0], 'relic'); return; }
