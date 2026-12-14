@@ -419,9 +419,18 @@ var SPEED_5K = [2400, 2250, 2100, 1980, 1860, 1740, 1650, 1560, 1470, 1380, 1290
 var MAGIC = { steps: 5000, water: 2000, waterKey: 'Voda (ml)', full: 0.92 };
 
 function exKey(s) { return normEx(s).replace(/s$/, ''); }
+/* nejlepší hodnota za ATTR_WINDOW dní vč. rozcviček (RR 2026-12-14: pro stropy postavy ano, pro rekordy dál ne);
+   iMax = index maxima bez rozcviček v řádku ST.exDays, iWarm = index maxima rozcviček (skript v25+ s doplněnými sloupci) */
+function exBestAll(A, iMax, iWarm) {
+  var best = {}, from = addDays(A.today, -ATTR_WINDOW), src = (ST && ST.exDays) || {};
+  Object.keys(src).forEach(function (ex) {
+    var k = exKey(ex);
+    src[ex].forEach(function (a) { if (dlKey(a[1]) >= from) best[k] = Math.max(best[k] || 0, a[iMax] || 0, a[iWarm] || 0); });
+  });
+  return best;
+}
 function strengthInfo(A) {
-  var best = {}; // normalizovaný název → max opakování v sérii za 6 týdnů (bez rozcviček)
-  Object.keys(A.exDay).forEach(function (ex) { var n = bestEx(A, ex, 'maxReps', ATTR_WINDOW), k = exKey(ex); if (n > (best[k] || 0)) best[k] = n; });
+  var best = exBestAll(A, 5, 15); // normalizovaný název → max opakování v sérii za 6 týdnů (workouty i rozcvičky)
   var groups = STR_LADDER.map(function (g) {
     var lvl = 0;
     g.rows.forEach(function (r, i) { var names = [].concat(r[0]); if (names.some(function (n) { return (best[exKey(n)] || 0) >= r[1]; })) lvl = i + 1; });
@@ -484,6 +493,10 @@ function addAttrPoint(k) {
 }
 function fmtMS(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 var gAttrOpen = false;
+/* seznam všech stupňů 1–12 v nápovědě, dosažené zvýrazněné */
+function ladderHtml(name, lvl, items) {
+  return '<div class="gladder"><b>' + esc(name) + '</b> – stupeň ' + lvl + '<ol>' + items.map(function (t, i) { return '<li class="' + (i < lvl ? 'on' : i === lvl ? 'nx' : '') + '">' + esc(t) + '</li>'; }).join('') + '</ol></div>';
+}
 /* Rozbalovací karty Výzev (RR 2026-12-14): stav otevření se pamatuje v telefonu. */
 var gFold = (function () { try { return JSON.parse(load('gfold') || '{}') || {}; } catch (e) { return {}; } })();
 function foldCard(id, title, right, body) {
@@ -506,9 +519,12 @@ function attrCardHtml(A) {
   });
   var st = S.str, sp = S.speed, mg = S.magic;
   h += '<details class="glegend"' + (gAttrOpen ? ' open' : '') + ' ontoggle="gAttrOpen=this.open"><summary>ℹ️ Stropy a body</summary>' +
-    '<div class="ln">💪 <b>Síla – strop ' + st.cap + '</b> (průměr řad za ' + ATTR_WINDOW / 7 + ' týdnů): ' + st.groups.map(function (g) { return g.name + ' ' + g.lvl + (g.next ? ' (další: ' + esc(g.next) + ')' : ''); }).join(' · ') + '</div>' +
+    '<div class="ln">💪 <b>Síla – strop ' + st.cap + '</b> = průměr řad (dolů), nejlepší série za ' + ATTR_WINDOW / 7 + ' týdnů vč. rozcviček; u jednoruč a pistolí opakování na stranu:</div>' +
+    STR_LADDER.map(function (g, gi) { return ladderHtml(g.name, st.groups[gi].lvl, g.rows.map(function (r) { return [].concat(r[0])[0] + ' ' + r[1] + '×'; })); }).join('') +
     '<div class="ln">🏃 <b>Rychlost – strop ' + sp.cap + '</b>: ' + (sp.t5 ? 'nejlepší tempo odpovídá 5 km za ' + fmtMS(sp.t5) + (sp.next ? ' (další stupeň: ' + fmtMS(sp.next) + ')' : '') : 'žádný běh ≥ 3 km za posledních ' + ATTR_WINDOW / 7 + ' týdnů') + '</div>' +
-    '<div class="ln">✨ <b>Magie – strop ' + mg.cap + '</b>: ' + fmtN(mg.pct * 100, 1) + ' % za 365 dní (kroky i voda ' + mg.full + ' dní, jen kroky ' + mg.half + ' dní; 12 od ' + Math.round(MAGIC.full * 100) + ' %)</div>' +
+    ladderHtml('Čas na 5 km', sp.cap, SPEED_5K.map(function (x) { return fmtMS(x); })) +
+    '<div class="ln">✨ <b>Magie – strop ' + mg.cap + '</b>: ' + fmtN(mg.pct * 100, 1) + ' % za 365 dní (kroky i voda ' + mg.full + ' dní, jen kroky ' + mg.half + ' dní)</div>' +
+    ladderHtml('Podíl dní', mg.cap, SPEED_5K.map(function (_, i) { return fmtN(Math.ceil((i + 1) / ATTR_MAX * MAGIC.full * 1000) / 10, 1) + ' %'; })) +
     '<div class="ln">📖 Ostatní parametry: strop ' + S.book + ', zvedá ho příběh.</div>' +
     '<div class="mut" style="margin-top:6px">Bod za ' + fmtN(S.step) + ' ⚡ (Akt I–II ' + fmtN(ATTR_STEP[0]) + ', pak ' + fmtN(ATTR_STEP[1]) + '). Získáno ' + S.earned + ', rozděleno ' + S.spent + '. Rozdělení je natrvalo; když strop klesne, body zůstanou. Projeví se v dalších aktech příběhu.</div></details>';
   return foldCard('attr', '🧬 Postava', S.free ? '<b style="color:var(--acc)">' + pl(S.free, 'bod', 'body', 'bodů') + ' k rozdělení</b>' : '', h);
