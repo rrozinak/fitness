@@ -131,6 +131,9 @@ select.sel{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);ba
 .reptab tr[data-ovex]{cursor:pointer}
 .ghero{display:flex;align-items:center;gap:14px}
 .glegend{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+details.fold>summary{cursor:pointer;list-style:none;margin-bottom:0}details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary>span:first-child::after{content:' ▾';color:var(--mut);font-size:14px}details.fold[open]>summary>span:first-child::after{content:' ▴'}
+details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding:0;margin:12px 0 0;background:none}
 .glegend summary{cursor:pointer;color:var(--mut);list-style:none;padding:2px 0}
 .glegend summary::-webkit-details-marker{display:none}
 .glegend summary::after{content:' ▾'}.glegend[open] summary::after{content:' ▴'}
