@@ -408,8 +408,8 @@ var ATTRS = [
 var STR_LADDER = [
   { name: 'Kliky', rows: [['Wall Push-up', 15], ['Incline Push-up', 10], ['Incline Push-up', 20], ['Push-up', 5], ['Push-up', 15], ['Push-up', 25],
     ['Diamond Push-up', 12], ['Archer Push-up', 5], ['Archer Push-up', 10], ['One-Arm Incline Push-up', 5], ['One-Arm Incline Push-up', 12], ['One-Arm Push-up', 3]] },
-  { name: 'Shyby', rows: [['Australian Pull-up', 10], ['Australian Pull-up', 20], ['Negative Pull-up', 5], ['Pull-up', 1], ['Pull-up', 5], ['Pull-up', 10],
-    ['Pull-up', 15], ['Archer Pull-up', 3], ['Archer Pull-up', 6], ['Assisted One-Arm Pull-up', 3], ['One-Arm Negative Pull-up', 3], ['One-Arm Pull-up', 1]] },
+  { name: 'Shyby', rows: [['Australian Pull-up', 10], ['Australian Pull-up', 20], ['Negative Pull-up', 5], [['Pull-up', 'Chin-up'], 1], [['Pull-up', 'Chin-up'], 5], [['Pull-up', 'Chin-up'], 10],
+    [['Pull-up', 'Chin-up'], 15], ['Archer Pull-up', 3], ['Archer Pull-up', 6], ['Assisted One-Arm Pull-up', 3], ['One-Arm Negative Pull-up', 3], ['One-Arm Pull-up', 1]] },
   { name: 'Dřepy', rows: [[['Squat', 'Air Squat', 'Bodyweight Squat'], 20], [['Squat', 'Air Squat', 'Bodyweight Squat'], 40], ['Lunge', 15], ['Bulgarian Split Squat', 10], ['Bulgarian Split Squat', 20],
     ['Assisted Pistol Squat', 5], ['Box Pistol Squat', 5], ['Box Pistol Squat', 10], ['Pistol Squat', 1], ['Pistol Squat', 3], ['Pistol Squat', 6], ['Pistol Squat', 10]] },
 ];
