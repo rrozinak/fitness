@@ -26,6 +26,10 @@ button{font:inherit;cursor:pointer}
 .ex.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .ex small{display:block;color:var(--acc);font-size:12px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex.add{color:var(--mut);border-style:dashed}
+.pkgrp{color:var(--mut);font-size:13px;margin:14px 2px 6px}
+.pkl{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pkl .ex{min-height:44px;padding:9px 10px;font-size:14px}
+.pkl .ex[disabled]{opacity:.4}
 .card{display:block;width:100%;text-align:left;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
 h2{margin:0 0 8px;font-size:20px}
 h3{margin:0 0 6px;font-size:16px}
@@ -564,6 +568,89 @@ function render() {
     $('exs').innerHTML = h;
   }
   renderForm(); renderToday();
+}
+
+/* nabídka cviků pro „+ Nový cvik“: standardní anglické názvy, ⏱ = cvik na čas (výdrž).
+   Cviky ze stupňů Síly a Odolnosti (STR_LADDER / ODO_LADDER v game.js) se přidají samy, aby se názvy shodovaly. */
+var EX_CATALOG = [
+  ['Kliky a tlaky', ['Push-up', 'Wall Push-up', 'Incline Push-up', 'Decline Push-up', 'Knee Push-up', 'Wide Push-up', 'Diamond Push-up', 'Archer Push-up', 'One-Arm Incline Push-up',
+    'Pike Push-up', 'Pseudo Planche Push-up', 'Clap Push-up', 'Handstand Push-up', 'Wall Handstand Push-up', 'One-Arm Push-up', 'Dip', 'Bench Dip',
+    'Bench Press', 'Incline Bench Press', 'Dumbbell Bench Press', 'Overhead Press', 'Dumbbell Shoulder Press', 'Arnold Press', 'Lateral Raise', 'Front Raise',
+    'Chest Fly', 'Cable Crossover', 'Triceps Extension', 'Triceps Pushdown', 'Skull Crusher', 'Close-Grip Bench Press']],
+  ['Shyby a tahy', ['Pull-up', 'Chin-up', 'Australian Pull-up', 'Negative Pull-up', 'Assisted Pull-up', 'Wide Pull-up', 'Commando Pull-up', 'Archer Pull-up',
+    'Muscle-up', 'Assisted One-Arm Pull-up', 'One-Arm Negative Pull-up', 'One-Arm Pull-up', 'Inverted Row', 'Barbell Row', 'Dumbbell Row', 'Pendlay Row', 'Seated Cable Row', 'Lat Pulldown', 'Face Pull',
+    'Rear Delt Fly', 'Shrug', 'Biceps Curl', 'Hammer Curl', 'Concentration Curl', 'Preacher Curl', 'Wrist Curl']],
+  ['Nohy a zadek', ['Squat', 'Air Squat', 'Bodyweight Squat', 'Jump Squat', 'Sumo Squat', 'Goblet Squat', 'Back Squat', 'Front Squat', 'Split Squat',
+    'Bulgarian Split Squat', 'Lunge', 'Reverse Lunge', 'Walking Lunge', 'Lateral Lunge', 'Jumping Lunge', 'Step-up', 'Box Jump', 'Pistol Squat',
+    'Assisted Pistol Squat', 'Box Pistol Squat', 'Shrimp Squat', 'Nordic Curl', 'Glute Bridge', 'Single-Leg Glute Bridge', 'Hip Thrust', 'Deadlift',
+    'Romanian Deadlift', 'Single-Leg Romanian Deadlift', 'Sumo Deadlift', 'Good Morning', 'Leg Press', 'Leg Extension', 'Leg Curl', 'Calf Raise',
+    'Single-Leg Calf Raise', 'Donkey Kick', 'Fire Hydrant']],
+  ['Střed těla', ['Crunch', 'Sit-up', 'Bicycle Crunch', 'Reverse Crunch', 'Leg Raise', 'Hanging Leg Raise', 'Hanging Knee Raise', 'Toes to Bar', 'V-up',
+    'Russian Twist', 'Mountain Climber', 'Flutter Kick', 'Scissor Kick', 'Dead Bug', 'Bird Dog', 'Superman', 'Back Extension', 'Ab Wheel Rollout',
+    'Windshield Wiper', 'Dragon Flag', 'Cable Crunch', 'Woodchopper']],
+  ['Celé tělo a kondice', ['Burpee', 'Jumping Jack', 'High Knees', 'Butt Kicks', 'Bear Crawl', 'Inchworm', 'Skater Jump', 'Tuck Jump', 'Star Jump',
+    'Jump Rope', 'Kettlebell Swing', 'Kettlebell Goblet Squat', 'Turkish Get-up', 'Clean', 'Power Clean', 'Clean and Press', 'Snatch', 'Thruster',
+    'Wall Ball', 'Battle Ropes', 'Farmer’s Walk', 'Sled Push', 'Rowing Machine']],
+  ['Výdrže ⏱', ['Plank', 'Side Plank', 'Forearm Plank', 'High Plank', 'One-Arm Plank', 'Hollow Body Hold', 'Arch Hold', 'L-Sit', 'Tuck L-Sit', 'V-Sit',
+    'Dead Hang', 'Flexed-Arm Hang', 'One-Arm Hang', 'Assisted One-Arm Hang', 'Wall Sit', 'Single-Leg Wall Sit', 'Horse Stance', 'Shrimp Squat Hold',
+    'Glute Bridge Hold', 'Pike Hold', 'Crow Pose', 'Frog Stand', 'Wall Handstand', 'Handstand', 'Wall One-Arm Handstand', 'One-Arm Handstand',
+    'Tuck Planche', 'Front Lever', 'Back Lever', 'Support Hold'], 1],
+];
+var exPickT = {};
+function exPickGroups() {
+  var groups = EX_CATALOG.map(function (g) { return { name: g[0], timed: !!g[2], list: g[1].slice() }; });
+  var seen = {};
+  groups.forEach(function (g) { g.list.forEach(function (n) { seen[n.toLowerCase()] = 1; }); });
+  function addFrom(lad, gi) {
+    if (typeof lad === 'undefined' || !lad) return;
+    lad.forEach(function (r) { r.rows.forEach(function (row) { [].concat(row[0]).forEach(function (n) {
+      if (!seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; groups[gi].list.push(n); }
+    }); }); });
+  }
+  addFrom(typeof STR_LADDER !== 'undefined' ? STR_LADDER : null, 4);
+  addFrom(typeof ODO_LADDER !== 'undefined' ? ODO_LADDER : null, 5);
+  exPickT = {};
+  groups.forEach(function (g) { if (g.timed) g.list.forEach(function (n) { exPickT[n] = 1; }); });
+  return groups;
+}
+function openExPick() {
+  openModal('<h2>Nový cvik do „' + esc(wo) + '“</h2><input class="noteIn" id="exq" style="position:sticky;top:-18px;z-index:1" placeholder="Hledat nebo napsat vlastní název" autocomplete="off">' +
+    '<div id="exPickL"></div><div class="mbtns"><button class="btn2" data-close="1">Zrušit</button></div>');
+  renderExPick();
+}
+function renderExPick() {
+  var q = ($('exq').value || '').trim().toLowerCase().replace(/ +/g, ' ');
+  var have = {};
+  exercises().forEach(function (e) { have[e.toLowerCase()] = 1; });
+  var h = '', exact = false;
+  exPickGroups().forEach(function (g) {
+    var l = g.list.filter(function (n) { if (n.toLowerCase() === q) exact = true; return !q || n.toLowerCase().indexOf(q) > -1; });
+    if (!l.length) return;
+    h += '<div class="pkgrp">' + esc(g.name) + '</div><div class="pkl">' + l.map(function (n) {
+      var t = !!exPickT[n];
+      return '<button class="ex" data-pickex="' + esc(n) + '" data-pickt="' + (t ? 1 : 0) + '"' + (have[n.toLowerCase()] ? ' disabled' : '') + '>' +
+        esc(n) + (t ? ' ⏱' : '') + (have[n.toLowerCase()] ? '<small>už ve workoutu</small>' : '') + '</button>';
+    }).join('') + '</div>';
+  });
+  if (q && !exact) h = '<div class="mbtns"><button class="save" data-pickown="1">+ Vlastní: „' + esc($('exq').value.trim()) + '“</button></div>' + h;
+  if (!h) h = '<div class="tlbl" style="margin-top:12px">Napiš název cviku.</div>';
+  $('exPickL').innerHTML = h;
+}
+function addExPicked(nm, timed) {
+  closeModal();
+  enqueue({ type: 'addEx', wo: wo, name: nm });
+  if (timed && !isTimed(nm)) enqueue({ type: 'meta', ex: nm, mtype: 'time', dur: 30 });
+  derive(); selectEx(nm);
+}
+function addExOwn() {
+  var nm = $('exq').value.trim().replace(/ +/g, ' ');
+  if (!nm) return;
+  nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+  var hit = null;
+  exPickGroups().forEach(function (g) { g.list.forEach(function (n) { if (n.toLowerCase() === nm.toLowerCase()) hit = n; }); });
+  if (hit) { addExPicked(hit, !!exPickT[hit]); return; }
+  var t = confirm('Je „' + nm + '“ cvik na čas (výdrž, např. plank)?');
+  addExPicked(nm, t);
 }
 
 function histLine(lbl, date, txt, notes) {
@@ -1973,17 +2060,9 @@ document.addEventListener('click', function (ev) {
   if (b.id === 'start') { startTimed(); return; }
   if (d.wo !== undefined) { wo = d.wo; store('wo', wo); ex = null; plansView = false; planEdit = null; render(); return; }
   if (d.ex !== undefined) { selectEx(d.ex); return; }
-  if (b.id === 'addEx') {
-    var n = prompt('Nový cvik do „' + wo + '“:');
-    if (n && n.trim()) {
-      var nm = n.trim().replace(/ +/g, ' ');
-      nm = nm.charAt(0).toUpperCase() + nm.slice(1);
-      enqueue({ type: 'addEx', wo: wo, name: nm });
-      if (confirm('Je „' + nm + '“ cvik na čas (výdrž, např. plank)?')) enqueue({ type: 'meta', ex: nm, mtype: 'time', dur: 30 });
-      derive(); selectEx(nm);
-    }
-    return;
-  }
+  if (b.id === 'addEx') { openExPick(); return; }
+  if (d.pickex !== undefined) { addExPicked(d.pickex, d.pickt === '1'); return; }
+  if (d.pickown) { addExOwn(); return; }
   if (d.r) { $('reps').value = Math.max(1, (parseInt($('reps').value, 10) || 0) + parseInt(d.r, 10)); return; }
   if (d.w) { var x = parseW() + parseFloat(d.w); $('w').value = x > 0 ? fmtW(x) : ''; return; }
   if (b.id === 'save') { save(); return; }
@@ -2010,6 +2089,7 @@ document.addEventListener('visibilitychange', function () {
 window.addEventListener('online', function () { flush(); refreshAll(); });
 window.addEventListener('offline', renderSync);
 document.addEventListener('input', function (ev) {
+  if (ev.target.id === 'exq') { renderExPick(); return; }
   if (ev.target.id === 'gW' || ev.target.id === 'gDate') { gUpdate(); return; }
   if (ev.target.id && ev.target.id.charAt(0) === 'f') updatePace();
 });
