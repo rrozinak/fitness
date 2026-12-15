@@ -257,14 +257,18 @@ function buildAgg() {
   var A = { today: keyOf(new Date()), days: {}, exDay: {}, runsByDay: {}, wo: [], prs: [] };
   buildAggCache = A;
   var src = (ST && ST.act && ST.act.days) || {};
-  Object.keys(src).forEach(function (k) { A.days[k] = JSON.parse(JSON.stringify(src[k])); A.days[k].ex = A.days[k].ex || {}; });
+  Object.keys(src).forEach(function (k) {
+    var d = A.days[k] = JSON.parse(JSON.stringify(src[k])), ex = d.ex || {};
+    d.ex = {}; // české názvy (starší zápisy z výzev) sloučit s anglickými
+    Object.keys(ex).forEach(function (n) { var c = exCanon(n), t = d.ex[c]; if (!t) d.ex[c] = ex[n]; else for (var i = 0; i < 4; i++) t[i] = (t[i] || 0) + (ex[n][i] || 0); });
+  });
   var D = function (k) { return (A.days[k] = A.days[k] || { ex: {} }); };
   A.wo = ((ST && ST.act && ST.act.wo) || []).slice();
   // neodeslané záznamy, ať je vše vidět hned
   var pendW = false;
   (typeof OB !== 'undefined' ? OB : []).forEach(function (it) {
     if (it.type === 'set') {
-      var k = keyOf(new Date(it.t)), e = (D(k).ex[it.ex] = D(k).ex[it.ex] || [0, 0, 0, 0]);
+      var k = keyOf(new Date(it.t)), xn = exCanon(it.ex), e = (D(k).ex[xn] = D(k).ex[xn] || [0, 0, 0, 0]);
       e[0] += it.reps || 0; if (it.warm) e[1] += it.reps || 0; e[2] += it.sec || 0; e[3]++;
       if (!it.warm) pendW = k;
     }
@@ -597,8 +601,20 @@ function parseChal(txt) {
   }).filter(Boolean);
 }
 function normEx(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
-/* najde odpovídající cvik z tvých cviků (Dřep ~ Dřepy), jinak použije název z výzvy */
+/* české názvy cviků (hlavně z výzev příběhu) → anglický název z nabídky; klíč = normEx(název) */
+var EX_ALIAS = {};
+[['Squat', 'drep', 'drepy'], ['Push-up', 'klik', 'kliky'], ['Lunge', 'vypad', 'vypady'], ['Pull-up', 'shyb', 'shyby'],
+ ['Plank', 'prkno', 'plank'], ['Side Plank', 'bocniprkno', 'bocniplank'], ['Sit-up', 'sedleh', 'sedlehy'], ['Crunch', 'zkracovacka', 'zkracovacky', 'brusak', 'brusaky'],
+ ['Burpee', 'angliak', 'angliaky', 'burpees'], ['Dip', 'dipy', 'klikynabradlech'], ['Glute Bridge', 'most', 'hyzdovymost', 'panevnimost'],
+ ['Jumping Jack', 'panak', 'panaci', 'skakajicipanak', 'skakajicipanaci'], ['Mountain Climber', 'horolezec', 'horolezci'],
+ ['Calf Raise', 'vypon', 'vypony', 'vyponynaspicky'], ['Wall Sit', 'sedudzi', 'zidle', 'zidleuzdi'], ['Dead Hang', 'vis', 'visnahrazde'],
+ ['Handstand', 'stojka', 'stojkanarukou', 'stojkanarukou'], ['Leg Raise', 'zvedaninohou', 'zvedanynohy'], ['Jump Squat', 'drepsvyskokem', 'drepysvyskokem', 'vyskokyzdrepu'],
+ ['Bird Dog', 'ptakpes'], ['Superman', 'superman'], ['Step-up', 'vystupnasedacku', 'vystupy']
+].forEach(function (a) { a.slice(1).forEach(function (k) { EX_ALIAS[k] = a[0]; }); });
+function exCanon(name) { return EX_ALIAS[normEx(name)] || name; }
+/* najde odpovídající cvik z tvých cviků; české názvy z výzev nejdřív převede na anglické (Dřep → Squat) */
 function resolveEx(name) {
+  if (EX_ALIAS[normEx(name)]) return EX_ALIAS[normEx(name)];
   var known = Object.keys((ST && ST.exDays) || {}).concat(Object.keys(buildAggCache.exTot || {})), n = normEx(name);
   var hit = known.filter(function (k) { return normEx(k) === n; })[0] ||
     known.filter(function (k) { var a = normEx(k); return a.length >= 4 && n.length >= 4 && (a.indexOf(n.slice(0, 4)) === 0) && (a.indexOf(n) === 0 || n.indexOf(a) === 0 || a.slice(0, 4) === n.slice(0, 4)); })[0];
