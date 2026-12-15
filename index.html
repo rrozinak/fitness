@@ -188,6 +188,14 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 .gtype{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#15181e;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:6px;color:var(--txt)}
 .gtype .bi{font-size:26px}
 .story{font-size:16px;line-height:1.55;margin:10px 0;white-space:pre-line}
+.worew{position:fixed;inset:0;z-index:30;background:#000c;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s}
+.worew.on{opacity:1}.worew.out{opacity:0}
+.worew-in{text-align:center;padding:24px 28px;border-radius:20px;background:var(--card,#171a21);box-shadow:0 10px 40px #000a;transform:scale(.85);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+.worew.on .worew-in{transform:scale(1)}
+.worew-t{font-size:18px;font-weight:700;margin-bottom:8px}
+.worew-g{font-size:30px;font-weight:800;color:var(--acc);margin-top:4px}
+.worew.lvup svg{animation:wopop .5s ease}
+@keyframes wopop{50%{transform:scale(1.12)}}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
 .confetti span{position:absolute;top:-40px;animation:fall 2.2s ease-in forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
@@ -336,6 +344,7 @@ function applyStats(r) {
   if (tab !== 'gm' && typeof showUnlocks === 'function' && ST.act) showUnlocks(buildAgg(), false);
   if (tab === 'log' && (mode === 'STEPS' || mode === 'BODY')) drawDailyChart();
   if (changed && tab !== 'log') { var y = window.scrollY; renderTab(); window.scrollTo(0, y); }
+  if (typeof woRewardCheck === 'function') woRewardCheck();
 }
 function loadStats(cb) {
   google.script.run.withSuccessHandler(function (r) {
@@ -384,6 +393,7 @@ function derive() {
   var prev = lastSetAt;
   lastSetAt = S.current ? S.current.end : null;
   if (lastSetAt !== prev) beeped = !lastSetAt || (Date.now() + off - lastSetAt) / 1000 >= target;
+  if (typeof woRewardCheck === 'function') setTimeout(woRewardCheck, 0); // workout skončil (i sám po hodině) → připsat body s animací
 }
 function fmtSet(reps, w) { return w > 0 ? reps + 'x' + fmtW(w) : String(reps); }
 /* 8x60 · 12 · 45 s · 45 s +10 kg · 8 [červená] – stejně jako na serveru */
@@ -710,6 +720,10 @@ function renderToday() {
       (s.pending ? '<span class="pend">⏳</span>' : '') + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div>' +
       (s.id ? '<button class="del" data-del="' + esc(s.id) + '">×</button>' : '') + '</div>';
   });
+  if (typeof ENERGY !== 'undefined') { // body se připíšou až po ukončení (RR 2026-12-15)
+    var we = ENERGY.workout; c.sets.forEach(function (s) { we += (+s.reps || 0) * ENERGY.rep + (+s.sec || 0) * ENERGY.sec; });
+    h += '<div class="mut" style="margin-top:10px">⏳ Po ukončení se připíše ~' + fmtN(Math.round(we)) + ' ⚡</div>';
+  }
   h += '<button class="btn2" data-wend="1" style="margin-top:12px">■ Ukončit workout a ukázat souhrn</button>';
   var wh = warmTodayHtml();
   $('today').innerHTML = h + (wh ? '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px">' + wh + '</div>' : '');
@@ -940,6 +954,7 @@ function endWorkout() {
     '<div id="sumBody" class="mut" style="margin-top:12px">' + (OB.length || navigator.onLine === false ? 'Srovnání s minulým workoutem se dopočítá po odeslání záznamů…' : 'Načítám srovnání…') + '</div>' +
     '<div class="mbtns"><button class="save" data-close="1">Hotovo</button></div>');
   if (!OB.length) fetchSummary();
+  if (typeof woRewardCheck === 'function') woRewardCheck(); // body za workout najednou s animací kroužku úrovně
 }
 function fetchSummary() {
   var w = sumWait;
