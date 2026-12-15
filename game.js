@@ -321,6 +321,7 @@ function buildAgg() {
     e += Math.floor((d.s || 0) / 100) * ENERGY.steps100 + (d.km || 0) * ENERGY.km + (d.w || 0) * ENERGY.workout + (d.wk ? ENERGY.weighIn : 0) + habitEnergy(d.hb);
     A.energyDay[k] = Math.round(e);
   });
+  heldWorkoutEnergy(A);
   A.tot = tot; A.exTot = exTot; A.exCount = Object.keys(exTot).length;
   A.maxRun = runs.reduce(function (m, r) { return Math.max(m, r.km || 0); }, 0);
   A.maxHold = 0; Object.keys(A.exDay).forEach(function (ex) { for (var k in A.exDay[ex]) A.maxHold = Math.max(A.maxHold, A.exDay[ex][k].maxSec || 0); });
@@ -385,6 +386,77 @@ function buildAgg() {
   A.finds = [];
   A.findsCount = A.finds.length;
   return A;
+}
+
+/* Body za probíhající workout se připíšou najednou až po jeho ukončení (RR 2026-12-15).
+   Do té doby se odečtou z energie dne (opakování, výdrž i bonus za workout). Odečítá se nejvýš to, co data dne opravdu obsahují. */
+function heldWorkoutEnergy(A) {
+  A.held = 0;
+  var c = typeof S !== 'undefined' && S ? S.current : null;
+  if (!c || !c.sets || !c.sets.length) { woHeldStore(null); return; }
+  var k = keyOf(new Date(c.end)), d = A.days[k];
+  if (!d) return;
+  var sum = {}, e = (d.w || 0) > 0 ? ENERGY.workout : 0;
+  c.sets.forEach(function (x) { var n = exCanon(x.ex), o = (sum[n] = sum[n] || [0, 0]); o[0] += +x.reps || 0; o[1] += +x.sec || 0; });
+  Object.keys(sum).forEach(function (n) { var t = d.ex[n]; if (t) e += Math.min(sum[n][0], t[0] || 0) * ENERGY.rep + Math.min(sum[n][1], t[2] || 0) * ENERGY.sec; });
+  e = Math.max(0, Math.min(Math.round(e), A.energyDay[k] || 0));
+  A.energyDay[k] -= e; A.held = e;
+  woHeldStore(e ? { start: c.start, e: e } : null);
+}
+/* poslední zadržené body si pamatujeme, aby se animace ukázala i po automatickém konci workoutu (hodina bez setu) */
+var woHeldLast = null;
+function woHeldStore(o) {
+  if (!o) return; // konec workoutu pozná woRewardCheck, záznam se maže až po animaci
+  var j = JSON.stringify(o);
+  if (j !== woHeldLast) { woHeldLast = j; store('woHeld', j); }
+}
+/* volá index.html po ukončení workoutu a při vykreslení: pokud zadržený workout skončil, připíše body s animací */
+function woRewardCheck() {
+  var raw = load('woHeld'); if (!raw || !ST || !ST.act) return;
+  var o; try { o = JSON.parse(raw); } catch (e) { o = null; }
+  if (o && typeof S !== 'undefined' && S && S.current && S.current.start === o.start) return; // pořád probíhá
+  store('woHeld', ''); woHeldLast = null;
+  if (!o || !o.e) return;
+  var A = buildAgg();
+  woRewardAnim(A, o.e);
+}
+/* úroveň a podíl kroužku pro libovolný stav energie (krok úrovně podle aktuální křivky) */
+function woRingAt(L, step, e) {
+  var n = Math.floor((e - L.from) / step);
+  return { lvl: L.lvl + n, pct: (e - L.from - n * step) / step };
+}
+function woRewardAnim(A, gain) {
+  var L = levelInfo(A), step = Math.max(1, L.to - L.from), e1 = A.energy, e0 = e1 - gain;
+  var old = document.getElementById('woRew'); if (old) old.remove();
+  var box = document.createElement('div'); box.id = 'woRew'; box.className = 'worew';
+  var r = 62, C = 2 * Math.PI * r;
+  box.innerHTML = '<div class="worew-in"><div class="worew-t">🏁 Workout ukončen</div>' +
+    '<svg width="168" height="168" viewBox="0 0 168 168"><circle cx="84" cy="84" r="' + r + '" stroke="#2a2f3a" stroke-width="12" fill="none"/>' +
+    '<circle id="woArc" cx="84" cy="84" r="' + r + '" stroke="var(--acc)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="0 ' + C + '" transform="rotate(-90 84 84)"/>' +
+    '<text id="woLvl" x="84" y="84" text-anchor="middle" font-size="44" font-weight="800" fill="#e8eaf0"></text>' +
+    '<text x="84" y="110" text-anchor="middle" font-size="14" fill="#8b93a5">úroveň</text></svg>' +
+    '<div class="worew-g" id="woGain">+0 ⚡</div><div class="mut" id="woSub"></div></div>';
+  document.body.appendChild(box);
+  var arc = box.querySelector('#woArc'), lv = box.querySelector('#woLvl'), g = box.querySelector('#woGain'), sub = box.querySelector('#woSub');
+  var lvl0 = woRingAt(L, step, e0).lvl, t0 = null, D = 1800, up = false, done = false;
+  function paint(e) {
+    var s = woRingAt(L, step, e);
+    arc.setAttribute('stroke-dasharray', (C * clamp(s.pct, 0, 1)) + ' ' + C);
+    lv.textContent = s.lvl;
+    if (s.lvl > lvl0 && !up) { up = true; box.classList.add('lvup'); confetti(); }
+    sub.textContent = up ? '⬆️ Nová úroveň ' + s.lvl + '!' : 'do další úrovně ' + fmtN(Math.max(0, Math.ceil(L.from + (s.lvl - L.lvl + 1) * step - e))) + ' ⚡';
+  }
+  paint(e0);
+  function frame(ts) {
+    if (done) return;
+    if (t0 === null) t0 = ts + 350; // krátká pauza, ať je vidět výchozí stav
+    var p = clamp((ts - t0) / D, 0, 1), q = 1 - Math.pow(1 - p, 3);
+    paint(e0 + gain * q); g.textContent = '+' + fmtN(Math.round(gain * q)) + ' ⚡';
+    if (p < 1) requestAnimationFrame(frame); else setTimeout(close, 1700);
+  }
+  function close() { if (done) return; done = true; box.classList.add('out'); setTimeout(function () { box.remove(); }, 350); }
+  box.onclick = close;
+  requestAnimationFrame(function () { box.classList.add('on'); requestAnimationFrame(frame); });
 }
 
 /* Úroveň = 1 + body rozvoje postavy (RR 2026-12-14): každá nová úroveň = 1 bod, prahy viz ATTR_STEP a pointCurve */
@@ -980,7 +1052,7 @@ function storyEnergyAxis(S) {
 function energyLegend(L) {
   var rows = [], add = function (ic, what, e, note) { rows.push('<tr><td>' + ic + '</td><td>' + what + (note ? '<div class="mut">' + note + '</div>' : '') + '</td><td class="ge">' + e + '</td></tr>'); };
   var pe = function (v) { return '+' + fmtN(v, v % 1 ? 1 : 0) + ' ⚡'; };
-  if (ENERGY.workout) add('🏋️', 'Workout', pe(ENERGY.workout), 'za každý zapsaný workout, k tomu body za opakování');
+  if (ENERGY.workout) add('🏋️', 'Workout', pe(ENERGY.workout), 'za každý zapsaný workout, k tomu body za opakování; připíše se najednou po ukončení workoutu');
   if (ENERGY.rep) add('💪', '1 opakování', pe(ENERGY.rep), 'počítá se i rozcvička');
   if (ENERGY.sec) add('⏱️', '1 s výdrže', pe(ENERGY.sec), '1 min = ' + fmtN(ENERGY.sec * 60) + ' ⚡');
   if (ENERGY.steps100) add('👟', '1 000 kroků', pe(ENERGY.steps100 * 10), 'po každých 100 krocích +' + fmtN(ENERGY.steps100, 1) + ' ⚡ · 10 000 kroků = ' + fmtN(ENERGY.steps100 * 100) + ' ⚡');
@@ -1012,6 +1084,7 @@ function renderGame() {
     '<div class="gtitle">' + esc(title) + '</div>' +
     '<div class="mut">⚡ ' + fmtN(A.energy) + ' · další úroveň za ' + fmtN(L.to - A.energy) + '</div>' +
     '<div class="gstats"><span>🔥 ' + pl(A.streak, 'den', 'dny', 'dní') + ' v řadě</span><span>⚡ dnes +' + fmtN(A.energyToday) + '</span><span>🧿 ' + pl(Math.max(0, A.amulets), 'amulet', 'amulety', 'amuletů') + '</span></div>' +
+    (A.held ? '<div class="mut">⏳ +' + fmtN(A.held) + ' ⚡ za probíhající workout se připíše po jeho ukončení</div>' : '') +
     '</div></div>' + energyLegend(L) + '</div>';
 
   // 1b) postava
