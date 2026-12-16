@@ -1530,7 +1530,7 @@ function renderDaily() {
   if (mode === 'BODY') h += '<div class="mut">Šedá čísla = poslední hodnota; −/+ od ní začne. Prázdné pole se neuloží.</div>';
   if (mode !== 'STEPS' && mode !== 'OTHER') h += '<input class="noteIn" id="dNote" placeholder="Poznámka (nepovinné)">';
   h += '<button class="save" data-dsave="1" data-label="Uložit">Uložit</button></div>';
-  if (mode === 'STEPS') h += chartBox('d-chart', 'Kroky za den (posledních 30 dní)');
+  if (mode === 'STEPS') h += chartBox('d-chart', 'Kroky za den (posledních 30 dní)') + stepsCalendar();
   if (mode === 'BODY') h += weightBoxes('d');
   h += recentBox(k);
   el.innerHTML = h;
@@ -1645,7 +1645,23 @@ function habitStreak(f, set) {
 var calYear = 0;
 /* roční kalendář: jedna tečka = jeden den (sloupce = týdny Po–Ne) */
 function habitCalendar(f, c) {
-  var st = habitStreak(f), set = st.set, today = DS.today, ty = +today.slice(0, 4), y = calYear || ty;
+  var st = habitStreak(f);
+  return yearCalendar(st, function (k) { return st.set[k] ? '#4fc3f7' : null; }, c.icon + ' ' + esc(shortName(f)) + ' – série',
+    'Jedna tečka = jeden den. ⚡ ' + c.e + ' za každou sprchu (jednou denně).');
+}
+/* kroky: den se počítá do série od 5 000 (stejná hranice jako graf) */
+function stepsCalendar() {
+  var lim = STEP_OPTS.line, val = {}, set = {};
+  var keys = Object.keys((ST && ST.act && ST.act.days) || {}).concat(Object.keys(pendingDaily('STEPS')),
+    ((DS && DS.kinds.STEPS && DS.kinds.STEPS.recent) || []).map(function (r) { return r.key; }));
+  keys.forEach(function (k) { if (k && val[k] === undefined) { val[k] = stepsOn(k); if (val[k] >= lim) set[k] = true; } });
+  var st = habitStreak(null, set);
+  return yearCalendar(st, function (k) { var v = val[k] || 0; return v >= 10000 ? '#2fb866' : v >= lim ? '#1e7a45' : v > 0 ? '#3a4150' : null; },
+    '👣 Kroky – série', 'Jedna tečka = jeden den. Do série se počítá den od ' + fmtN(lim) + ' kroků; jasně zelená = 10 000+, šedá = méně než ' + fmtN(lim) + '.',
+    function (k) { return val[k] ? ' · ' + fmtN(val[k]) + ' kroků' : ''; });
+}
+function yearCalendar(st, colorOf, title, foot, tipOf) {
+  var set = st.set, today = DS.today, ty = +today.slice(0, 4), y = calYear || ty;
   var minY = Object.keys(set).reduce(function (m, k) { return Math.min(m, +k.slice(0, 4)); }, ty);
   var first = new Date(y, 0, 1), off = (first.getDay() + 6) % 7, nDays = (new Date(y, 1, 29).getDate() === 29 ? 366 : 365);
   var S = 11, R = 4.4, L = 26, T = 19, cols = Math.ceil((off + nDays) / 7), W = L + cols * S, H = T + 7 * S;
@@ -1655,20 +1671,20 @@ function habitCalendar(f, c) {
   for (var i = 0; i < nDays; i++) {
     var d = new Date(y, 0, 1 + i), k = keyOf(d), idx = off + i, cx = L + Math.floor(idx / 7) * S + S / 2, cy = T + (idx % 7) * S + S / 2;
     if (d.getDate() === 1) svg += '<text x="' + (cx - S / 2) + '" y="13">' + MN[d.getMonth()] + '</text>';
-    var on = !!set[k], fut = k > today; if (on) cnt++;
-    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + (on ? '#4fc3f7' : '#2a2f3a') + '"' + (fut ? ' opacity=".35"' : '') +
-      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + '</title></circle>';
+    var on = !!set[k], col = colorOf(k), fut = k > today; if (on) cnt++;
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + (col || '#2a2f3a') + '"' + (fut ? ' opacity=".35"' : '') +
+      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + (tipOf ? tipOf(k) : '') + '</title></circle>';
   }
   svg += '</svg>';
   var nav = '<span style="display:flex;gap:6px;align-items:center">' +
     (y > minY ? '<span data-calyr="' + (y - 1) + '" style="cursor:pointer;padding:2px 8px">‹</span>' : '') + '<b>' + y + '</b>' +
     (y < ty ? '<span data-calyr="' + (y + 1) + '" style="cursor:pointer;padding:2px 8px">›</span>' : '') + '</span>';
-  return '<div class="card"><div class="rh" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span>' + c.icon + ' ' + esc(shortName(f)) + ' – série</span>' + nav + '</div>' +
+  return '<div class="card"><div class="rh" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span>' + title + '</span>' + nav + '</div>' +
     '<div style="display:flex;gap:8px;text-align:center;margin-bottom:10px">' +
     '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.cur + (st.cur ? ' 🔥' : '') + '</div><div class="mut">aktuální série</div></div>' +
     '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.best + '</div><div class="mut">nejdelší série</div></div>' +
     '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + cnt + '</div><div class="mut">za rok ' + y + '</div></div></div>' +
-    svg + '<div class="mut" style="margin-top:6px">Jedna tečka = jeden den. ⚡ ' + c.e + ' za každou sprchu (jednou denně).</div></div>';
+    svg + '<div class="mut" style="margin-top:6px">' + foot + '</div></div>';
 }
 function habitSeries(f, days) {
   var labels = [], vals = [];
