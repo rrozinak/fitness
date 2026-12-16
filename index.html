@@ -870,6 +870,15 @@ function tfSave(sec) {
 }
 
 /* ======================= PLÁNY (vedený workout) ======================= */
+/* odhad délky plánu (RR 2026-12-16): pauza (nastavená v časovači) mezi kroky + set: opak. → 4 s × cíl, bez cíle 80 s; výdrž → cíl v s, bez cíle 0 */
+function stepSec(st) { return isTimed(st.ex) ? (+st.t || 0) : (st.t ? 4 * st.t : 80); }
+function planSec(steps, from) {
+  var t = 0, n = 0;
+  for (var i = from || 0; i < steps.length; i++) { t += stepSec(steps[i]); n++; }
+  return t + Math.max(0, n - 1) * target;
+}
+function fmtMin(sec) { var m = Math.round(sec / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+function planEstTxt(steps) { return '⏱ ~' + fmtMin(planSec(steps)) + ' (pauza ' + target + ' s)'; }
 function uidP() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function renderPlans() {
   var h = '<div class="card"><h3>Plány workoutů</h3>';
@@ -878,7 +887,7 @@ function renderPlans() {
     var exs = [];
     var nw = 0;
     p.steps.forEach(function (st) { if (exs.indexOf(st.ex) < 0) exs.push(st.ex); if (st.w) nw++; });
-    h += '<div class="it"><div><b>' + esc(p.name) + '</b><div class="mut">' + pl(p.steps.length, 'krok', 'kroky', 'kroků') + (nw ? ' (🔥 ' + nw + ' rozcv.)' : '') + ' · ' + esc(exs.join(', ')) + '</div></div>' +
+    h += '<div class="it"><div><b>' + esc(p.name) + '</b><div class="mut">' + pl(p.steps.length, 'krok', 'kroky', 'kroků') + (nw ? ' (🔥 ' + nw + ' rozcv.)' : '') + ' · ⏱ ~' + fmtMin(planSec(p.steps)) + ' · ' + esc(exs.join(', ')) + '</div></div>' +
       '<div style="display:flex;gap:6px"><button class="chip sm" data-pedit="' + esc(p.id) + '">✎</button><button class="chip sm on" data-pstart="' + esc(p.id) + '">▶ Start</button></div></div>';
   });
   h += '<button class="btn2" data-pnew="1" style="margin-top:12px">+ Nový plán</button></div>';
@@ -902,7 +911,8 @@ function renderPlanEditor() {
       '<input id="pt' + i + '" inputmode="numeric" placeholder="' + (isTimed(st.ex) ? 's' : 'opak.') + '" value="' + (st.t || '') + '">' +
       '<button data-pup="' + i + '">↑</button><button data-pdown="' + i + '">↓</button><button data-prm="' + i + '">×</button></div>';
   });
-  h += '</div><div class="mut" style="margin-top:6px">Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = set je rozcvička (nepočítá se do workoutu ani rekordů).</div>' +
+  if (p.steps.length) h += '<div class="ln" id="pEst" style="margin-top:8px">' + planEstTxt(p.steps) + '</div>';
+  h += '</div><div class="mut" style="margin-top:6px">Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = set je rozcvička (nepočítá se do workoutu ani rekordů).</div>' +
     '<h3 style="margin-top:16px">Přidat jeden krok</h3><div style="display:flex;gap:8px"><select class="sel" id="pEx">' +
     list.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('') + '</select><button class="chip" data-padd="1">+ Krok</button></div>' +
     '<h3 style="margin-top:16px">Přidat kola</h3><div class="mut">Vyber cviky v pořadí – kroky se budou střídat (A1, B1, C1, A2, B2…).</div><div class="chips" style="flex-wrap:wrap;margin:8px 0">';
@@ -924,7 +934,7 @@ function renderPlanRun() {
   var st = run.steps, i = run.idx, n = st.length;
   var next = [];
   for (var j = i + 1; j < Math.min(n, i + 3); j++) next.push(stepTxt(st, j));
-  $('planBox').innerHTML = '<div class="card plan"><div class="rh"><span>📋 ' + esc(run.name) + '</span><span class="mut">krok ' + (i + 1) + ' / ' + n + '</span></div>' +
+  $('planBox').innerHTML = '<div class="card plan"><div class="rh"><span>📋 ' + esc(run.name) + '</span><span class="mut">krok ' + (i + 1) + ' / ' + n + ' · zbývá ~' + fmtMin(planSec(st, i)) + '</span></div>' +
     '<div class="bar"><i style="width:' + (i / n * 100) + '%"></i></div>' +
     '<div class="ln">Teď: <b>' + stepTxt(st, i) + '</b></div>' +
     (next.length ? '<div class="ln">Pak: ' + next.join(' → ') + '</div>' : '<div class="ln">Poslední krok 💪</div>') +
@@ -2089,7 +2099,7 @@ document.addEventListener('click', function (ev) {
   if (d.w) { var x = parseW() + parseFloat(d.w); $('w').value = x > 0 ? fmtW(x) : ''; return; }
   if (b.id === 'save') { save(); return; }
   if (d.del) { if (confirm('Smazat tento set?')) { removeOrQueue(d.del, { type: 'delSet', id: d.del }); derive(); render(); } return; }
-  if (d.tg) { target = +d.tg; store('target', target); beeped = !lastSetAt || (Date.now() + off - lastSetAt) / 1000 >= target; renderTargets(); return; }
+  if (d.tg) { target = +d.tg; store('target', target); beeped = !lastSetAt || (Date.now() + off - lastSetAt) / 1000 >= target; renderTargets(); if (run) renderPlanRun(); else if (plansView && !planEdit) renderPlans(); return; }
 });
 /* smazání: neodeslaný záznam jen vyřadíme z fronty, uložený smažeme na serveru */
 function removeOrQueue(id, delItem) {
@@ -2112,6 +2122,7 @@ window.addEventListener('online', function () { flush(); refreshAll(); });
 window.addEventListener('offline', renderSync);
 document.addEventListener('input', function (ev) {
   if (ev.target.id === 'exq') { renderExPick(); return; }
+  if (/^pt\d+$/.test(ev.target.id) && planEdit && $('pEst')) { readEditor(); $('pEst').textContent = planEstTxt(planEdit.steps); return; }
   if (ev.target.id === 'gW' || ev.target.id === 'gDate') { gUpdate(); return; }
   if (ev.target.id && ev.target.id.charAt(0) === 'f') updatePace();
 });
