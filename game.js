@@ -379,6 +379,7 @@ function buildAgg() {
   goals.forEach(function (g) { if (g.status === 'done' && g.doneAt) A.eDay[g.doneAt] = (A.eDay[g.doneAt] || 0) + (g.xp || 0); });
   A.st = storyState(A, prof);
   A.relics = A.relics.concat(A.st.rewards);
+  var inv = itemFlow(A.st, A.relics); A.relics = inv.owned; A.usedItems = inv.used;
   A.sq = sideQuestState(A, prof);
   A.sq.forEach(function (x) { if (x.q.type === 'w' && x.state === 'done' && x.rec.done && x.q.reward) A.relics.push(x.q.reward); });
 
@@ -470,6 +471,7 @@ function levelInfo(A) {
    Rozdělení je natrvalo (profil: attrs {k: n}, attrLog [[k, den]]).
    Stropy: Síla = průměr tří řad cviků (dolů), Rychlost = nejlepší tempo, Magie = pravidelnost, ostatní = strop knihy (STORY.attrCap). */
 var ATTR_STEP = [2500, 4500], ATTR_MAX = 12, ATTR_BOOK_CAP = 4, ATTR_WINDOW = 42;
+var INV_MAX = 12; // nejvýš 12 předmětů v inventáři vč. výbavy (RR 2026-12-13)
 var ATTRS = [
   { k: 'sil', icon: '💪', name: 'Síla', data: 1 },
   { k: 'odo', icon: '🛡️', name: 'Odolnost', data: 1 },
@@ -646,20 +648,58 @@ function storyHint(S) {
   var need = STORY_E[S.today] - S.eToday;
   return '⚡ Další kapitola dnes za ' + fmtN(Math.ceil(need)) + ' ⚡ (dnes ' + fmtN(Math.round(S.eToday)) + ' / ' + STORY_E[S.today] + ').';
 }
-/* Volba: první řádky = otázka, pak „A: možnost | reakce“ a „B: možnost | reakce“ */
+/* Volba: první řádky = otázka, pak „A: možnost | reakce“, „B: …“ (až F). Od Aktu II může popisek začínat podmínkami
+   v hranatých závorkách: [has:ID] jen s předmětem, [use:ID] použije a spotřebuje předmět (obojí bez předmětu skryté),
+   [get:ID] hrdina předmět získá, [Síla 2] parametr aspoň 2 (jinak zamčená s nápovědou). Víc podmínek: [use:X][get:Y]. */
+function parseOptTags(label) {
+  var o = { has: [], use: [], get: [], attr: [] }, m;
+  while ((m = label.match(/^\s*\[([^\]]+)\]\s*/))) {
+    label = label.slice(m[0].length);
+    m[1].split(',').forEach(function (t) {
+      t = t.trim();
+      var mm = t.match(/^(has|use|get)\s*:\s*(\S+)$/i);
+      if (mm) { o[mm[1].toLowerCase()].push(mm[2]); return; }
+      var am = t.match(/^(.+?)\s+(\d+)$/), a = am && ATTRS.filter(function (x) { return normEx(x.name) === normEx(am[1]); })[0];
+      if (a) o.attr.push({ k: a.k, n: +am[2], name: a.name, icon: a.icon });
+    });
+  }
+  o.label = label.trim();
+  return o;
+}
 function parseVol(txt) {
   if (!txt) return null;
   var q = [], opts = [];
   String(txt).split(/\n/).forEach(function (l) {
-    var m = l.match(/^\s*([AB])\s*[:)]\s*(.*)$/);
-    if (m) { var p = m[2].split('|'); opts.push({ label: p[0].trim(), react: p.slice(1).join('|').trim() }); }
+    var m = l.match(/^\s*([A-F])\s*[:)]\s*(.*)$/);
+    if (m) { var p = m[2].split('|'), t = parseOptTags(p[0]); opts.push({ letter: m[1], label: t.label, react: p.slice(1).join('|').trim(), tags: t }); }
     else if (l.trim()) q.push(l.trim());
   });
   return opts.length >= 2 ? { q: q.join(' '), opts: opts } : null;
 }
+/* předměty z voleb: [get:] přidá, [use:] odebere do vzpomínek (v pořadí kapitol) */
+function itemFlow(S, base) {
+  var owned = [], used = [];
+  base.forEach(function (id) { if (owned.indexOf(id) < 0) owned.push(id); });
+  S.list.slice(0, S.done).forEach(function (c) {
+    var m = S.choices[c.id], v = m && parseVol(c.c.vol), o = v && v.opts[m.k];
+    if (!o) return;
+    o.tags.get.forEach(function (id) { if (owned.indexOf(id) < 0 && used.indexOf(id) < 0) owned.push(id); });
+    o.tags.use.forEach(function (id) { var i = owned.indexOf(id); if (i > -1) owned.splice(i, 1); if (used.indexOf(id) < 0) used.push(id); });
+  });
+  return { owned: owned, used: used };
+}
+/* stav možnosti pro hráče: hidden (chybí předmět), lock (nízký parametr) */
+function optState(o, A) {
+  var t = o.tags, need = t.has.concat(t.use), vals = gameProfile().attrs || {};
+  if (need.some(function (id) { return A.relics.indexOf(id) < 0; })) return { hidden: true };
+  var low = t.attr.filter(function (a) { return (vals[a.k] || 0) < a.n; });
+  return low.length ? { lock: 'vyžaduje ' + low.map(function (a) { return a.icon + ' ' + a.name + ' ' + a.n; }).join(', ') } : {};
+}
 function chooseVol(idx, k) {
   var A = buildAgg(), S = A.st, c = S.list[idx], v = c && parseVol(c.c.vol);
   if (!v || !v.opts[k] || idx >= S.done || S.choices[c.id]) return;
+  var os = optState(v.opts[k], A);
+  if (os.hidden || os.lock) return;
   var p = JSON.parse(JSON.stringify(gameProfile()));
   p.choices = p.choices || {};
   p.choices[c.id] = { k: k, l: v.opts[k].label, d: A.today };
@@ -1157,10 +1197,16 @@ function renderGame() {
   // 7) sbírka
   var rel = allRelics(), owned = A.relics, fcount = {};
   A.finds.forEach(function (f) { fcount[f.id] = (fcount[f.id] || 0) + 1; });
-  h += foldCard('rel', '🎒 ' + esc(LABELS.relics), owned.length + ' / ' + rel.length,
-    '<div class="mut" style="margin-bottom:6px">' + esc(LABELS.relics) + ' – ' + esc(LABELS.relicsHint) + '</div><div class="bgrid">' +
-    rel.map(function (r) { var o = owned.indexOf(r.id) > -1, ra = RARITY[r.r] || RARITY.c; return '<button class="bdg' + (o ? ' got' : '') + '" ' + (o ? 'data-relic="' + r.id + '"' : '') + ' style="' + (o ? 'border-color:' + ra.color : '') + '"><span class="bi">' + (o ? r.icon : '❔') + '</span><span class="bn">' + (o ? esc(r.name) : '') + '</span></button>'; }).join('') +
-    '</div>');
+  // inventář: nejvýš INV_MAX věcí (RR 2026-12-13), prázdná místa jen ❔, použité předměty ve vzpomínkách
+  var invItems = owned.map(function (id) { return rel.filter(function (r) { return r.id === id; })[0]; }).filter(Boolean);
+  var usedItems = (A.usedItems || []).map(function (id) { return rel.filter(function (r) { return r.id === id; })[0]; }).filter(Boolean);
+  var relBtn = function (r, dim) { var ra = RARITY[r.r] || RARITY.c; return '<button class="bdg got" data-relic="' + r.id + '" style="border-color:' + ra.color + (dim ? ';opacity:.55' : '') + '"><span class="bi">' + r.icon + '</span><span class="bn">' + esc(r.name) + '</span></button>'; };
+  var empty = Math.max(0, INV_MAX - invItems.length);
+  h += foldCard('rel', '🎒 ' + esc(LABELS.relics), invItems.length + ' / ' + INV_MAX,
+    '<div class="mut" style="margin-bottom:6px">' + esc(LABELS.relics) + ' – ' + esc(LABELS.relicsHint) + '. Některé věci můžeš v příběhu použít.</div><div class="bgrid">' +
+    invItems.map(function (r) { return relBtn(r); }).join('') +
+    Array.apply(null, Array(empty)).map(function () { return '<button class="bdg"><span class="bi">❔</span><span class="bn"></span></button>'; }).join('') + '</div>' +
+    (usedItems.length ? '<div class="mut" style="margin:10px 0 6px">🕯️ Vzpomínky – věci, které jsi v příběhu použil</div><div class="bgrid">' + usedItems.map(function (r) { return relBtn(r, true); }).join('') + '</div>' : ''));
 
   // 8) vzhled a titul
   var titles = LEVEL_TITLES.filter(function (t) { return t[0] <= L.lvl; }).map(function (t) { return t[1]; });
@@ -1326,10 +1372,19 @@ function openChapter(id, justDone, justChose) {
     if (vol) {
       h += '<div class="card" id="volCard" style="margin:14px 0 4px;border:1px solid var(--acc)"><div class="rh"><span>⚖️ Rozhodnutí</span></div>' +
         '<div class="story" style="margin-bottom:8px">' + esc(vol.q) + '</div>';
-      if (mine && vol.opts[mine.k]) h += '<div class="ln">Tvá volba: <b>' + esc(vol.opts[mine.k].label) + '</b></div>' +
-        (vol.opts[mine.k].react ? '<div class="story" style="margin-top:8px">' + esc(vol.opts[mine.k].react) + '</div>' : '');
+      var mo = mine && vol.opts[mine.k];
+      if (mo) h += '<div class="ln">Tvá volba: <b>' + esc(mo.label) + '</b></div>' +
+        (mo.react ? '<div class="story" style="margin-top:8px">' + esc(mo.react) + '</div>' : '') +
+        mo.tags.use.map(function (id) { return '<div class="mut" style="margin-top:6px">🕯️ Použito: ' + esc(relicName(id)) + ' (přesunuto do vzpomínek)</div>'; }).join('') +
+        mo.tags.get.map(function (id) { return '<div class="ln" style="margin-top:6px">🎒 ' + esc(LABELS.relics) + ': <b>' + esc(relicName(id)) + '</b></div>'; }).join('');
       else h += '<div class="mut" style="margin-bottom:6px">Volba je nevratná a projeví se v dalších aktech.</div>' +
-        vol.opts.slice(0, 2).map(function (o, k) { return '<button class="save" style="margin-top:6px" data-choice="' + i + '|' + k + '">' + (k ? 'B' : 'A') + ': ' + esc(o.label) + '</button>'; }).join('');
+        vol.opts.map(function (o, k) {
+          var os = optState(o, A);
+          if (os.hidden) return '';
+          var tag = o.tags.use.length ? '🎒 ' : o.tags.attr.length ? o.tags.attr.map(function (a) { return a.icon; }).join('') + ' ' : '';
+          return os.lock ? '<button class="btn2" style="margin-top:6px;width:100%;opacity:.5" disabled>' + o.letter + ': ' + tag + esc(o.label) + '<br><span class="mut">🔒 ' + esc(os.lock) + '</span></button>'
+            : '<button class="save" style="margin-top:6px" data-choice="' + i + '|' + k + '">' + o.letter + ': ' + tag + esc(o.label) + '</button>';
+        }).join('');
       h += '</div>';
     }
     var nx = S.list[i + 1], canNext = nx && (!vol || mine) && (nx.idx < S.done || (nx.idx === S.done && S.ready && !S.pending));
@@ -1342,7 +1397,8 @@ function openChapter(id, justDone, justChose) {
   if (justChose) { var vc = document.getElementById('volCard'); if (vc) vc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 /* ---------- ilustrace kapitol (z Disku přes server, v telefonu se uloží) ---------- */
-var ILU = {}, ILU_CACHE = 'ilu-v1';
+var ILU = {}, ILU_CACHE = 'ilu-v2'; // v2: obnovené obrázky (oprava kap. 11)
+if (window.caches) caches.delete('ilu-v1').catch(function () {});
 function showIllustration(id, boxId) {
   id = String(id);
   var put = function (src) {
@@ -1586,6 +1642,7 @@ function exportForClaude() {
     '; Rychlost: ' + (AS.speed.t5 ? '5 km za ' + fmtMS(AS.speed.t5) : 'bez běhu ≥ 3 km') + '; Magie: ' + fmtN(AS.magic.pct * 100, 1) + ' % dní; strop knihy ' + AS.book + '.' +
     (AS.log.length ? ' Přidělení: ' + AS.log.map(function (x) { var a = ATTRS.filter(function (y) { return y.k === x[0]; })[0]; return (a ? a.name : x[0]) + ' ' + x[1]; }).join(', ') : ''));
   lines.push('Výbava hrdiny: ' + (A.relics.map(relicName).join(', ') || 'zatím nic'));
+  if ((A.usedItems || []).length) lines.push('Použité předměty (vzpomínky): ' + A.usedItems.map(relicName).join(', '));
   var vols = S.list.filter(function (c) { return parseVol(c.c.vol); });
   if (vols.length) lines.push('ROZHODNUTÍ HRÁČE (zohlednit v dalších aktech): ' + vols.map(function (c) {
     var v = parseVol(c.c.vol), m = S.choices[c.id];
