@@ -1410,10 +1410,16 @@ function showIllustration(id, boxId) {
   if (ILU[id] !== undefined) { put(ILU[id]); return; }
   var fetchSrv = function () {
     google.script.run.withSuccessHandler(function (src) {
-      ILU[id] = src || '';
-      if (src && window.caches) caches.open(ILU_CACHE).then(function (c) { return c.put('ilu/' + id, new Response(src)); }).catch(function () {});
+      if (!src) return; // zatím není – zkusí se znovu při dalším otevření
+      ILU[id] = src;
+      if (window.caches) caches.open(ILU_CACHE).then(function (c) { return c.put('ilu/' + id, new Response(src)); }).catch(function () {});
       put(src);
-    }).withFailureHandler(function () {}).getIllustration(id);
+    }).withFailureHandler(function (e) {
+      var b = document.getElementById(boxId || 'iluBox');
+      if (!b || b.getAttribute('data-id') !== id) return;
+      b.innerHTML = '<div class="mut">🖼️ Obrázek se nepodařilo načíst: ' + esc(String(e && e.message || e)) + '</div>';
+      b.style.display = '';
+    }).getIllustration(id);
   };
   if (!window.caches) { fetchSrv(); return; }
   caches.open(ILU_CACHE).then(function (c) { return c.match('ilu/' + id); })
