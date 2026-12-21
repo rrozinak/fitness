@@ -1109,7 +1109,8 @@ function bar(pct, color) { return '<div class="gbar"><i style="width:' + Math.ro
 function starsHtml(n) { var s = ''; for (var i = 0; i < 5; i++) s += i < n ? '★' : '☆'; return '<span class="stars">' + s + '</span>'; }
 
 /* Rozbalovací legenda „Za co jsou body ⚡“ v dlaždici úrovně – generuje se z ENERGY, HABITS a STORY_E, takže sedí i po změně hodnot */
-var gLegendOpen = false, gChapOpen = false;
+var gLegendOpen = false, gChapOpen = false, gActView = null;
+function gShowAct(i) { gActView = i; gChapOpen = true; renderGame(); }
 /* osa dnešní energie pro kapitoly: délka = 2. kapitola dne (STORY_E[1]), značka = 1. kapitola (STORY_E[0]) */
 function storyEnergyAxis(S) {
   var max = STORY_E[1], e = S.eToday, p1 = STORY_E[0] / max * 100, pct = clamp(e / max, 0, 1) * 100;
@@ -1203,8 +1204,16 @@ function renderGame() {
     if (S.pending) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.pending.id) + '">⚖️ Čeká rozhodnutí: ' + esc(S.pending.c.name) + '</button>';
     else if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + S.cur.c.icon + ' Číst: ' + esc(S.cur.c.name) + '</button>';
     else if (last) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(last.id) + '">' + last.c.icon + ' Aktuální kapitola: ' + esc(last.c.name) + '</button>';
-    h += '<details class="glegend"' + (gChapOpen ? ' open' : '') + ' ontoggle="gChapOpen=this.open"><summary>📚 Kapitoly aktu (' + doneIn + ' / ' + inAct.length + ')</summary>' +
-      '<div class="chlist">' + inAct.map(function (c) {
+    /* přepínač aktů: odemčené akty (do aktuální kapitoly), výchozí = aktuální */
+    var acts = [];
+    S.list.forEach(function (c) { if (c.idx <= S.done && acts.indexOf(c.act) < 0) acts.push(c.act); });
+    var vi = gActView != null && gActView < acts.length ? gActView : acts.indexOf(actName);
+    var viewAct = acts[vi] != null ? acts[vi] : actName, inView = S.list.filter(function (c) { return c.act === viewAct; });
+    var actSw = acts.length > 1 ? '<div class="actsw">' + acts.map(function (a, i) {
+      return '<button class="btn2' + (i === vi ? ' on' : '') + '" onclick="gShowAct(' + i + ')">' + esc(String(a || '').split('·')[0].trim() || ('Akt ' + (i + 1))) + '</button>';
+    }).join('') + '</div>' : '';
+    h += '<details class="glegend"' + (gChapOpen ? ' open' : '') + ' ontoggle="gChapOpen=this.open"><summary>📚 Kapitoly aktu (' + doneIn + ' / ' + inAct.length + ')</summary>' + actSw +
+      '<div class="chlist">' + inView.map(function (c) {
         var open = c.idx < S.done || (c.idx === S.done && S.ready);
         return '<button class="chb' + (open ? '' : ' locked') + '" ' + (open ? 'data-chap="' + esc(c.id) + '"' : '') + '><span>' + (open ? c.c.icon : '🔒') + '</span>' +
           '<span>' + (open ? esc(c.c.name) + (c.idx === S.done ? ' ⚔️' : '') + (S.pending === c ? ' ⚖️' : '') : 'Kapitola ' + (c.idx + 1)) + '</span></button>';
