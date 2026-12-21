@@ -268,10 +268,11 @@ function pauseSet() {
 function isPaused(k) { return !!pauseSet()[k]; }
 /* počet dní pauzy mezi dny a a b (bez nich) */
 function pausedBetween(a, b) { var n = 0, P = pauseSet(); for (var k = addDays(a, 1); k < b; k = addDays(k, 1)) if (P[k]) n++; return n; }
-/* n dní od start bez dní pauzy (do dneška): { keys: počítané dny, skip: dny pauzy, end: poslední den } */
-function spanFrom(start, n, today) {
+/* n dní od start bez dní pauzy (do dneška): { keys: počítané dny, skip: dny pauzy, end: poslední den };
+   keep(k) = true → den pauzy se počítá jako normální (ten den jsi přesto splnil / něco udělal) */
+function spanFrom(start, n, today, keep) {
   var P = pauseSet(), keys = [], skip = [], k = start;
-  while (keys.length < n) { if (P[k] && k <= today) skip.push(k); else keys.push(k); k = addDays(k, 1); }
+  while (keys.length < n) { if (P[k] && k <= today && !(keep && keep(k))) skip.push(k); else keys.push(k); k = addDays(k, 1); }
   return { keys: keys, skip: skip, end: keys[keys.length - 1] || start };
 }
 /* první den okna „posledních n dní“, když se dny pauzy nepočítají */
@@ -816,7 +817,7 @@ function sideQuestState(A, prof) {
     if (!g || !q.id || !doneIds[String(q.after)]) return;
     var r = sq[q.id] || {}, start = r.s || A.today;
     var x = { q: q, g: g, rec: r, start: start, fresh: !r.s };
-    x.end = q.type === 'w' ? spanFrom(start, q.days || 7, A.today).end : (r.d || A.today); // dny pauzy termín posunou
+    x.end = q.type === 'w' ? spanFrom(start, q.days || 7, A.today, function (k) { return g.m.val(A, k) > 0; }).end : (r.d || A.today); // dny pauzy termín posunou
     var to = x.end < A.today ? x.end : A.today, v = 0;
     for (var k = start; k <= to; k = addDays(k, 1)) v += g.m.val(A, k);
     var closed = q.type === 'w' ? (r.done || r.fail) : r.d;
@@ -913,7 +914,7 @@ function evalGoal(g, A) {
   var T = GOAL_TYPES[g.type];
   if (!T) return { pct: 0, txt: 'Neznámý typ cíle', state: 'active' };
   var p = g.p || {}, today = A.today, yest = addDays(today, -1), saved = g.saved || [];
-  var sp = spanFrom(g.start, goalLen(g), today), keys = sp.keys, all = keys.concat(sp.skip).sort(), end = sp.end; // dny pauzy se nepočítají, termín se posune
+  var sp = spanFrom(g.start, goalLen(g), today, function (k) { var v = T.value(A, k, p); return T.kind === 'each' || T.kind === 'count' ? T.ok(v, p) : v > 0; }), keys = sp.keys, all = keys.concat(sp.skip).sort(), end = sp.end; // dny pauzy se nepočítají, termín se posune
   var unit = T.unit ? T.unit(p) : '', fmtV = T.fmt || function (v) { return fmtN(v, v % 1 ? 1 : 0); };
   var R = { strip: [], state: 'active', end: end, paused: sp.skip.length };
   if (T.kind === 'each' || T.kind === 'count') {
