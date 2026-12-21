@@ -249,6 +249,35 @@ function daysWithEx(A, ex, n, min) { return lastKeys(A, n).filter(function (k) {
 function avgExOnDays(A, ex, n) { var d = daysWithEx(A, ex, n, 1); return d ? sumEx(A, ex, n) / d : 0; }
 function stepDays(A, n, min) { return lastKeys(A, n).filter(function (k) { return ((A.days[k] || {}).s || 0) >= min; }).length; }
 function bestEx(A, ex, f, n) { var b = 0, from = addDays(A.today, -n); Object.keys(A.exDay[ex] || {}).forEach(function (k) { if (k >= from) b = Math.max(b, A.exDay[ex][k][f] || 0); }); return b; }
+/* ---------- PAUZA – NEMOC (RR 2026-12-21) ----------
+   profil: pauses [{ s: první den, e: poslední den (null = trvá), why: 'nemoc' }]. Den pauzy je neutrální, pokud se ten den nehýbeš:
+   nepřeruší sérii (pohyb, kroky, sprcha), u cílů a týdenních úkolů se nepočítá a termín se o něj posune, okno stropů postavy
+   (6 týdnů) se o něj prodlouží a Magie ho nemá ve jmenovateli. Energie ani úroveň se nikdy neztrácí, takže tam není co chránit. */
+var PAUSE_BACK = 3; // začátek pauzy nejvýš 3 dny zpětně
+function pauseList() { return ((typeof ST !== 'undefined' && ST && ST.profile && ST.profile.pauses) || []).slice(); }
+function pauseOpen() { return pauseList().filter(function (p) { return !p.e; })[0] || null; }
+var pauseMemo = { j: null, set: {} };
+function pauseSet() {
+  var list = pauseList(), today = keyOf(new Date()), j = JSON.stringify(list) + today;
+  if (pauseMemo.j === j) return pauseMemo.set;
+  var set = {};
+  list.forEach(function (p) { var e = p.e && p.e < today ? p.e : today; for (var k = p.s; k && k <= e; k = addDays(k, 1)) set[k] = 1; });
+  pauseMemo = { j: j, set: set };
+  return set;
+}
+function isPaused(k) { return !!pauseSet()[k]; }
+/* počet dní pauzy mezi dny a a b (bez nich) */
+function pausedBetween(a, b) { var n = 0, P = pauseSet(); for (var k = addDays(a, 1); k < b; k = addDays(k, 1)) if (P[k]) n++; return n; }
+/* n dní od start bez dní pauzy (do dneška): { keys: počítané dny, skip: dny pauzy, end: poslední den } */
+function spanFrom(start, n, today) {
+  var P = pauseSet(), keys = [], skip = [], k = start;
+  while (keys.length < n) { if (P[k] && k <= today) skip.push(k); else keys.push(k); k = addDays(k, 1); }
+  return { keys: keys, skip: skip, end: keys[keys.length - 1] || start };
+}
+/* první den okna „posledních n dní“, když se dny pauzy nepočítají */
+function windowFrom(today, n) { var P = pauseSet(), k = today, c = 0; while (c < n) { k = addDays(k, -1); if (!P[k]) c++; } return k; }
+function pauseDays(p) { var e = p.e || keyOf(new Date()); return kDay(e) - kDay(p.s) + 1; }
+
 function dlKey(dl) { var p = String(dl).split('.'); return p.length >= 3 ? p[2].trim() + '-' + ('0' + p[1].trim()).slice(-2) + '-' + ('0' + p[0].trim()).slice(-2) : ''; }
 
 /* Souhrn všech dat pro hru (server + neodeslané záznamy z fronty) */
@@ -327,17 +356,18 @@ function buildAgg() {
   A.maxHold = 0; Object.keys(A.exDay).forEach(function (ex) { for (var k in A.exDay[ex]) A.maxHold = Math.max(A.maxHold, A.exDay[ex][k].maxSec || 0); });
 
   // série aktivních dní
-  var best = 0, cur = 0, prev = null, gapMax = 0;
+  var best = 0, cur = 0, prev = null, gapMax = 0, PZ = pauseSet();
   A.comeback = false;
   A.keys.filter(function (k) { return isActive(A.days[k]); }).forEach(function (k) {
-    var gap = prev ? kDay(k) - kDay(prev) : 1;
+    var gap = prev ? kDay(k) - kDay(prev) - pausedBetween(prev, k) : 1; // dny pauzy sérii nepřeruší
     if (gap > 14 && prev) A.comeback = true;
     cur = gap === 1 ? cur + 1 : 1; best = Math.max(best, cur); prev = k; gapMax = Math.max(gapMax, gap);
   });
   A.bestStreak = best;
   var s = 0, k0 = isActive(A.days[A.today]) ? A.today : addDays(A.today, -1);
-  while (isActive(A.days[k0])) { s++; k0 = addDays(k0, -1); }
+  while (isActive(A.days[k0]) || PZ[k0]) { if (isActive(A.days[k0])) s++; k0 = addDays(k0, -1); }
   A.streak = s;
+  A.pause = pauseOpen();
 
   // speciální odznaky
   A.weekendWarrior = A.keys.some(function (k) { var dn = new Date(kDay(k) * 864e5).getUTCDay(); return dn === 6 && (A.days[k].w || 0) > 0 && (A.days[addDays(k, 1)] || {}).w > 0; });
@@ -511,7 +541,7 @@ function exKey(s) { return normEx(s).replace(/s$/, ''); }
 /* nejlepší hodnota za ATTR_WINDOW dní vč. rozcviček (RR 2026-12-14: pro stropy postavy ano, pro rekordy dál ne);
    iMax = index maxima bez rozcviček v řádku ST.exDays, iWarm = index maxima rozcviček (skript v25+ s doplněnými sloupci) */
 function exBestAll(A, iMax, iWarm) {
-  var best = {}, from = addDays(A.today, -ATTR_WINDOW), src = (ST && ST.exDays) || {};
+  var best = {}, from = windowFrom(A.today, ATTR_WINDOW), src = (ST && ST.exDays) || {};
   Object.keys(src).forEach(function (ex) {
     var k = exKey(ex);
     src[ex].forEach(function (a) { if (dlKey(a[1]) >= from) best[k] = Math.max(best[k] || 0, a[iMax] || 0, a[iWarm] || 0); });
@@ -531,18 +561,19 @@ function ladderInfo(lad, best, unit) {
 function strengthInfo(A) { return ladderInfo(STR_LADDER, exBestAll(A, 5, 15), '×'); } // max opakování v sérii
 function enduranceInfo(A) { return ladderInfo(ODO_LADDER, exBestAll(A, 8, 16), ' s'); } // max výdrž
 function speedInfo(A) {
-  var from = addDays(A.today, -ATTR_WINDOW), t5 = 0;
+  var from = windowFrom(A.today, ATTR_WINDOW), t5 = 0;
   (A.runs || []).forEach(function (r) { if (r.k >= from && r.km >= 3 && r.pace) { var t = r.pace * 60 * 5; t5 = t5 ? Math.min(t5, t) : t; } });
   return { cap: t5 ? SPEED_5K.filter(function (s) { return t5 <= s; }).length : 0, t5: t5, next: t5 && SPEED_5K.filter(function (s) { return t5 > s; })[0] };
 }
 function magicInfo(A) {
-  var sc = 0, full = 0, half = 0;
+  var sc = 0, full = 0, half = 0, den = 0, P = pauseSet();
   for (var i = 0; i < 365; i++) {
-    var d = A.days[addDays(A.today, -i)];
-    if (!d || !(d.s >= MAGIC.steps)) continue;
+    var k = addDays(A.today, -i), d = A.days[k];
+    if (!d || !(d.s >= MAGIC.steps)) { if (!P[k]) den++; continue; } // den pauzy bez kroků se nepočítá
+    den++;
     if (d.hb && d.hb[MAGIC.waterKey] >= MAGIC.water) { sc += 1; full++; } else { sc += 0.5; half++; }
   }
-  var r = sc / 365;
+  var r = den ? sc / den : 0;
   return { cap: Math.min(ATTR_MAX, Math.floor(ATTR_MAX * r / MAGIC.full + 1e-9)), pct: r, full: full, half: half };
 }
 /* den, kdy začal 3. akt (dokončení jeho první kapitoly); do té doby platí levnější body */
@@ -785,7 +816,7 @@ function sideQuestState(A, prof) {
     if (!g || !q.id || !doneIds[String(q.after)]) return;
     var r = sq[q.id] || {}, start = r.s || A.today;
     var x = { q: q, g: g, rec: r, start: start, fresh: !r.s };
-    x.end = q.type === 'w' ? addDays(start, (q.days || 7) - 1) : (r.d || A.today);
+    x.end = q.type === 'w' ? spanFrom(start, q.days || 7, A.today).end : (r.d || A.today); // dny pauzy termín posunou
     var to = x.end < A.today ? x.end : A.today, v = 0;
     for (var k = start; k <= to; k = addDays(k, 1)) v += g.m.val(A, k);
     var closed = q.type === 'w' ? (r.done || r.fail) : r.d;
@@ -881,15 +912,15 @@ function goalLen(g) { return kDay(g.end) - kDay(g.start) + 1; }
 function evalGoal(g, A) {
   var T = GOAL_TYPES[g.type];
   if (!T) return { pct: 0, txt: 'Neznámý typ cíle', state: 'active' };
-  var p = g.p || {}, keys = [], k;
-  for (k = g.start; k <= g.end; k = addDays(k, 1)) keys.push(k);
-  var today = A.today, yest = addDays(today, -1), saved = g.saved || [];
+  var p = g.p || {}, today = A.today, yest = addDays(today, -1), saved = g.saved || [];
+  var sp = spanFrom(g.start, goalLen(g), today), keys = sp.keys, all = keys.concat(sp.skip).sort(), end = sp.end; // dny pauzy se nepočítají, termín se posune
   var unit = T.unit ? T.unit(p) : '', fmtV = T.fmt || function (v) { return fmtN(v, v % 1 ? 1 : 0); };
-  var R = { strip: [], state: 'active' };
+  var R = { strip: [], state: 'active', end: end, paused: sp.skip.length };
   if (T.kind === 'each' || T.kind === 'count') {
     var okN = 0, miss = [], open = 0;
-    keys.forEach(function (k2) {
+    all.forEach(function (k2) {
       var v = T.value(A, k2, p), ok = T.ok(v, p), st;
+      if (sp.skip.indexOf(k2) > -1) { R.strip.push({ k: k2, st: 'pause', v: v }); return; }
       if (ok) { okN++; st = 'ok'; }
       else if (saved.indexOf(k2) > -1) { okN++; st = 'saved'; }
       else if (k2 < yest) { st = 'miss'; miss.push(k2); }
@@ -901,22 +932,22 @@ function evalGoal(g, A) {
     R.pct = okN / need;
     R.txt = okN + ' / ' + need + ' dní';
     var tv = T.value(A, today, p);
-    if (today >= g.start && today <= g.end && !T.ok(tv, p)) R.next = 'Dnes zatím ' + fmtV(tv) + unit + ' z ' + fmtV(p.n || 1) + unit;
+    if (today >= g.start && today <= end && !isPaused(today) && !T.ok(tv, p)) R.next = 'Dnes zatím ' + fmtV(tv) + unit + ' z ' + fmtV(p.n || 1) + unit;
     if (okN >= need) R.state = 'done';
     else if (T.kind === 'each' && miss.length) { R.state = 'failed'; R.missDays = miss; }
     else if (T.kind === 'count' && okN + open < need) R.state = 'failed';
-    else if (today > addDays(g.end, 1)) R.state = 'failed';
+    else if (today > addDays(end, 1)) R.state = 'failed';
   } else if (T.kind === 'sum') {
-    var sum = keys.reduce(function (s, k2) { return s + (k2 <= today ? T.value(A, k2, p) : 0); }, 0), tg = T.target(p);
+    var sum = all.reduce(function (s, k2) { return s + (k2 <= today ? T.value(A, k2, p) : 0); }, 0), tg = T.target(p);
     R.pct = sum / tg; R.txt = fmtV(sum) + ' / ' + fmtV(tg) + unit;
     var left = keys.filter(function (k2) { return k2 >= today; }).length;
     if (sum < tg && left > 0) R.next = 'Zbývá ' + fmtV(tg - sum) + unit + ' · ' + fmtV(Math.ceil((tg - sum) / left)) + unit + ' denně';
-    if (sum >= tg) R.state = 'done'; else if (today > addDays(g.end, 1)) R.state = 'failed';
+    if (sum >= tg) R.state = 'done'; else if (today > addDays(end, 1)) R.state = 'failed';
   } else if (T.kind === 'once') {
     var best = 0, hit = null;
-    keys.forEach(function (k2) { if (k2 > today) return; var v = T.value(A, k2, p); if (T.ok(v, p)) hit = hit || k2; if (v) best = T.fmt ? (best ? Math.min(best, v) : v) : Math.max(best, v); });
+    all.forEach(function (k2) { if (k2 > today) return; var v = T.value(A, k2, p); if (T.ok(v, p)) hit = hit || k2; if (v) best = T.fmt ? (best ? Math.min(best, v) : v) : Math.max(best, v); });
     R.pct = hit ? 1 : 0; R.txt = 'nejlépe: ' + (best ? fmtV(best) + unit : '–');
-    if (hit) R.state = 'done'; else if (today > addDays(g.end, 1)) R.state = 'failed';
+    if (hit) R.state = 'done'; else if (today > addDays(end, 1)) R.state = 'failed';
   } else if (T.kind === 'week') {
     var weeks = Math.ceil(keys.length / 7), okW = 0, failW = false;
     for (var w = 0; w < weeks; w++) {
@@ -1124,6 +1155,7 @@ function renderGame() {
     '<div class="gtitle">' + esc(title) + '</div>' +
     '<div class="mut">⚡ ' + fmtN(A.energy) + ' · další úroveň za ' + fmtN(L.to - A.energy) + '</div>' +
     '<div class="gstats"><span>🔥 ' + pl(A.streak, 'den', 'dny', 'dní') + ' v řadě</span><span>⚡ dnes +' + fmtN(A.energyToday) + '</span><span>🧿 ' + pl(Math.max(0, A.amulets), 'amulet', 'amulety', 'amuletů') + '</span></div>' +
+    pauseHtml(A) +
     (A.held ? '<div class="mut">⏳ +' + fmtN(A.held) + ' ⚡ za probíhající workout se připíše po jeho ukončení</div>' : '') +
     '</div></div>' + energyLegend(L) + '</div>';
 
@@ -1239,16 +1271,69 @@ function renderGame() {
 }
 function relicName(id) { var r = allRelics().filter(function (x) { return x.id === id; })[0]; return r ? r.icon + ' ' + r.name : ''; }
 
+/* ---------- pauza – nemoc: dlaždice v kartě hrdiny, zahájení a ukončení ---------- */
+function pauseHtml(A) {
+  var p = A.pause;
+  if (!p) return '<div style="text-align:right;margin-top:6px"><button class="chip sm" data-pstart="1" style="font-size:13px;padding:6px 10px">🤒 Pauza – nemoc</button></div>';
+  return '<div class="gpause"><div><b>⏸ Pauza – nemoc</b> od ' + kLbl(p.s) + ' (' + pl(pauseDays(p), 'den', 'dny', 'dní') + ')</div>' +
+    '<div class="mut">Série, cíle i týdenní úkoly stojí. Uzdrav se. 🍵</div>' +
+    '<button class="chip sm on" data-pend="1" style="margin-top:6px">✓ Jsem zdravý</button></div>';
+}
+function openPauseStart() {
+  GTAB.pauseFrom = 0;
+  var today = keyOf(new Date()), last = pauseList().reduce(function (m, p) { return p.e && p.e > m ? p.e : m; }, ''), btns = '';
+  for (var i = 0; i <= PAUSE_BACK; i++) {
+    var k = addDays(today, -i);
+    if (last && k <= last) break; // nepřekrývat předchozí pauzu
+    btns += '<button class="chip sm' + (i ? '' : ' on') + '" data-pfrom="' + i + '">' + (i === 0 ? 'od dneška' : i === 1 ? 'od včerejška' : 'od ' + kLbl(k)) + '</button>';
+  }
+  openModal('<h2>🤒 Pauza kvůli nemoci</h2>' +
+    '<div class="ln">Když jsi nemocný, nic tě nemá trestat. Během pauzy:</div>' +
+    '<div class="ln">🔥 série pohybu, kroků a sprchy se nepřeruší (dny pauzy se jen přeskočí),</div>' +
+    '<div class="ln">🎯 cíle a 🗺️ týdenní úkoly se o dny pauzy prodlouží, nic nepropadne,</div>' +
+    '<div class="ln">🧬 stropy postavy počítají okno 6 týdnů bez dnů pauzy, Magie je nemá ve jmenovateli.</div>' +
+    '<div class="mut" style="margin:6px 0">Co během pauzy přesto uděláš, se počítá normálně. Energie a úroveň se nikdy neztrácí. Pauzu ukončíš tlačítkem „Jsem zdravý“.</div>' +
+    '<div class="mut" style="margin-top:10px">Začátek pauzy (lze až ' + PAUSE_BACK + ' dny zpětně):</div><div class="chips" style="margin-top:6px">' + btns + '</div>' +
+    '<div class="mbtns"><button class="save" data-pgo="1">⏸ Zahájit pauzu</button><button class="btn2" data-close="1">Zrušit</button></div>');
+}
+function startPause(back) {
+  if (pauseOpen()) { closeModal(); return; }
+  var today = keyOf(new Date()), s = addDays(today, -Math.max(0, Math.min(PAUSE_BACK, back || 0)));
+  var p = JSON.parse(JSON.stringify(gameProfile()));
+  p.pauses = (p.pauses || []).concat([{ s: s, e: null, why: 'nemoc' }]);
+  // zpětný začátek: obnovit, co kvůli těm dnům mezitím propadlo, a vrátit amulety použité na dny pauzy
+  Object.keys(p.sq || {}).forEach(function (id) { var r = p.sq[id]; if (r.fail && r.fail >= s) { delete r.fail; delete r.v; } });
+  saveGameProfile(p);
+  gameGoals().forEach(function (g) {
+    var ch = false;
+    if (g.status === 'failed' && g.endedAt && g.endedAt >= s) { g.status = 'active'; delete g.endedAt; ch = true; }
+    if (g.status === 'active' && (g.saved || []).some(function (k) { return k >= s; })) { g.saved = g.saved.filter(function (k) { return k < s; }); ch = true; }
+    if (ch) saveChallenge(g);
+  });
+  closeModal(); toast('⏸ Pauza zahájena – brzké uzdravení!');
+  renderGame();
+}
+function endPause() {
+  var op = pauseOpen(); if (!op) return;
+  var today = keyOf(new Date()), yest = addDays(today, -1);
+  if (!confirm('Ukončit pauzu? Od dneška se zase vše počítá normálně.')) return;
+  var p = JSON.parse(JSON.stringify(gameProfile()));
+  p.pauses = (p.pauses || []).map(function (x) { return x.e ? x : { s: x.s, e: yest, why: x.why }; }).filter(function (x) { return x.e >= x.s; }); // pauza jen od dneška = zrušit
+  saveGameProfile(p);
+  toast('💪 Vítej zpátky! Pauza trvala ' + pl(Math.max(0, kDay(yest) - kDay(op.s) + 1), 'den', 'dny', 'dní') + '.');
+  renderGame();
+}
 function goalCardHtml(g, A) {
   var R = evalGoal(g, A), T = GOAL_TYPES[g.type] || {};
-  var left = kDay(g.end) - kDay(A.today);
+  var left = kDay(R.end) - kDay(A.today);
   var h = '<div class="gcard"><div class="rh"><span>' + (T.icon || '🎯') + ' ' + esc(g.title) + '</span>' + starsHtml(g.stars || 1) + '</div>' +
     (g.story ? '<div class="gstory">' + esc(g.story) + '</div>' : '') +
-    bar(R.pct) + '<div class="mut">' + esc(R.txt) + ' · ' + (left > 0 ? 'zbývá ' + pl(left + 1, 'den', 'dny', 'dní') : left === 0 ? 'poslední den!' : 'vyhodnocuji') + ' · +' + fmtN(g.xp) + ' ⚡</div>';
+    bar(R.pct) + '<div class="mut">' + esc(R.txt) + ' · ' + (left > 0 ? 'zbývá ' + pl(left + 1, 'den', 'dny', 'dní') : left === 0 ? 'poslední den!' : 'vyhodnocuji') + ' · +' + fmtN(g.xp) + ' ⚡' +
+    (R.paused ? ' · ⏸ posunuto o ' + pl(R.paused, 'den', 'dny', 'dní') : '') + '</div>';
   if (R.next) h += '<div class="ln">👉 ' + esc(R.next) + '</div>';
   if (R.strip.length && R.strip.length <= 35) {
     h += '<div class="strip">' + R.strip.map(function (s) {
-      var c = { ok: '✓', saved: '🧿', miss: '✕', today: '•', late: '•', future: '' }[s.st];
+      var c = { ok: '✓', saved: '🧿', miss: '✕', today: '•', late: '•', future: '', pause: '⏸' }[s.st];
       return '<span class="sd ' + s.st + '" title="' + s.k + '">' + c + '</span>';
     }).join('') + '</div>';
   }
@@ -1612,6 +1697,8 @@ function exportForClaude() {
   lines.push('FITNESS DATA pro Clauda (trenér, poradce a vypravěč příběhu) – ' + kLbl(A.today, true));
   lines.push('Pro Clauda: analyzuj moje tréninky, pohyb, návyky a měření jako trenér a poradce (pokrok, slabá místa, regenerace, doporučení a cíle). Na konci je osnova příběhu se spoilery – o ní se mnou nemluv, jen ji použij pro další kapitoly.');
   lines.push('Úroveň ' + L.lvl + ' (' + L.title + '), energie ' + fmtN(A.energy) + ', série ' + A.streak + ' dní (nejdelší ' + A.bestStreak + '), amulety ' + Math.max(0, A.amulets));
+  var pz = pauseList();
+  if (pz.length) lines.push('Pauzy (nemoc, dny se nepočítají do sérií ani cílů): ' + pz.map(function (p) { return kLbl(p.s) + '–' + (p.e ? kLbl(p.e) : 'trvá') + ' (' + pl(pauseDays(p), 'den', 'dny', 'dní') + ')'; }).join('; '));
   lines.push('', 'CVIKY – posledních 28 dní (opakování vč. rozcviček / aktivní dny / průměr na aktivní den / max v setu / max váha / max výdrž):');
   Object.keys(A.exTot).forEach(function (e) {
     var t = sumEx(A, e, 28), d = daysWithEx(A, e, 28, 1); if (!t) return;
@@ -1623,7 +1710,7 @@ function exportForClaude() {
   lines.push('Běh: ' + fmtN(km28, 1) + ' km za 28 dní, nejdelší ' + fmtN(A.maxRun, 1) + ' km, nejlepší tempo na 5 km: ' + (A.bestPace(4.75) ? fmtPace(A.bestPace(4.75)) : '–'));
   var bg = ST.body && ST.body.goal;
   lines.push('Hmotnost: ' + (ST.body && ST.body.avg7 ? fmtN(ST.body.avg7, 1) + ' kg (7denní Ø)' : '–') + (bg ? ', cíl ' + bg.weight + ' kg do ' + bg.date : ''));
-  lines.push('', 'Aktivní cíle: ' + (gameGoals().filter(function (g) { return g.status === 'active'; }).map(function (g) { return g.title + ' (do ' + g.end + ')'; }).join('; ') || 'žádné'));
+  lines.push('', 'Aktivní cíle: ' + (gameGoals().filter(function (g) { return g.status === 'active'; }).map(function (g) { return g.title + ' (do ' + evalGoal(g, A).end + ')'; }).join('; ') || 'žádné'));
   var hist = gameGoals().filter(function (g) { return g.status !== 'active'; });
   lines.push('Historie: splněno ' + hist.filter(function (g) { return g.status === 'done'; }).length + ', nesplněno ' + hist.filter(function (g) { return g.status === 'failed'; }).length + ', vzdáno ' + hist.filter(function (g) { return g.status === 'given'; }).length);
   var S = A.st, last = S.list.slice(Math.max(0, S.done - 3), S.done);
@@ -1696,6 +1783,10 @@ document.addEventListener('click', function (ev) {
   if (d.badge) { openBadge(d.badge); return; }
   if (d.relic) { openLore(allRelics().filter(function (r) { return r.id === d.relic; })[0], 'relic'); return; }
   if (d.find) { openLore(FINDS.filter(function (f) { return f.id === d.find; })[0], 'find'); return; }
+  if (d.pstart) { openPauseStart(); return; }
+  if (d.pfrom) { GTAB.pauseFrom = +d.pfrom; b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
+  if (d.pgo) { startPause(GTAB.pauseFrom || 0); return; }
+  if (d.pend) { endPause(); return; }
   if (d.gnew) { openGoalTypes(); return; }
   if (d.gtype) { openGoalForm(d.gtype); return; }
   if (d.glen) { GTAB.goalDraft.len = +d.glen; b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); goalPreview(); return; }

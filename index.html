@@ -174,7 +174,8 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 .strip{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .sd{width:22px;height:22px;border-radius:6px;background:#232733;color:var(--mut);font-size:12px;display:flex;align-items:center;justify-content:center}
 .sd.ok{background:var(--acc);color:var(--ink);font-weight:700}.sd.saved{background:#4c1d95;color:#fff}.sd.miss{background:#7f1d1d;color:#fecaca}
-.sd.today,.sd.late{border:2px solid var(--acc)}
+.sd.today,.sd.late{border:2px solid var(--acc)}.sd.pause{background:#3b3355;color:#c4b5fd}
+.gpause{margin-top:8px;padding:10px;border-radius:10px;background:#2a2540;border:1px solid #4c3f7a}
 .gbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}.gbtns .btn2{height:44px;font-size:14px}
 .route{position:relative;margin:6px 0 16px}
 .route .wp{position:absolute;top:7px;width:6px;height:6px;margin-left:-3px;border-radius:3px;background:#4b5263}
@@ -1637,9 +1638,10 @@ function dayShift(key, n) { var d = new Date(key + 'T12:00:00'); d.setDate(d.get
 function habitStreak(f, set) {
   set = set || habitDays(f);
   var today = DS ? DS.today : keyOf(new Date()), k = set[today] ? today : dayShift(today, -1), cur = 0;
-  while (set[k]) { cur++; k = dayShift(k, -1); }
+  var P = typeof pauseSet === 'function' ? pauseSet() : {}; // dny pauzy (nemoc) sérii nepřeruší
+  while (set[k] || P[k]) { if (set[k]) cur++; k = dayShift(k, -1); }
   var keys = Object.keys(set).sort(), best = 0, run = 0, prev = null;
-  keys.forEach(function (x) { run = prev && dayShift(prev, 1) === x ? run + 1 : 1; best = Math.max(best, run); prev = x; });
+  keys.forEach(function (x) { run = prev && kDay(x) - kDay(prev) - 1 === (typeof pausedBetween === 'function' ? pausedBetween(prev, x) : 0) ? run + 1 : 1; best = Math.max(best, run); prev = x; });
   return { cur: cur, best: best, set: set };
 }
 var calYear = 0;
@@ -1671,9 +1673,10 @@ function yearCalendar(st, colorOf, title, foot, tipOf) {
   for (var i = 0; i < nDays; i++) {
     var d = new Date(y, 0, 1 + i), k = keyOf(d), idx = off + i, cx = L + Math.floor(idx / 7) * S + S / 2, cy = T + (idx % 7) * S + S / 2;
     if (d.getDate() === 1) svg += '<text x="' + (cx - S / 2) + '" y="13">' + MN[d.getMonth()] + '</text>';
-    var on = !!set[k], col = colorOf(k), fut = k > today; if (on) cnt++;
+    var on = !!set[k], col = colorOf(k), fut = k > today, pz = !on && typeof isPaused === 'function' && isPaused(k); if (on) cnt++;
+    if (pz && !col) col = '#4c3f7a';
     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + (col || '#2a2f3a') + '"' + (fut ? ' opacity=".35"' : '') +
-      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + (tipOf ? tipOf(k) : '') + '</title></circle>';
+      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + (pz ? ' ⏸ pauza' : '') + (tipOf ? tipOf(k) : '') + '</title></circle>';
   }
   svg += '</svg>';
   var nav = '<span style="display:flex;gap:6px;align-items:center">' +
