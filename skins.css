@@ -69,11 +69,7 @@ html.kr .seg button{border:1px solid var(--k-frame-in);border-radius:var(--k-r);
 
 /* karty – tmavý panel s rámem a rohy */
 html.kr .card,html.kr .kpi,html.kr .mbox{background:linear-gradient(180deg,var(--k-panel1),var(--k-panel2));border:1px solid var(--k-frame);border-radius:var(--k-r);
-  box-shadow:inset 0 0 0 3px var(--k-inset),inset 0 0 0 4px var(--k-frame-in),0 6px 16px #0009}
-html.kr .card{position:relative}
-html.kr .card::before,html.kr .card::after{content:'';position:absolute;top:-4px;width:8px;height:8px;background:var(--k-gold);transform:rotate(45deg)}
-html.kr .card::before{left:-4px}html.kr .card::after{right:-4px}
-html.kr details.fold .card::before,html.kr details.fold .card::after,html.kr #form::before,html.kr #form::after{display:none}
+  box-shadow:0 6px 16px #0009}
 html.kr .rh,html.kr h2{color:var(--k-gold);text-shadow:0 1px 3px #000}
 html.kr .rh{font-weight:700}
 html.kr .rh .mut{font-family:var(--k-body);letter-spacing:0;text-shadow:none}
@@ -94,16 +90,7 @@ html.kr .gpause{background:radial-gradient(120% 140% at 50% 50%,var(--k-ember-bg
   box-shadow:0 0 14px color-mix(in srgb,var(--k-ember) 45%,transparent)}
 html.kr .gpause b{color:var(--k-ember)}
 
-/* úkoly – pergamen */
-html.kr .gquest,html.kr .gside{background:radial-gradient(120% 120% at 50% 40%,var(--k-p1),var(--k-p2) 65%,var(--k-p3));color:var(--k-pink);border:1px solid var(--k-pframe);
-  box-shadow:inset 0 0 18px #0003,0 0 0 3px var(--k-inset),0 0 0 4px var(--k-pframe),0 6px 16px #000a}
-html.kr .gquest .rh,html.kr .gside .rh{color:var(--k-pink);text-shadow:none}
-html.kr .gquest .mut,html.kr .gside .mut,html.kr .gquest .ln,html.kr .gside .ln,html.kr .gquest .story,html.kr .gside .story{color:var(--k-pmut)}
-html.kr .gquest .ln b,html.kr .gside .ln b{color:var(--k-pink)}
-html.kr .gquest .gbar,html.kr .gside .gbar{background:#0002;box-shadow:inset 0 1px 2px #0006}
-html.kr .gquest .gbar i,html.kr .gside .gbar i{background:linear-gradient(180deg,var(--k-ok1),var(--k-ok2))}
 html.kr .gquest.done{opacity:.85}
-html.kr .gquest [style*="border-top"]{border-top-color:var(--k-pframe)!important}
 
 /* tlačítka a vstupy */
 html.kr .save{background:var(--k-goldbtn);color:var(--k-on);border:1px solid var(--k-hi);border-radius:var(--k-r);font-weight:700;box-shadow:inset 0 1px 0 #fff7,0 0 0 2px var(--k-edge),0 4px 12px #000b}
