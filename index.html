@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="skins.css">
 <script>/* skin (design) – zapnout hned, ať aplikace neproblikne klasickým vzhledem; písma jen pro skiny */
-var SKIN_FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:wght@400;500;600;700&family=Alegreya:wght@400;500;700&display=swap';
+var SKIN_FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap';
 function skinFonts() { if (document.getElementById('skinFonts')) return; var l = document.createElement('link'); l.id = 'skinFonts'; l.rel = 'stylesheet'; l.href = SKIN_FONTS; document.head.appendChild(l); }
 (function () { try { var k = localStorage.getItem('fl_skin'); if (k && k !== 'classic') { document.documentElement.className += ' kr sk-' + k; skinFonts(); } } catch (e) {} })();
 </script>
