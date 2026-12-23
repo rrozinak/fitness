@@ -14,7 +14,7 @@ html.sk-kronika{ /* Kronika výprav – tmavý les, zlato, pergamen */
   --k-p1:#f1e4c0; --k-p2:#dcc898; --k-p3:#c4aa72; --k-pink:#2b1f10; --k-pmut:#5a4729; --k-pframe:#8a6d3b;
   --k-ok1:#8fd16a; --k-ok2:#4e8f34; --k-ember:#f0a040; --k-ember-bg:#4a2a0e;
   --k-mount1:#182224; --k-mount2:#111819;
-  --k-head:Cinzel,'Trajan Pro',Georgia,serif; --k-body:'EB Garamond',Georgia,'Times New Roman',serif; --k-r:8px;
+  --k-head:Cinzel,'Trajan Pro',Georgia,serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:8px;
 }
 html.sk-hlidka{ /* Zimní hlídka – led, stříbro, noční modř */
   --k-bg:#0b1018; --k-glow:#1c2a3c; --k-panel1:#152030; --k-panel2:#0d151f; --k-inset:#09101a;
@@ -24,7 +24,7 @@ html.sk-hlidka{ /* Zimní hlídka – led, stříbro, noční modř */
   --k-p1:#eef3f8; --k-p2:#d3dee9; --k-p3:#aebdcd; --k-pink:#14202e; --k-pmut:#44566c; --k-pframe:#6f839b;
   --k-ok1:#7fd3f0; --k-ok2:#3a8fb8; --k-ember:#7fb8ff; --k-ember-bg:#14263e;
   --k-mount1:#16212f; --k-mount2:#0f1823;
-  --k-head:Cinzel,Georgia,serif; --k-body:'EB Garamond',Georgia,serif; --k-r:6px;
+  --k-head:Cinzel,Georgia,serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:6px;
 }
 html.sk-vyhen{ /* Žhnoucí výheň – kov, uhlíky, rudá */
   --k-bg:#120c0b; --k-glow:#2e1a14; --k-panel1:#211714; --k-panel2:#150e0c; --k-inset:#0f0908;
@@ -34,13 +34,13 @@ html.sk-vyhen{ /* Žhnoucí výheň – kov, uhlíky, rudá */
   --k-p1:#e9d6c2; --k-p2:#cfb293; --k-p3:#a98564; --k-pink:#2a160c; --k-pmut:#5e3e2a; --k-pframe:#7a4a2c;
   --k-ok1:#ffb15a; --k-ok2:#c55a1c; --k-ember:#ff6a3a; --k-ember-bg:#4a160a;
   --k-mount1:#22140f; --k-mount2:#170e0b;
-  --k-head:Cinzel,Georgia,serif; --k-body:Alegreya,Georgia,serif; --k-r:4px;
+  --k-head:Cinzel,Georgia,serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:4px;
 }
 
 /* ---------- 2) SPOLEČNÝ RÁM (jen proměnné, nic neměnit kvůli barvám) ---------- */
 html.kr{--ink:var(--k-on);--bg:var(--k-bg);--card:var(--k-panel1);--line:var(--k-frame-in);--txt:var(--k-txt);--mut:var(--k-mut);--acc:var(--k-gold);--note:var(--k-gold);--s1:var(--k-mid);
   --k-goldbtn:linear-gradient(180deg,var(--k-hi),var(--k-mid) 50%,var(--k-lo));--k-darkbtn:linear-gradient(180deg,var(--k-panel1),var(--k-panel2))}
-html.kr body{font-family:var(--k-body);font-size:17px;color:var(--k-txt);
+html.kr body{font-family:var(--k-body);font-size:17px;font-variant-numeric:lining-nums;font-feature-settings:'lnum';color:var(--k-txt);
   background:radial-gradient(120% 60% at 50% 0,var(--k-glow) 0,transparent 60%),radial-gradient(140% 100% at 50% 120%,#000 0,transparent 55%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .4 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),var(--k-bg);
   background-attachment:fixed}
