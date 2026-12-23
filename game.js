@@ -44,6 +44,15 @@ var THEMES = [
   { id: 'rose', name: 'Růže svítání', lvl: 35, acc: '#fb7185', ink: '#2e0710' },
 ];
 
+/* Skiny (design celé aplikace, RR 2026-12-23) – barvy a písma jsou v skins.css (blok html.sk-ID).
+   act = od kterého aktu příběhu je skin k dispozici (odemkne se dokončením první kapitoly toho aktu); bez act = hned. */
+var SKINS = [
+  { id: 'classic', name: 'Klasický', icon: '📱' },
+  { id: 'kronika', name: 'Kronika výprav', icon: '📜' },
+  { id: 'hlidka', name: 'Zimní hlídka', icon: '❄️', act: 2 },
+  { id: 'vyhen', name: 'Žhnoucí výheň', icon: '🔥', act: 3 },
+];
+
 /* PŘÍBĚH, VÝBAVA A KOŘIST jsou soukromé: jsou v Apps Scriptu (konstanta STORY) na tvém Google Disku
    a aplikace je dostane spolu s tvými daty. Další akty a předměty přidává import od Clauda.
    Tvar dat: acts [{ id, name, km, chapters: [{ km, icon, name, text }] }],
@@ -883,7 +892,7 @@ function sideQuestCards(A) {
     if (q.type === 'w') {
       var endK = r.done || r.fail;
       if (x.state !== 'active' && endK && endK < recent) return;
-      h += '<div class="card' + (x.state === 'done' ? ' gquest done' : '') + '"><div class="rh"><span>' + (q.icon || '🗺️') + ' Týdenní úkol</span><span class="mut">' +
+      h += '<div class="card gside' + (x.state === 'done' ? ' gquest done' : '') + '"><div class="rh"><span>' + (q.icon || '🗺️') + ' Týdenní úkol</span><span class="mut">' +
         (x.state === 'active' ? 'do ' + fmtDateK(x.end) : x.state === 'done' ? '✅ splněno' : 'nesplněno') + '</span></div>' +
         '<div class="ln"><b>' + esc(q.name) + '</b></div>' + (q.intro ? '<div class="story" style="margin:6px 0">' + esc(q.intro) + '</div>' : '') +
         bar(x.v / x.target) + '<div class="mut">' + f(Math.min(x.v, x.target)) + ' / ' + f(x.target) + unit + ' · ' + esc(x.g.m.name) + '</div>';
@@ -1088,11 +1097,29 @@ function seenSet() { try { return JSON.parse(load('seen') || 'null'); } catch (e
 
 /* ---------- vzhled ---------- */
 function applyTheme() {
-  var t = THEMES.filter(function (x) { return x.id === (gameProfile().theme || 'emerald'); })[0] || THEMES[0];
-  document.documentElement.style.setProperty('--acc', t.acc);
-  document.documentElement.style.setProperty('--ink', t.ink);
+  var t = THEMES.filter(function (x) { return x.id === (gameProfile().theme || 'emerald'); })[0] || THEMES[0], st = document.documentElement.style;
+  if (curSkin() !== 'classic') { st.removeProperty('--acc'); st.removeProperty('--ink'); } // barvy dává skin
+  else { st.setProperty('--acc', t.acc); st.setProperty('--ink', t.ink); }
   var m = document.querySelector('meta[name=theme-color]');
-  if (m) m.setAttribute('content', '#0f1115');
+  if (m) m.setAttribute('content', curSkin() !== 'classic' ? getComputedStyle(document.documentElement).getPropertyValue('--k-bg').trim() || '#0f1115' : '#0f1115');
+}
+function curSkin() { return load('skin') || 'classic'; }
+/* skin je odemčený: bez act hned, jinak po dokončení první kapitoly aktu č. act */
+function skinOpen(s) {
+  if (!s.act) return true;
+  var acts = [], first = {};
+  allChapters().forEach(function (c) { if (c.act && acts.indexOf(c.act) < 0) { acts.push(c.act); first[c.act] = c.idx; } });
+  var a = acts[s.act - 1];
+  return a !== undefined && (gameProfile().sDone || 0) > first[a];
+}
+function setSkin(id) {
+  var s = SKINS.filter(function (x) { return x.id === id; })[0];
+  if (!s || !skinOpen(s)) return;
+  store('skin', id);
+  var h = document.documentElement;
+  h.className = h.className.replace(/\s*\b(kr|sk-[\w-]+)\b/g, '');
+  if (id !== 'classic') { h.className += ' kr sk-' + id; if (typeof skinFonts === 'function') skinFonts(); }
+  applyTheme();
 }
 
 /* ============================== UI ============================== */
@@ -1253,11 +1280,16 @@ function renderGame() {
   // 8) vzhled a titul
   var titles = LEVEL_TITLES.filter(function (t) { return t[0] <= L.lvl; }).map(function (t) { return t[1]; });
   bl.forEach(function (x) { if (x.got && x.b.title) titles.push(x.b.title); });
-  h += '<div class="card"><div class="rh"><span>🎨 Vzhled a titul</span></div><div class="chips" style="flex-wrap:wrap">' +
+  var sk = curSkin();
+  h += '<div class="card"><div class="rh"><span>🎨 Vzhled a titul</span></div><div class="mut" style="margin:4px 0 6px">Design</div><div class="chips" style="flex-wrap:wrap">' +
+    SKINS.map(function (s) {
+      var ok = skinOpen(s);
+      return '<button class="chip sm' + (s.id === sk ? ' on' : '') + '" ' + (ok ? 'data-skin="' + s.id + '"' : '') + ' style="' + (ok ? '' : 'opacity:.45') + '">' + s.icon + ' ' + esc(ok ? s.name : '???') + (ok ? '' : ' 🔒 ' + s.act + '. akt') + '</button>';
+    }).join('') + '</div>' + (sk !== 'classic' ? '' : '<div class="mut" style="margin:10px 0 6px">Barva</div><div class="chips" style="flex-wrap:wrap">' +
     THEMES.map(function (t) {
       var ok = L.lvl >= t.lvl, on = (prof.theme || 'emerald') === t.id;
       return '<button class="chip sm' + (on ? ' on' : '') + '" ' + (ok ? 'data-theme="' + t.id + '"' : '') + ' style="' + (ok ? '' : 'opacity:.45') + '"><span class="sw" style="background:' + t.acc + '"></span>' + esc(t.name) + (ok ? '' : ' 🔒' + t.lvl) + '</button>';
-    }).join('') + '</div><div class="mut" style="margin:10px 0 6px">Titul</div><div class="chips" style="flex-wrap:wrap">' +
+    }).join('') + '</div>') + '<div class="mut" style="margin:10px 0 6px">Titul</div><div class="chips" style="flex-wrap:wrap">' +
     titles.map(function (t) { return '<button class="chip sm' + (t === title ? ' on' : '') + '" data-gtitle="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div></div>';
 
   // 9) historie cílů
@@ -1843,6 +1875,7 @@ document.addEventListener('click', function (ev) {
     return;
   }
   if (d.gimpok) { var added = importPackage(GTAB.pkg); closeModal(); toast('Přidáno: ' + added.length); renderGame(); return; }
+  if (d.skin) { setSkin(d.skin); renderGame(); return; }
   if (d.theme) { var p = JSON.parse(JSON.stringify(gameProfile())); p.theme = d.theme; saveGameProfile(p); applyTheme(); renderGame(); return; }
   if (d.gtitle) { var p2 = JSON.parse(JSON.stringify(gameProfile())); p2.title = d.gtitle; saveGameProfile(p2); renderGame(); return; }
 });

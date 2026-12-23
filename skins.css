@@ -1,0 +1,127 @@
+/* SKINY (RR 2026-12-23): alternativní vzhledy aplikace. Klasický vzhled = bez třídy, nic z tohoto souboru se nepoužije.
+   Jak upravit nebo přidat skin:
+   1) Každý skin je jen sada proměnných níže (blok html.sk-NÁZEV). Zkopíruj blok Kroniky, přejmenuj a změň barvy / písma.
+   2) Přidej ho do SKINS v game.js (název, ikona, kdy se odemkne: act = číslo aktu příběhu, od kterého je k dispozici).
+   3) Nová písma z Google Fonts doplň do SKIN_FONTS v index.html (načtou se jen při zapnutém skinu).
+   Společný „rám“ (karty se zlatým okrajem, pergamenové úkoly, zlatá tlačítka) je pod html.kr a bere jen proměnné --k-*. */
+
+/* ---------- 1) SADY PROMĚNNÝCH ---------- */
+html.sk-kronika{ /* Kronika výprav – tmavý les, zlato, pergamen */
+  --k-bg:#0c1113; --k-glow:#1d2a2b; --k-panel1:#172022; --k-panel2:#0f1517; --k-inset:#0b1012;
+  --k-frame:#7d6334; --k-frame-in:#3b3120; --k-line:#2e281b;
+  --k-hi:#f6df9a; --k-gold:#e2bf72; --k-mid:#c99a3e; --k-lo:#9b7127; --k-on:#2a1b06; --k-edge:#4d3812;
+  --k-txt:#ecdfc2; --k-mut:#a89b80;
+  --k-p1:#f1e4c0; --k-p2:#dcc898; --k-p3:#c4aa72; --k-pink:#2b1f10; --k-pmut:#5a4729; --k-pframe:#8a6d3b;
+  --k-ok1:#8fd16a; --k-ok2:#4e8f34; --k-ember:#f0a040; --k-ember-bg:#4a2a0e;
+  --k-mount1:#182224; --k-mount2:#111819;
+  --k-head:Cinzel,'Trajan Pro',Georgia,serif; --k-body:'EB Garamond',Georgia,'Times New Roman',serif; --k-r:8px;
+}
+html.sk-hlidka{ /* Zimní hlídka – led, stříbro, noční modř */
+  --k-bg:#0b1018; --k-glow:#1c2a3c; --k-panel1:#152030; --k-panel2:#0d151f; --k-inset:#09101a;
+  --k-frame:#7d8fa6; --k-frame-in:#2c3a4c; --k-line:#223042;
+  --k-hi:#f4f8ff; --k-gold:#cfe0f2; --k-mid:#9fb6cf; --k-lo:#6b84a2; --k-on:#0d1a2a; --k-edge:#2a3c52;
+  --k-txt:#e4ecf5; --k-mut:#93a3b8;
+  --k-p1:#eef3f8; --k-p2:#d3dee9; --k-p3:#aebdcd; --k-pink:#14202e; --k-pmut:#44566c; --k-pframe:#6f839b;
+  --k-ok1:#7fd3f0; --k-ok2:#3a8fb8; --k-ember:#7fb8ff; --k-ember-bg:#14263e;
+  --k-mount1:#16212f; --k-mount2:#0f1823;
+  --k-head:Cinzel,Georgia,serif; --k-body:'EB Garamond',Georgia,serif; --k-r:6px;
+}
+html.sk-vyhen{ /* Žhnoucí výheň – kov, uhlíky, rudá */
+  --k-bg:#120c0b; --k-glow:#2e1a14; --k-panel1:#211714; --k-panel2:#150e0c; --k-inset:#0f0908;
+  --k-frame:#8a4a2c; --k-frame-in:#3e2218; --k-line:#33211a;
+  --k-hi:#ffd9a0; --k-gold:#f0a868; --k-mid:#d0702e; --k-lo:#97451c; --k-on:#2a0e04; --k-edge:#4a1e0c;
+  --k-txt:#f1ddd0; --k-mut:#b0948a;
+  --k-p1:#e9d6c2; --k-p2:#cfb293; --k-p3:#a98564; --k-pink:#2a160c; --k-pmut:#5e3e2a; --k-pframe:#7a4a2c;
+  --k-ok1:#ffb15a; --k-ok2:#c55a1c; --k-ember:#ff6a3a; --k-ember-bg:#4a160a;
+  --k-mount1:#22140f; --k-mount2:#170e0b;
+  --k-head:Cinzel,Georgia,serif; --k-body:Alegreya,Georgia,serif; --k-r:4px;
+}
+
+/* ---------- 2) SPOLEČNÝ RÁM (jen proměnné, nic neměnit kvůli barvám) ---------- */
+html.kr{--ink:var(--k-on);--bg:var(--k-bg);--card:var(--k-panel1);--line:var(--k-frame-in);--txt:var(--k-txt);--mut:var(--k-mut);--acc:var(--k-gold);--note:var(--k-gold);--s1:var(--k-mid);
+  --k-goldbtn:linear-gradient(180deg,var(--k-hi),var(--k-mid) 50%,var(--k-lo));--k-darkbtn:linear-gradient(180deg,var(--k-panel1),var(--k-panel2))}
+html.kr body{font-family:var(--k-body);font-size:17px;color:var(--k-txt);
+  background:radial-gradient(120% 60% at 50% 0,var(--k-glow) 0,transparent 60%),radial-gradient(140% 100% at 50% 120%,#000 0,transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .4 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),var(--k-bg);
+  background-attachment:fixed}
+html.kr h2,html.kr h3,html.kr .rh,html.kr .gtitle,html.kr .tabs button,html.kr .seg button,html.kr .save,html.kr .btn2,html.kr .stop,html.kr .krhead{font-family:var(--k-head);letter-spacing:.02em}
+html.kr .kv,html.kr .t,html.kr .tbig,html.kr .step input,html.kr .big{font-family:var(--k-body)}
+
+/* hlavička s horami */
+.krhead{display:none}
+html.kr .krhead{display:block;position:relative;text-align:center;margin:0 -12px;padding:18px 12px 8px;color:var(--k-gold);font-size:22px;font-weight:700;text-transform:uppercase;text-shadow:0 2px 6px #000}
+html.kr .krhead::after{content:'';position:absolute;left:0;right:0;bottom:0;height:56px;z-index:-1;background:linear-gradient(var(--k-mount1),var(--k-mount2));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60 L0 44 L40 30 L70 38 L110 18 L140 30 L170 22 L200 4 L230 22 L260 28 L295 14 L330 32 L360 24 L400 40 L400 60Z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60 L0 44 L40 30 L70 38 L110 18 L140 30 L170 22 L200 4 L230 22 L260 28 L295 14 L330 32 L360 24 L400 40 L400 60Z'/%3E%3C/svg%3E") 0 0/100% 100%}
+html.kr .krhead::before{content:'';display:block;width:46px;height:16px;margin:0 auto 4px;background:var(--k-gold);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 16'%3E%3Cpath d='M1 15 L15 5 L20 9 L23 2 L26 9 L31 5 L45 15' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 16'%3E%3Cpath d='M1 15 L15 5 L20 9 L23 2 L26 9 L31 5 L45 15' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat}
+html.kr .krhead span{display:inline-block;padding:0 36px;position:relative}
+html.kr .krhead span::before,html.kr .krhead span::after{content:'';position:absolute;top:50%;width:30px;height:1px;background:linear-gradient(90deg,transparent,var(--k-gold))}
+html.kr .krhead span::before{left:0}html.kr .krhead span::after{right:0;transform:scaleX(-1)}
+
+/* záložky a segmenty */
+html.kr .tabs{background:var(--k-bg);border-bottom:1px solid var(--k-frame);box-shadow:0 6px 12px -6px #000}
+html.kr .tabs button{color:var(--k-mut);font-size:13px;font-weight:600;border:1px solid transparent;border-radius:var(--k-r)}
+html.kr .tabs button.on,html.kr .seg button.on,html.kr .chip.on{background:var(--k-goldbtn);color:var(--k-on);border-color:var(--k-hi);box-shadow:0 0 0 1px var(--k-edge),0 2px 8px #000a}
+html.kr .seg{background:var(--k-inset);border:1px solid var(--k-frame);border-radius:var(--k-r);padding:4px;gap:4px}
+html.kr .seg button{border:1px solid var(--k-frame-in);border-radius:var(--k-r);color:var(--k-txt);font-size:14px;background:var(--k-darkbtn)}
+
+/* karty – tmavý panel s rámem a rohy */
+html.kr .card,html.kr .kpi,html.kr .mbox{background:linear-gradient(180deg,var(--k-panel1),var(--k-panel2));border:1px solid var(--k-frame);border-radius:var(--k-r);
+  box-shadow:inset 0 0 0 3px var(--k-inset),inset 0 0 0 4px var(--k-frame-in),0 6px 16px #0009}
+html.kr .card{position:relative}
+html.kr .card::before,html.kr .card::after{content:'';position:absolute;top:-4px;width:8px;height:8px;background:var(--k-gold);transform:rotate(45deg)}
+html.kr .card::before{left:-4px}html.kr .card::after{right:-4px}
+html.kr details.fold .card::before,html.kr details.fold .card::after,html.kr #form::before,html.kr #form::after{display:none}
+html.kr .rh,html.kr h2{color:var(--k-gold);text-shadow:0 1px 3px #000}
+html.kr .rh{font-weight:700}
+html.kr .rh .mut{font-family:var(--k-body);letter-spacing:0;text-shadow:none}
+html.kr .gcard,html.kr .chb,html.kr .bdg,html.kr .gtype{background:var(--k-panel2);border-color:var(--k-frame-in)}
+html.kr .glegend{border-top-color:var(--k-frame-in)}
+html.kr .gleg td,html.kr td,html.kr th,html.kr .it,html.kr .pstep{border-bottom-color:var(--k-line)}
+html.kr .story{font-size:18px;line-height:1.6}
+
+/* hrdina */
+html.kr .ghero svg circle:first-child{stroke:var(--k-line)}
+html.kr .ghero svg{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--k-gold) 35%,transparent))}
+html.kr .ghero svg text{fill:var(--k-txt);font-family:var(--k-head)}
+html.kr .ghero svg text+text{fill:var(--k-mut)}
+html.kr .gtitle{display:inline-block;padding:4px 18px;margin-bottom:6px;color:var(--k-pink);font-size:18px;text-shadow:none;
+  background:linear-gradient(180deg,var(--k-p1),var(--k-p2));clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%)}
+html.kr .gstats span{padding:4px 10px;border:1px solid var(--k-frame-in);border-radius:999px;background:var(--k-inset)}
+html.kr .gpause{background:radial-gradient(120% 140% at 50% 50%,var(--k-ember-bg),var(--k-inset));border:1px solid var(--k-ember);border-radius:12px;
+  box-shadow:0 0 14px color-mix(in srgb,var(--k-ember) 45%,transparent)}
+html.kr .gpause b{color:var(--k-ember)}
+
+/* úkoly – pergamen */
+html.kr .gquest,html.kr .gside{background:radial-gradient(120% 120% at 50% 40%,var(--k-p1),var(--k-p2) 65%,var(--k-p3));color:var(--k-pink);border:1px solid var(--k-pframe);
+  box-shadow:inset 0 0 18px #0003,0 0 0 3px var(--k-inset),0 0 0 4px var(--k-pframe),0 6px 16px #000a}
+html.kr .gquest .rh,html.kr .gside .rh{color:var(--k-pink);text-shadow:none}
+html.kr .gquest .mut,html.kr .gside .mut,html.kr .gquest .ln,html.kr .gside .ln,html.kr .gquest .story,html.kr .gside .story{color:var(--k-pmut)}
+html.kr .gquest .ln b,html.kr .gside .ln b{color:var(--k-pink)}
+html.kr .gquest .gbar,html.kr .gside .gbar{background:#0002;box-shadow:inset 0 1px 2px #0006}
+html.kr .gquest .gbar i,html.kr .gside .gbar i{background:linear-gradient(180deg,var(--k-ok1),var(--k-ok2))}
+html.kr .gquest.done{opacity:.85}
+html.kr .gquest [style*="border-top"]{border-top-color:var(--k-pframe)!important}
+
+/* tlačítka a vstupy */
+html.kr .save{background:var(--k-goldbtn);color:var(--k-on);border:1px solid var(--k-hi);border-radius:var(--k-r);font-weight:700;box-shadow:inset 0 1px 0 #fff7,0 0 0 2px var(--k-edge),0 4px 12px #000b}
+html.kr .btn2,html.kr .chip,html.kr .step button,html.kr .icon{background:var(--k-darkbtn);border:1px solid var(--k-frame);color:var(--k-txt);border-radius:var(--k-r)}
+html.kr .chip{border-radius:999px}
+html.kr .step button,html.kr .icon{color:var(--k-gold)}
+html.kr .step input,html.kr .big,html.kr .noteIn,html.kr .dates input,html.kr select.sel,html.kr .pstep input,html.kr .warmtg{background:var(--k-inset);border:1px solid var(--k-frame-in);color:var(--k-txt)}
+html.kr .ex{background:var(--k-darkbtn);border:1px solid var(--k-frame-in);border-radius:var(--k-r)}
+html.kr .ex.on{border-color:var(--k-gold);box-shadow:0 0 0 1px var(--k-gold) inset,0 0 12px color-mix(in srgb,var(--k-gold) 30%,transparent)}
+html.kr .ex small,html.kr .back{color:var(--k-gold)}
+
+/* drobnosti */
+html.kr .gbar,html.kr .tbar,html.kr .plan .bar,html.kr .bdg .bp,html.kr .gattr .gad i{background:var(--k-line)}
+html.kr .gbar i,html.kr .tbar i,html.kr .plan .bar i{background:linear-gradient(180deg,var(--k-hi),var(--k-lo))}
+html.kr .gattr .gad i.cap{background:var(--k-frame-in)}html.kr .gattr .gad i.on{background:var(--k-gold)}
+html.kr .timer{background:color-mix(in srgb,var(--k-bg) 95%,transparent);border-top:1px solid var(--k-frame)}
+html.kr .timer .t,html.kr .stars{color:var(--k-gold)}
+html.kr .toast{background:var(--k-panel1);color:var(--k-txt);border:1px solid var(--k-frame)}
+html.kr .mbox{border-radius:12px 12px 0 0}
+html.kr .gl{stroke:var(--k-line)}html.kr .ax{fill:var(--k-mut)}
+html.kr .sd{background:var(--k-panel2);border-radius:4px}

@@ -1,8 +1,8 @@
 /* Service worker: uloží aplikaci do telefonu, aby šla otevřít i bez signálu.
    Data (tabulka) jdou vždy přímo na server – ta se tu neukládají.
    Při změně souborů zvyš číslo verze, ať se telefon aktualizuje. */
-const VERSION = 'fitness-v45';
-const FILES = ['./', './index.html', './game.js', './manifest.json', './icon-192.png', './icon-512.png'];
+const VERSION = 'fitness-v46';
+const FILES = ['./', './index.html', './game.js', './skins.css', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   // cache: 'reload' = obejít mezipaměť prohlížeče, ať se nová verze neuloží se starými soubory
