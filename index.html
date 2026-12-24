@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="skins.css">
 <script>/* skin (design) – zapnout hned, ať aplikace neproblikne klasickým vzhledem; písma jen pro skiny */
-var SKIN_FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap';
+var SKIN_FONTS = 'https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap';
 function skinFonts() { if (document.getElementById('skinFonts')) return; var l = document.createElement('link'); l.id = 'skinFonts'; l.rel = 'stylesheet'; l.href = SKIN_FONTS; document.head.appendChild(l); }
 (function () { try { var k = localStorage.getItem('fl_skin'); if (k && k !== 'classic') { document.documentElement.className += ' kr sk-' + k; skinFonts(); } } catch (e) {} })();
 </script>
@@ -213,7 +213,6 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 </style></head><body>
 <div class="toast" id="toast"></div>
-<div class="krhead"><span>Kronika výprav</span></div>
 <div class="tabs"><button data-tab="log" class="on">Zápis</button><button data-tab="gm">🏆 Výzvy</button><button data-tab="ov">Přehled</button><button data-tab="ex">Cviky</button><button data-tab="bd">Měření</button><button data-tab="rn">Běh</button><button data-tab="di">Deník</button></div>
 
 <div class="sync" id="sync"></div>

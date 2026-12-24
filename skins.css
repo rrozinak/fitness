@@ -14,7 +14,7 @@ html.sk-kronika{ /* Kronika výprav – tmavý les, zlato, pergamen */
   --k-p1:#f1e4c0; --k-p2:#dcc898; --k-p3:#c4aa72; --k-pink:#2b1f10; --k-pmut:#5a4729; --k-pframe:#8a6d3b;
   --k-ok1:#8fd16a; --k-ok2:#4e8f34; --k-ember:#f0a040; --k-ember-bg:#4a2a0e;
   --k-mount1:#182224; --k-mount2:#111819;
-  --k-head:Cinzel,'Trajan Pro',Georgia,serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:8px;
+  --k-head:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:8px;
 }
 html.sk-hlidka{ /* Zimní hlídka – led, stříbro, noční modř */
   --k-bg:#0b1018; --k-glow:#1c2a3c; --k-panel1:#152030; --k-panel2:#0d151f; --k-inset:#09101a;
@@ -24,7 +24,7 @@ html.sk-hlidka{ /* Zimní hlídka – led, stříbro, noční modř */
   --k-p1:#eef3f8; --k-p2:#d3dee9; --k-p3:#aebdcd; --k-pink:#14202e; --k-pmut:#44566c; --k-pframe:#6f839b;
   --k-ok1:#7fd3f0; --k-ok2:#3a8fb8; --k-ember:#7fb8ff; --k-ember-bg:#14263e;
   --k-mount1:#16212f; --k-mount2:#0f1823;
-  --k-head:Cinzel,Georgia,serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:6px;
+  --k-head:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:6px;
 }
 html.sk-vyhen{ /* Žhnoucí výheň – kov, uhlíky, rudá */
   --k-bg:#120c0b; --k-glow:#2e1a14; --k-panel1:#211714; --k-panel2:#150e0c; --k-inset:#0f0908;
@@ -34,7 +34,7 @@ html.sk-vyhen{ /* Žhnoucí výheň – kov, uhlíky, rudá */
   --k-p1:#e9d6c2; --k-p2:#cfb293; --k-p3:#a98564; --k-pink:#2a160c; --k-pmut:#5e3e2a; --k-pframe:#7a4a2c;
   --k-ok1:#ffb15a; --k-ok2:#c55a1c; --k-ember:#ff6a3a; --k-ember-bg:#4a160a;
   --k-mount1:#22140f; --k-mount2:#170e0b;
-  --k-head:Cinzel,Georgia,serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:4px;
+  --k-head:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:4px;
 }
 
 /* ---------- 2) SPOLEČNÝ RÁM (jen proměnné, nic neměnit kvůli barvám) ---------- */
@@ -44,21 +44,9 @@ html.kr body{font-family:var(--k-body);font-size:17px;font-variant-numeric:linin
   background:radial-gradient(120% 60% at 50% 0,var(--k-glow) 0,transparent 60%),radial-gradient(140% 100% at 50% 120%,#000 0,transparent 55%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .4 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),var(--k-bg);
   background-attachment:fixed}
-html.kr h2,html.kr h3,html.kr .rh,html.kr .gtitle,html.kr .tabs button,html.kr .seg button,html.kr .save,html.kr .btn2,html.kr .stop,html.kr .krhead{font-family:var(--k-head);letter-spacing:.02em}
+html.kr h2,html.kr h3,html.kr .rh,html.kr .gtitle,html.kr .tabs button,html.kr .seg button,html.kr .save,html.kr .btn2,html.kr .stop{font-family:var(--k-head);letter-spacing:.01em}
 html.kr .kv,html.kr .t,html.kr .tbig,html.kr .step input,html.kr .big{font-family:var(--k-body)}
 
-/* hlavička s horami */
-.krhead{display:none}
-html.kr .krhead{display:block;position:relative;text-align:center;margin:0 -12px;padding:18px 12px 8px;color:var(--k-gold);font-size:22px;font-weight:700;text-transform:uppercase;text-shadow:0 2px 6px #000}
-html.kr .krhead::after{content:'';position:absolute;left:0;right:0;bottom:0;height:56px;z-index:-1;background:linear-gradient(var(--k-mount1),var(--k-mount2));
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60 L0 44 L40 30 L70 38 L110 18 L140 30 L170 22 L200 4 L230 22 L260 28 L295 14 L330 32 L360 24 L400 40 L400 60Z'/%3E%3C/svg%3E") 0 0/100% 100%;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60 L0 44 L40 30 L70 38 L110 18 L140 30 L170 22 L200 4 L230 22 L260 28 L295 14 L330 32 L360 24 L400 40 L400 60Z'/%3E%3C/svg%3E") 0 0/100% 100%}
-html.kr .krhead::before{content:'';display:block;width:46px;height:16px;margin:0 auto 4px;background:var(--k-gold);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 16'%3E%3Cpath d='M1 15 L15 5 L20 9 L23 2 L26 9 L31 5 L45 15' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 16'%3E%3Cpath d='M1 15 L15 5 L20 9 L23 2 L26 9 L31 5 L45 15' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E") center/contain no-repeat}
-html.kr .krhead span{display:inline-block;padding:0 36px;position:relative}
-html.kr .krhead span::before,html.kr .krhead span::after{content:'';position:absolute;top:50%;width:30px;height:1px;background:linear-gradient(90deg,transparent,var(--k-gold))}
-html.kr .krhead span::before{left:0}html.kr .krhead span::after{right:0;transform:scaleX(-1)}
 
 /* záložky a segmenty */
 html.kr .tabs{background:var(--k-bg);border-bottom:1px solid var(--k-frame);box-shadow:0 6px 12px -6px #000}
