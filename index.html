@@ -810,10 +810,14 @@ function mmss(x) { x = Math.max(0, Math.ceil(x)); return Math.floor(x / 60) + ':
 function startTimed() {
   var target = parseInt($('sec').value, 10);
   if (!(target > 0)) { toast('Nastav čas', true); return; }
+  store('tgt_' + ex, target);
+  runTimed({ ex: ex, target: target });
+}
+/* odpočet 5 s + běh času; o.ch = minivýzva příběhu { i: pořadí kapitoly, k: možnost, id: kapitola } – po doběhnutí se jen potvrdí */
+function runTimed(o) {
   unlockAudio();
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wakeL = l; }); } catch (e) {}
-  store('tgt_' + ex, target);
-  TF = { phase: 'prep', t0: Date.now(), target: target, last: -1 };
+  TF = { phase: 'prep', t0: Date.now(), target: o.target, last: -1, ex: o.ex, ch: o.ch || null };
   renderTF(true);
   tfLoop = setInterval(tfTick, 100);
 }
@@ -836,19 +840,24 @@ function renderTF(full) {
   var now = Date.now();
   if (TF.phase === 'prep') {
     var left = Math.max(1, 5 - Math.floor((now - TF.t0) / 1000));
-    if (full) openModal('<h2>' + esc(ex) + '</h2><div class="tlbl">Připrav se…</div><div class="tbig" id="tfn">' + left + '</div>' +
+    if (full) openModal('<h2>' + esc(TF.ex) + '</h2><div class="tlbl">Připrav se…</div><div class="tbig" id="tfn">' + left + '</div>' +
       '<div class="tlbl">pak ' + TF.target + ' s</div><div class="mbtns"><button class="btn2" data-tfcancel="1">Zrušit</button></div>');
     else $('tfn').textContent = left;
   } else if (TF.phase === 'run') {
     var el = (now - TF.t1) / 1000, rem = TF.target - el;
-    if (full) openModal('<h2>' + esc(ex) + '</h2><div class="tlbl">Zbývá</div><div class="tbig" id="tfn">' + mmss(rem) + '</div>' +
+    if (full) openModal('<h2>' + esc(TF.ex) + '</h2><div class="tlbl">Zbývá</div><div class="tbig" id="tfn">' + mmss(rem) + '</div>' +
       '<div class="tbar"><i id="tfb" style="width:0%"></i></div><div class="tlbl" id="tfe"></div>' +
-      '<button class="stop" data-tfstop="1">■ Konec – nevydržel jsem</button>');
+      '<button class="stop" data-tfstop="1">■ ' + (TF.ch ? 'Přerušit' : 'Konec – nevydržel jsem') + '</button>');
     else {
       $('tfn').textContent = mmss(rem);
       $('tfb').style.width = Math.min(100, el / TF.target * 100) + '%';
       $('tfe').textContent = 'uplynulo ' + Math.floor(el) + ' s z ' + TF.target + ' s';
     }
+  } else if (TF.phase === 'ask' && TF.ch) {
+    openModal('<h2>⏱ Čas splněn – ' + TF.target + ' s</h2><div class="tlbl">' + esc(TF.ex) + '</div><div class="mbtns">' +
+      '<button class="save" data-chdone="' + TF.ch.i + '|' + TF.ch.k + '">✔ Potvrdit výzvu</button>' +
+      '<button class="btn2" data-chtimer="' + TF.ch.i + '|' + TF.ch.k + '">↻ Zkusit znovu</button>' +
+      '<button class="btn2" data-tfcancel="1">Zpět ke kapitole</button></div>');
   } else if (TF.phase === 'ask') {
     openModal('<h2>⏱ Čas splněn – ' + TF.target + ' s</h2><div class="tlbl">Dokončil jsi cvik celý?</div><div class="mbtns">' +
       '<button class="save" data-tfok="1">✓ Ano, uložit ' + TF.target + ' s</button>' +
@@ -867,7 +876,14 @@ function tfResult() {
   $('tfr').textContent = 'Uloží se ' + Math.max(0, res) + ' s';
   return res;
 }
+/* zrušený časovač minivýzvy vrací zpět do kapitoly */
+function tfCancel() {
+  var ch = TF && TF.ch;
+  closeModal();
+  if (ch) openChapter(ch.id); else toast('Zrušeno');
+}
 function tfStop() {
+  if (TF.ch) { tone(440, 0.25); tfCancel(); return; }
   var el = Math.floor((Date.now() - TF.t1) / 1000);
   clearInterval(tfLoop); tfLoop = null; tone(440, 0.25);
   TF.phase = 'adjust'; TF.lessMode = false; TF.val = el; TF.title = 'Ukončeno po ' + el + ' s';
@@ -1997,7 +2013,7 @@ document.addEventListener('click', function (ev) {
   var d = b.dataset;
   /* --- modální okna, časovač, úpravy --- */
   if (d.close) { closeModal(); return; }
-  if (d.tfcancel) { closeModal(); toast('Zrušeno'); return; }
+  if (d.tfcancel) { tfCancel(); return; }
   if (d.tfstop) { tfStop(); return; }
   if (d.tfok) { tfSave(TF.target); return; }
   if (d.tfless) { TF.phase = 'adjust'; TF.lessMode = true; TF.val = 5; TF.title = 'O kolik sekund méně?'; renderTF(true); return; }
