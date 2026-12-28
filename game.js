@@ -750,8 +750,17 @@ function chooseVol(idx, k) {
 function parseChal(txt) {
   return String(txt || '').split(/\s*\/\s*|\s+nebo\s+/i).map(function (p) {
     var m = p.trim().match(/^(.*?)\s*[×x]?\s*(\d+)\s*(s|sek\w*)?$/i);
-    return m && m[1] ? { ex: m[1].trim(), n: parseInt(m[2], 10), sec: !!m[3] } : null;
-  }).filter(Boolean);
+    return m && m[1] ? noGear({ ex: m[1].trim(), n: parseInt(m[2], 10), sec: !!m[3] }) : null;
+  }).filter(function (o, i, all) {
+    return o && !all.slice(0, i).some(function (x) { return x && exCanon(x.ex) === exCanon(o.ex); }); // náhrada nesmí zdvojit možnost
+  });
+}
+/* Výzva příběhu musí jít splnit kdekoliv: cvik na hrazdě, kruzích, bradlech nebo s činkou se nahradí
+   cvikem bez náčiní (výdrž → Plank 3/4 času na celých 5 s, opakování → Lunge 20×). */
+var GEAR_RE = /hang|pullup|chinup|muscleup|^dips?$|(bar|ring|bench|chair)dips?|row$|lever|hrazd|kruh|bradl|cink|barbell|dumbbell|kettlebell|deadlift|benchpress/;
+function noGear(o) {
+  if (!GEAR_RE.test(normEx(exCanon(o.ex))) && !GEAR_RE.test(normEx(o.ex))) return o;
+  return o.sec || isTimedEx(exCanon(o.ex)) ? { ex: 'Plank', n: Math.max(20, Math.round(o.n * 0.75 / 5) * 5), sec: true } : { ex: 'Lunge', n: 20, sec: false };
 }
 function normEx(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
 /* české názvy cviků (hlavně z výzev příběhu) → anglický název z nabídky; klíč = normEx(název) */
@@ -1781,7 +1790,7 @@ function exportForClaude() {
   if (OUTLINE.length) lines.push('', 'OSNOVA PŘÍBĚHU:', OUTLINE.map(function (r) { return '## ' + r[0] + '\n' + r[1]; }).join('\n'));
   lines.push('', 'ILUSTRACE: ke každé nové kapitole dodej i soubor s prompty pro ChatGPT podle oddílu ILUSTRACE v osnově.');
   lines.push('', 'TÝDENNÍ ÚKOLY A VÝZVA AKTU: dodej i řádky pro list Questy (formát a pravidla v osnově, oddíl TÝDENNÍ ÚKOLY A VÝZVA AKTU).');
-  lines.push('', 'NOVÉ KAPITOLY: dodej jako .xlsx se sloupci Č. | Akt | Ikona | Název | Text 1 | Výzva (např. Dřep 30 / Kliky 10) | Text 2 | Odměna (ID předmětu) | Volba (otázka, pak řádky „A: možnost | reakce“ a „B: možnost | reakce“; jen u některých kapitol), k připojení na konec listu Příběh; nové předměty pro list Předměty (Typ | ID | Ikona | Název | Popis | Vzácnost | Slot | Váha | Úroveň | Zdroj).');
+  lines.push('', 'NOVÉ KAPITOLY: dodej jako .xlsx se sloupci Č. | Akt | Ikona | Název | Text 1 | Výzva (např. Dřep 30 / Kliky 10; jen cviky bez náčiní, žádná hrazda, kruhy ani činky) | Text 2 | Odměna (ID předmětu) | Volba (otázka, pak řádky „A: možnost | reakce“ a „B: možnost | reakce“; jen u některých kapitol), k připojení na konec listu Příběh; nové předměty pro list Předměty (Typ | ID | Ikona | Název | Popis | Vzácnost | Slot | Váha | Úroveň | Zdroj).');
   lines.push('', 'FORMÁT IMPORTU (pro Clauda): FIT1:<base64 JSON>, JSON = {"goals":[{"type":…,"p":{…},"days":7,"start":"yyyy-mm-dd"(nepovinné),"title":"…"(nepovinné),"story":"…","xp":… (nepovinné)}],"acts":[{"id","name","km","chapters":[{"km","icon","name","text"}]}],"relics":[{"id","icon","r":"c|r|e|l","name","lore"}]}');
   lines.push('Typy cílů: ' + Object.keys(GOAL_TYPES).map(function (id) { return id + '{' + GOAL_TYPES[id].fields.map(function (f) { return f.k; }).join(',') + '}'; }).join(' ') + ' (pace = min/km desetinně, what = w|r)');
   return lines.join('\n');
