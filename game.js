@@ -783,6 +783,13 @@ function resolveEx(name) {
   return hit || name;
 }
 var buildAggCache = {};
+/* minivýzva na čas: odpočet ve stejném okně jako cvik na čas, po doběhnutí „Potvrdit výzvu“ → completeChapter */
+function startChapterTimer(idx, opt) {
+  var c = buildAgg().st.list[idx], o = c && parseChal(c.c.ch)[opt];
+  if (!o) return;
+  closeModal();
+  runTimed({ ex: resolveEx(o.ex), target: o.n, ch: { i: idx, k: opt, id: c.id } });
+}
 function completeChapter(idx, opt) {
   var A = buildAgg(), S = A.st, c = S.list[idx];
   if (!c || idx !== S.done || !S.ready || S.pending) return;
@@ -1497,7 +1504,9 @@ function openChapter(id, justDone, justChose) {
       '<div class="mut" style="margin-bottom:8px">Splň jednu možnost a potvrď. Zapíše se jako rozcvička a odkryje se pokračování.</div>' +
       (opts.length ? opts.map(function (o, k) {
         var ex = resolveEx(o.ex), sec = o.sec || isTimedEx(ex);
-        return '<button class="save" style="margin-top:6px" data-chdone="' + i + '|' + k + '">✔ Hotovo: ' + (sec ? o.n + ' s ' : o.n + '× ') + esc(ex) + '</button>';
+        if (sec) return '<button class="save" style="margin-top:6px" data-chtimer="' + i + '|' + k + '">▶ Spustit časovač: ' + o.n + ' s ' + esc(ex) + '</button>' +
+          '<button class="btn2" style="margin-top:6px" data-chdone="' + i + '|' + k + '">✔ Hotovo bez časovače</button>';
+        return '<button class="save" style="margin-top:6px" data-chdone="' + i + '|' + k + '">✔ Hotovo: ' + o.n + '× ' + esc(ex) + '</button>';
       }).join('') : '<button class="save" data-chdone="' + i + '|0">✔ Pokračovat</button>') + '</div>' +
       '<div class="mbtns">' + prevBtn + '<button class="btn2" data-close="1">Později</button></div>';
   } else {
@@ -1828,7 +1837,8 @@ document.addEventListener('click', function (ev) {
   if (!b) return;
   var d = b.dataset;
   if (d.chap) { openChapter(d.chap); return; }
-  if (d.chdone) { var pr = d.chdone.split('|'); completeChapter(+pr[0], +pr[1]); return; }
+  if (d.chtimer) { var pt = d.chtimer.split('|'); startChapterTimer(+pt[0], +pt[1]); return; }
+  if (d.chdone) { var pr = d.chdone.split('|'); if (TF) closeModal(); completeChapter(+pr[0], +pr[1]); return; }
   if (d.attr) { addAttrPoint(d.attr); return; }
   if (d.choice) { var pc = d.choice.split('|'); chooseVol(+pc[0], +pc[1]); return; }
   if (d.badge) { openBadge(d.badge); return; }
