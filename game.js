@@ -63,6 +63,8 @@ var RARITY = { c: { name: 'běžná', color: '#cbd5e1' }, r: { name: 'vzácná',
 /* Mírnější milníky výzvy Aktu II (RR 2026-12-29: průměrná aktivita = 3. verze konce). Platí hned, i když je
    v tabulce ještě starý cíl; po nasazení skriptu se seedem v13 už nic nemění. */
 function fixActGoal(q) {
+  // T33: při 2 kapitolách denně by 7 dní skončilo až po konci aktu
+  if (q.id === 'T33' && String(q.goal).trim() === 'km 6') return Object.assign({}, q, { goal: 'km 4', days: 4 });
   if (q.id !== 'A2' || String(q.goal).replace(/\s+/g, ' ').trim() !== 'energie 3200/3700/4200/4800/5500') return q;
   return Object.assign({}, q, { goal: 'energie 1500/2300/3000/3700/4400' });
 }
@@ -840,6 +842,8 @@ function parseQGoal(txt) {
   } else M = QMETRICS[normEx(key)];
   return M && nums.length ? { m: M, n: nums } : null;
 }
+/* délka úkolu se zapíše při startu (n), pozdější změna v tabulce běžící úkol nezkrátí; starší záznamy bez n mají aspoň 7 dní */
+function sideQuestDays(q, r) { return r.s ? r.n || Math.max(q.days || 7, 7) : q.days || 7; }
 function sideQuestState(A, prof) {
   var sq = prof.sq || {}, S = A.st, doneIds = {}, out = [];
   S.list.slice(0, S.done).forEach(function (c) { doneIds[c.id] = 1; });
@@ -848,7 +852,7 @@ function sideQuestState(A, prof) {
     if (!g || !q.id || !doneIds[String(q.after)]) return;
     var r = sq[q.id] || {}, start = r.s || A.today;
     var x = { q: q, g: g, rec: r, start: start, fresh: !r.s };
-    x.end = q.type === 'w' ? spanFrom(start, q.days || 7, A.today, function (k) { return g.m.val(A, k) > 0; }).end : (r.d || A.today); // dny pauzy termín posunou
+    x.end = q.type === 'w' ? spanFrom(start, sideQuestDays(q, r), A.today, function (k) { return g.m.val(A, k) > 0; }).end : (r.d || A.today); // dny pauzy termín posunou
     var to = x.end < A.today ? x.end : A.today, v = 0;
     for (var k = start; k <= to; k = addDays(k, 1)) v += g.m.val(A, k);
     var closed = q.type === 'w' ? (r.done || r.fail) : r.d;
@@ -872,7 +876,7 @@ function checkSideQuests(A) {
   var P = function () { if (!p) { p = JSON.parse(JSON.stringify(gameProfile())); p.sq = p.sq || {}; } return p; };
   (A.sq || []).forEach(function (x) {
     var id = x.q.id, r;
-    if (x.fresh) { P().sq[id] = { s: x.start }; msgs.push((x.q.icon || '🗺️') + ' ' + (x.q.type === 'w' ? 'Nový týdenní úkol' : 'Nová výzva aktu') + ': ' + x.q.name); }
+    if (x.fresh) { P().sq[id] = x.q.type === 'w' ? { s: x.start, n: x.q.days || 7 } : { s: x.start }; msgs.push((x.q.icon || '🗺️') + ' ' + (x.q.type === 'w' ? 'Nový týdenní úkol' : 'Nová výzva aktu') + ': ' + x.q.name); }
     if (x.q.type === 'w') {
       if (x.state === 'done' && !x.rec.done) { r = P().sq[id] = P().sq[id] || { s: x.start }; r.done = A.today; r.v = x.v; msgs.push('✅ Týdenní úkol splněn: ' + x.q.name); }
       else if (x.state === 'failed' && !x.rec.fail) { r = P().sq[id] = P().sq[id] || { s: x.start }; r.fail = A.today; r.v = x.v; }
