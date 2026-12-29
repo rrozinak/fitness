@@ -60,9 +60,15 @@ var SKINS = [
 var ACTS = [], CHAPTERS = [], OUTLINE = [], RELICS = [], FINDS = [], QDEFS = [];
 var LABELS = { relics: 'Relikvie', relicsHint: 'za splněné cíle (podle obtížnosti)', finds: 'Nálezy', findsHint: 'občas najdeš něco po workoutu', story: 'Výprava' };
 var RARITY = { c: { name: 'běžná', color: '#cbd5e1' }, r: { name: 'vzácná', color: '#60a5fa' }, e: { name: 'epická', color: '#c084fc' }, l: { name: 'legendární', color: '#facc15' } };
+/* Mírnější milníky výzvy Aktu II (RR 2026-12-29: průměrná aktivita = 3. verze konce). Platí hned, i když je
+   v tabulce ještě starý cíl; po nasazení skriptu se seedem v13 už nic nemění. */
+function fixActGoal(q) {
+  if (q.id !== 'A2' || String(q.goal).replace(/\s+/g, ' ').trim() !== 'energie 3200/3700/4200/4800/5500') return q;
+  return Object.assign({}, q, { goal: 'energie 1500/2300/3000/3700/4400' });
+}
 function loadStory() {
   var st = (ST && ST.story) || {};
-  CHAPTERS = st.chapters || []; QDEFS = st.quests || []; OUTLINE = st.outline || []; RELICS = st.relics || []; FINDS = st.finds || [];
+  CHAPTERS = st.chapters || []; QDEFS = (st.quests || []).map(fixActGoal); OUTLINE = st.outline || []; RELICS = st.relics || []; FINDS = st.finds || [];
   if (st.ranks && st.ranks.length) LEVEL_TITLES = st.ranks;
   if (st.labels) for (var k in st.labels) LABELS[k] = st.labels[k];
 }
