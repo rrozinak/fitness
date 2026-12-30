@@ -212,6 +212,7 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 .confetti span{position:absolute;top:-40px;animation:fall 2.2s ease-in forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 #zlHead,#zlNav,.zli{display:none}
+html[lang=en] .dates{flex-wrap:wrap}
 </style></head><body>
 <div class="toast" id="toast"></div>
 <div id="zlHead"><span id="zlTitle"></span></div>
@@ -251,6 +252,39 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <nav id="zlNav"><button data-nav="dnes"><span class="zli z-kompas"></span>Dnes</button><button data-nav="log"><span class="zli z-svitek"></span>Zápis</button><button data-nav="vyp"><span class="zli z-hory"></span>Výprava</button><button data-nav="ov"><span class="zli z-graf"></span>Přehled</button></nav>
 <div class="timer"><span class="zli z-hodiny"></span><span class="mut">Pauza</span><span class="t" id="t">–</span><span style="flex:1"></span><span id="targets"></span></div>
+<script src="en.js"></script>
+<script>
+/* ---------- jazyk aplikace ----------
+   Výchozí je čeština, angličtina je v en.js (volba v kartě Vzhled a titul, localStorage fl_lang).
+   _t('český text') = text ve zvoleném jazyce; HTML značky nechá být, přeloží jen text mezi nimi a popisky v atributech.
+   Data (názvy sloupců tabulky, klíče, cviky, příběh) se nepřekládají – _t() patří až na zobrazení. */
+var LANG = 'cs', _tMem = {};
+try { if (localStorage.getItem('fl_lang') === 'en' && typeof EN !== 'undefined') { LANG = 'en'; document.documentElement.lang = 'en'; } } catch (e) {}
+function _tSeg(s) {
+  var m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), t = m[2], has = function (k) { return Object.prototype.hasOwnProperty.call(EN, k); };
+  if (!t) return s;
+  if (has(t)) return m[1] + EN[t] + m[3];
+  var a = t.match(/^(?:[^\p{L}\p{N}]|ℹ)*/u)[0], z = t.slice(a.length).match(/[^\p{L}\p{N}]*$/u)[0], x = t.slice(a.length), y = t.slice(0, t.length - z.length), c = x.slice(0, x.length - z.length), e = x.match(/[.:,!?…]*$/)[0], d = x.slice(0, x.length - e.length);
+  return m[1] + (has(x) ? a + EN[x] : has(d) ? a + EN[d] + e : has(y) ? EN[y] + z : has(c) ? a + EN[c] + z : t) + m[3];
+}
+function _t(s) {
+  if (LANG !== 'en' || typeof s !== 'string') return s;
+  if (Object.prototype.hasOwnProperty.call(_tMem, s)) return _tMem[s];
+  return (_tMem[s] = s.split(/(^[^<>]*>|<[^>]*>|<[^>]*$|\n)/).map(function (p, i) {
+    return i % 2 ? p.replace(/((?:placeholder|title|data-label)=")([^"]+)(?=")/g, function (m, a, b) { return a + _tSeg(b); }) : _tSeg(p);
+  }).join('').replace(/“/g, '”').replace(/„/g, '“'));
+}
+/* spustí f, jako by byla zvolená čeština (ukládaná data a export zůstávají v jednom jazyce) */
+function inCs(f) { var l = LANG; LANG = 'cs'; try { return f(); } finally { LANG = l; } }
+/* pevné části stránky (záložky, formulář setu, spodní lišta) */
+if (LANG !== 'cs') (function () {
+  var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+  while ((n = w.nextNode())) if (n.data.trim() && n.parentElement.tagName !== 'SCRIPT') n.data = _t(n.data);
+  document.querySelectorAll('[title],[placeholder],[data-label]').forEach(function (e) {
+    ['title', 'placeholder', 'data-label'].forEach(function (a) { if (e.hasAttribute(a)) e.setAttribute(a, _t(e.getAttribute(a))); });
+  });
+})();
+</script>
 <script>
 /* ---------- propojení se serverem (Apps Script API) ----------
    Napodobuje google.script.run, takže zbytek aplikace je stejný jako dřív.
@@ -287,16 +321,16 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
         if (name in t) return t[name];
         return function () {
           var args = Array.prototype.slice.call(arguments);
-          if (!CFG.u) { setTimeout(function () { fail(new Error('Aplikace není propojená se serverem.')); }, 0); return; }
+          if (!CFG.u) { setTimeout(function () { fail(new Error(_t('Aplikace není propojená se serverem.'))); }, 0); return; }
           fetch(CFG.u, { method: 'POST', body: JSON.stringify({ k: CFG.k, fn: name, args: args }) })
             .then(function (r) {
               return r.text().then(function (txt) {
                 var j;
-                try { j = JSON.parse(txt); } catch (e) { throw { cfg: true, message: 'Server vrátil neplatnou odpověď – zkontroluj, že nasazení má přístup „Kdokoli“.' }; }
+                try { j = JSON.parse(txt); } catch (e) { throw { cfg: true, message: _t('Server vrátil neplatnou odpověď – zkontroluj, že nasazení má přístup „Kdokoli“.') }; }
                 return j;
               });
             })
-            .then(function (j) { if (j.ok) ok(j.res); else fail(new Error(j.err || 'Chyba serveru')); })
+            .then(function (j) { if (j.ok) ok(j.res); else fail(new Error(j.err || _t('Chyba serveru'))); })
             .catch(function (e) { fail(new Error(e && e.cfg ? e.message : 'NetworkError: ' + ((e && e.message) || e))); });
         };
       },
@@ -318,10 +352,11 @@ function load(k) { try { return localStorage.getItem('fl_' + k); } catch (e) { r
 function store(k, v) { try { localStorage.setItem('fl_' + k, v); } catch (e) {} }
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function fmtW(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+function fmtW(x) { return decSep(String(Math.round(x * 100) / 100).replace('.', ',')); }
+function decSep(s) { return LANG === 'en' ? s.replace(',', '.') : s; } // angličtina: desetinná tečka, tisíce dál mezerou
 function fmtN(x, dec) {
   if (x === '' || x == null || isNaN(x)) return '–';
-  return Number(x).toLocaleString('cs-CZ', { maximumFractionDigits: dec || 0, minimumFractionDigits: 0 });
+  return decSep(Number(x).toLocaleString('cs-CZ', { maximumFractionDigits: dec || 0, minimumFractionDigits: 0 }));
 }
 function num(x) { return x === '' || x == null || isNaN(x) ? null : Number(x); }
 function parseW() { var x = parseFloat(($('w').value || '').replace(',', '.')); return isNaN(x) ? 0 : x; }
@@ -338,8 +373,8 @@ function call(fn, args, ok, quiet) {
     .withFailureHandler(function (e) {
       if (quiet) return;
       busy = false;
-      Array.prototype.forEach.call(document.querySelectorAll('.save'), function (b) { b.disabled = false; b.textContent = b.getAttribute('data-label') || 'Uložit'; });
-      toast((e && e.message) || String(e), true);
+      Array.prototype.forEach.call(document.querySelectorAll('.save'), function (b) { b.disabled = false; b.textContent = b.getAttribute('data-label') || _t('Uložit'); });
+      toast(_t((e && e.message) || String(e)), true);
     });
   r[fn].apply(r, args || []);
 }
@@ -366,7 +401,7 @@ function loadStats(cb) {
     applyStats(r);
     if (cb) cb();
   }).withFailureHandler(function () {
-    if (cb) toast('Offline – zobrazuji uloženou kopii', true);
+    if (cb) toast(_t('Offline – zobrazuji uloženou kopii'), true);
   }).getStats();
 }
 
@@ -467,7 +502,7 @@ function dailyTxt(k, values) {
   k.fields.forEach(function (f) {
     var v = values[f];
     if (v == null || v === '') return;
-    if (f === 'Čas') { parts.push('Čas ' + v); return; }
+    if (f === 'Čas') { parts.push(_t('Čas ') + v); return; }
     var u = unitOf(f);
     parts.push(shortName(f) + ' ' + fmtW(parseFloat(v)) + (u ? ' ' + u : ''));
   });
@@ -535,8 +570,8 @@ function flush() {
 var APP_VERSION = 25, NEED_SCRIPT = 25, verWarn = '';
 function checkVer(r) {
   var v = (r && r.v) || 0, w = '';
-  if (v < NEED_SCRIPT) w = 'Apps Script je starší než aplikace – vlož nový fitness-log.gs, spusť upgrade a nasaď novou verzi.';
-  else if ((r.minApp || 0) > APP_VERSION) w = 'Aplikace je starší než Apps Script – nahraj nový ZIP na GitHub a aplikaci 2× zavři a otevři.';
+  if (v < NEED_SCRIPT) w = _t('Apps Script je starší než aplikace – vlož nový fitness-log.gs, spusť upgrade a nasaď novou verzi.');
+  else if ((r.minApp || 0) > APP_VERSION) w = _t('Aplikace je starší než Apps Script – nahraj nový ZIP na GitHub a aplikaci 2× zavři a otevři.');
   if (w !== verWarn) { verWarn = w; renderSync(); }
 }
 function renderSync() {
@@ -544,10 +579,10 @@ function renderSync() {
   if (!n && !off_ && !verWarn) { el.className = 'sync'; return; }
   var h;
   if (!n && !off_) h = '<span>⚠ ' + esc(verWarn) + '</span>';
-  else if (n && OB[0].err) h = '<span>⚠ Záznam nejde uložit: ' + esc(OB[0].err) + '</span><button data-drop="1">Zahodit</button><button data-retry="1">Znovu</button>';
-  else if (off_) h = '<span>⚠ Offline' + (n ? ' · ' + n + ' čeká na odeslání' : ' · zobrazuji uloženou kopii') + '</span>';
-  else if (syncing) h = '<span>↻ Odesílám ' + n + '…</span>';
-  else h = '<span>' + n + ' čeká na odeslání</span><button data-retry="1">Odeslat</button>';
+  else if (n && OB[0].err) h = _t('<span>⚠ Záznam nejde uložit: ') + esc(_t(OB[0].err)) + _t('</span><button data-drop="1">Zahodit</button><button data-retry="1">Znovu</button>');
+  else if (off_) h = '<span>⚠ Offline' + (n ? ' · ' + n + _t(' čeká na odeslání') : _t(' · zobrazuji uloženou kopii')) + '</span>';
+  else if (syncing) h = _t('<span>↻ Odesílám ') + n + '…</span>';
+  else h = '<span>' + n + _t(' čeká na odeslání</span><button data-retry="1">Odeslat</button>');
   el.innerHTML = h; el.className = 'sync on';
 }
 
@@ -572,8 +607,8 @@ function render() {
   if (wo && !S.workouts.some(function (x) { return x.name === wo; })) wo = '';
   var h = '';
   S.workouts.forEach(function (w) { h += '<button class="chip' + (w.name === wo && !plansView ? ' on' : '') + '" data-wo="' + esc(w.name) + '">' + esc(w.name) + '</button>'; });
-  h += '<button class="chip' + (wo === '' && !plansView ? ' on' : '') + '" data-wo="">Vše</button>';
-  h += '<button class="chip' + (plansView ? ' on' : '') + '" data-plans="1">📋 Plány</button>';
+  h += '<button class="chip' + (wo === '' && !plansView ? ' on' : '') + _t('" data-wo="">Vše</button>');
+  h += '<button class="chip' + (plansView ? ' on' : '') + _t('" data-plans="1">📋 Plány</button>');
   $('wos').innerHTML = h;
   $('wos').style.display = run ? 'none' : 'flex';
   if (run) renderPlanRun();
@@ -589,7 +624,7 @@ function render() {
       h += '<button class="ex' + (e === ex ? ' on' : '') + '" data-ex="' + esc(e) + '">' + esc(e) + (isTimed(e) ? ' ⏱' : '') +
         (inf && inf.today ? '<small>' + esc(inf.today.txt) + '</small>' : '') + '</button>';
     });
-    if (wo) h += '<button class="ex add" id="addEx">+ Nový cvik</button>';
+    if (wo) h += _t('<button class="ex add" id="addEx">+ Nový cvik</button>');
     $('exs').innerHTML = h;
   }
   renderForm(); renderToday();
@@ -598,25 +633,25 @@ function render() {
 /* nabídka cviků pro „+ Nový cvik“: standardní anglické názvy, ⏱ = cvik na čas (výdrž).
    Cviky ze stupňů Síly a Odolnosti (STR_LADDER / ODO_LADDER v game.js) se přidají samy, aby se názvy shodovaly. */
 var EX_CATALOG = [
-  ['Kliky a tlaky', ['Push-up', 'Wall Push-up', 'Incline Push-up', 'Decline Push-up', 'Knee Push-up', 'Wide Push-up', 'Diamond Push-up', 'Archer Push-up', 'One-Arm Incline Push-up',
+  [_t('Kliky a tlaky'), ['Push-up', 'Wall Push-up', 'Incline Push-up', 'Decline Push-up', 'Knee Push-up', 'Wide Push-up', 'Diamond Push-up', 'Archer Push-up', 'One-Arm Incline Push-up',
     'Pike Push-up', 'Pseudo Planche Push-up', 'Clap Push-up', 'Handstand Push-up', 'Wall Handstand Push-up', 'One-Arm Push-up', 'Dip', 'Bench Dip',
     'Bench Press', 'Incline Bench Press', 'Dumbbell Bench Press', 'Overhead Press', 'Dumbbell Shoulder Press', 'Arnold Press', 'Lateral Raise', 'Front Raise',
     'Chest Fly', 'Cable Crossover', 'Triceps Extension', 'Triceps Pushdown', 'Skull Crusher', 'Close-Grip Bench Press']],
-  ['Shyby a tahy', ['Pull-up', 'Chin-up', 'Australian Pull-up', 'Negative Pull-up', 'Assisted Pull-up', 'Wide Pull-up', 'Commando Pull-up', 'Archer Pull-up',
+  [_t('Shyby a tahy'), ['Pull-up', 'Chin-up', 'Australian Pull-up', 'Negative Pull-up', 'Assisted Pull-up', 'Wide Pull-up', 'Commando Pull-up', 'Archer Pull-up',
     'Muscle-up', 'Assisted One-Arm Pull-up', 'One-Arm Negative Pull-up', 'One-Arm Pull-up', 'Inverted Row', 'Barbell Row', 'Dumbbell Row', 'Pendlay Row', 'Seated Cable Row', 'Lat Pulldown', 'Face Pull',
     'Rear Delt Fly', 'Shrug', 'Biceps Curl', 'Hammer Curl', 'Concentration Curl', 'Preacher Curl', 'Wrist Curl']],
-  ['Nohy a zadek', ['Squat', 'Air Squat', 'Bodyweight Squat', 'Jump Squat', 'Sumo Squat', 'Goblet Squat', 'Back Squat', 'Front Squat', 'Split Squat',
+  [_t('Nohy a zadek'), ['Squat', 'Air Squat', 'Bodyweight Squat', 'Jump Squat', 'Sumo Squat', 'Goblet Squat', 'Back Squat', 'Front Squat', 'Split Squat',
     'Bulgarian Split Squat', 'Lunge', 'Reverse Lunge', 'Walking Lunge', 'Lateral Lunge', 'Jumping Lunge', 'Step-up', 'Box Jump', 'Pistol Squat',
     'Assisted Pistol Squat', 'Box Pistol Squat', 'Shrimp Squat', 'Nordic Curl', 'Glute Bridge', 'Single-Leg Glute Bridge', 'Hip Thrust', 'Deadlift',
     'Romanian Deadlift', 'Single-Leg Romanian Deadlift', 'Sumo Deadlift', 'Good Morning', 'Leg Press', 'Leg Extension', 'Leg Curl', 'Calf Raise',
     'Single-Leg Calf Raise', 'Donkey Kick', 'Fire Hydrant']],
-  ['Střed těla', ['Crunch', 'Sit-up', 'Bicycle Crunch', 'Reverse Crunch', 'Leg Raise', 'Hanging Leg Raise', 'Hanging Knee Raise', 'Toes to Bar', 'V-up',
+  [_t('Střed těla'), ['Crunch', 'Sit-up', 'Bicycle Crunch', 'Reverse Crunch', 'Leg Raise', 'Hanging Leg Raise', 'Hanging Knee Raise', 'Toes to Bar', 'V-up',
     'Russian Twist', 'Mountain Climber', 'Flutter Kick', 'Scissor Kick', 'Dead Bug', 'Bird Dog', 'Superman', 'Back Extension', 'Ab Wheel Rollout',
     'Windshield Wiper', 'Dragon Flag', 'Cable Crunch', 'Woodchopper']],
-  ['Celé tělo a kondice', ['Burpee', 'Jumping Jack', 'High Knees', 'Butt Kicks', 'Bear Crawl', 'Inchworm', 'Skater Jump', 'Tuck Jump', 'Star Jump',
+  [_t('Celé tělo a kondice'), ['Burpee', 'Jumping Jack', 'High Knees', 'Butt Kicks', 'Bear Crawl', 'Inchworm', 'Skater Jump', 'Tuck Jump', 'Star Jump',
     'Jump Rope', 'Kettlebell Swing', 'Kettlebell Goblet Squat', 'Turkish Get-up', 'Clean', 'Power Clean', 'Clean and Press', 'Snatch', 'Thruster',
     'Wall Ball', 'Battle Ropes', 'Farmer’s Walk', 'Sled Push', 'Rowing Machine']],
-  ['Výdrže ⏱', ['Plank', 'Side Plank', 'Forearm Plank', 'High Plank', 'One-Arm Plank', 'Hollow Body Hold', 'Arch Hold', 'L-Sit', 'Tuck L-Sit', 'V-Sit',
+  [_t('Výdrže ⏱'), ['Plank', 'Side Plank', 'Forearm Plank', 'High Plank', 'One-Arm Plank', 'Hollow Body Hold', 'Arch Hold', 'L-Sit', 'Tuck L-Sit', 'V-Sit',
     'Dead Hang', 'Flexed-Arm Hang', 'One-Arm Hang', 'Assisted One-Arm Hang', 'Wall Sit', 'Single-Leg Wall Sit', 'Horse Stance', 'Shrimp Squat Hold',
     'Glute Bridge Hold', 'Pike Hold', 'Crow Pose', 'Frog Stand', 'Wall Handstand', 'Handstand', 'Wall One-Arm Handstand', 'One-Arm Handstand',
     'Tuck Planche', 'Front Lever', 'Back Lever', 'Support Hold'], 1],
@@ -639,8 +674,8 @@ function exPickGroups() {
   return groups;
 }
 function openExPick() {
-  openModal('<h2>Nový cvik do „' + esc(wo) + '“</h2><input class="noteIn" id="exq" style="position:sticky;top:-18px;z-index:1" placeholder="Hledat nebo napsat vlastní název" autocomplete="off">' +
-    '<div id="exPickL"></div><div class="mbtns"><button class="btn2" data-close="1">Zrušit</button></div>');
+  openModal(_t('<h2>Nový cvik do „') + esc(wo) + _t('“</h2><input class="noteIn" id="exq" style="position:sticky;top:-18px;z-index:1" placeholder="Hledat nebo napsat vlastní název" autocomplete="off">') +
+    _t('<div id="exPickL"></div><div class="mbtns"><button class="btn2" data-close="1">Zrušit</button></div>'));
   renderExPick();
 }
 function renderExPick() {
@@ -654,11 +689,11 @@ function renderExPick() {
     h += '<div class="pkgrp">' + esc(g.name) + '</div><div class="pkl">' + l.map(function (n) {
       var t = !!exPickT[n];
       return '<button class="ex" data-pickex="' + esc(n) + '" data-pickt="' + (t ? 1 : 0) + '"' + (have[n.toLowerCase()] ? ' disabled' : '') + '>' +
-        esc(n) + (t ? ' ⏱' : '') + (have[n.toLowerCase()] ? '<small>už ve workoutu</small>' : '') + '</button>';
+        esc(n) + (t ? ' ⏱' : '') + (have[n.toLowerCase()] ? _t('<small>už ve workoutu</small>') : '') + '</button>';
     }).join('') + '</div>';
   });
-  if (q && !exact) h = '<div class="mbtns"><button class="save" data-pickown="1">+ Vlastní: „' + esc($('exq').value.trim()) + '“</button></div>' + h;
-  if (!h) h = '<div class="tlbl" style="margin-top:12px">Napiš název cviku.</div>';
+  if (q && !exact) h = _t('<div class="mbtns"><button class="save" data-pickown="1">+ Vlastní: „') + esc($('exq').value.trim()) + _t('“</button></div>') + h;
+  if (!h) h = _t('<div class="tlbl" style="margin-top:12px">Napiš název cviku.</div>');
   $('exPickL').innerHTML = h;
 }
 function addExPicked(nm, timed) {
@@ -674,7 +709,7 @@ function addExOwn() {
   var hit = null;
   exPickGroups().forEach(function (g) { g.list.forEach(function (n) { if (n.toLowerCase() === nm.toLowerCase()) hit = n; }); });
   if (hit) { addExPicked(hit, !!exPickT[hit]); return; }
-  var t = confirm('Je „' + nm + '“ cvik na čas (výdrž, např. plank)?');
+  var t = confirm(_t('Je „') + nm + _t('“ cvik na čas (výdrž, např. plank)?'));
   addExPicked(nm, t);
 }
 
@@ -690,15 +725,15 @@ function renderForm() {
   $('exName').textContent = ex + (isTimed(ex) ? ' ⏱' : '');
   var inf = S.info[ex], timed = isTimed(ex);
   $('hist').innerHTML = inf
-    ? (inf.today ? histLine('Dnes', '', inf.today.txt, inf.today.notes) : '') +
-      (inf.prev ? histLine('Minule', inf.prev.date, inf.prev.txt, inf.prev.notes) : '') +
-      (inf.best ? histLine('Rekord', inf.best.date, inf.best.txt, inf.best.notes) : '')
-    : '<div>Zatím žádný záznam – první set!</div>';
+    ? (inf.today ? histLine(_t('Dnes'), '', inf.today.txt, inf.today.notes) : '') +
+      (inf.prev ? histLine(_t('Minule'), inf.prev.date, inf.prev.txt, inf.prev.notes) : '') +
+      (inf.best ? histLine(_t('Rekord'), inf.best.date, inf.best.txt, inf.best.notes) : '')
+    : _t('<div>Zatím žádný záznam – první set!</div>');
   $('rowReps').style.display = timed ? 'none' : 'flex';
   $('rowSec').style.display = timed ? 'flex' : 'none';
   $('save').style.display = timed ? 'none' : 'block';
   $('warmTg').className = 'warmtg' + (curWarm ? ' on' : '');
-  $('save').textContent = curWarm ? '🔥 Uložit rozcvičku' : 'Uložit set';
+  $('save').textContent = curWarm ? _t('🔥 Uložit rozcvičku') : _t('Uložit set');
   $('start').style.display = timed ? 'block' : 'none';
   renderBands();
 }
@@ -706,9 +741,9 @@ function renderForm() {
 function renderBands() {
   var inf = S.info[ex] || {}, list = (inf.bands || []).slice();
   if (curBand && list.indexOf(curBand) < 0) list.unshift(curBand);
-  var h = '<button class="chip sm' + (!curBand ? ' on' : '') + '" data-band="">Bez gumy</button>';
+  var h = '<button class="chip sm' + (!curBand ? ' on' : '') + _t('" data-band="">Bez gumy</button>');
   list.forEach(function (b) { h += '<button class="chip sm' + (b === curBand ? ' on' : '') + '" data-band="' + esc(b) + '">' + esc(b) + '</button>'; });
-  h += '<button class="chip sm" data-bandnew="1">+ Guma</button>';
+  h += _t('<button class="chip sm" data-bandnew="1">+ Guma</button>');
   $('bands').innerHTML = h;
 }
 
@@ -717,7 +752,7 @@ function warmTodayHtml() {
   if (!wt.length) return '';
   var tot = {};
   wt.forEach(function (x) { var u = x.sec > 0 ? ' s' : '×'; tot[x.ex + u] = (tot[x.ex + u] || 0) + (x.sec > 0 ? x.sec : x.reps); });
-  var h = '<div class="rh" style="margin-top:4px"><span class="warmh" style="font-size:16px">🔥 Rozcvička dnes</span></div><div class="mut">' +
+  var h = _t('<div class="rh" style="margin-top:4px"><span class="warmh" style="font-size:16px">🔥 Rozcvička dnes</span></div><div class="mut">') +
     Object.keys(tot).map(function (k) { var u = k.slice(-2) === ' s' ? ' s' : '×'; return tot[k] + (u === '×' ? '× ' : ' s ') + esc(k.slice(0, k.length - (u === '×' ? 1 : 2))); }).join(' · ') + '</div>';
   wt.forEach(function (s) {
     h += '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span>' + esc(s.ex) + ' <b>' + esc(s.txt) + '</b>' +
@@ -728,8 +763,8 @@ function warmTodayHtml() {
 }
 function renderToday() {
   var c = S.current;
-  if (!c) { $('today').innerHTML = '<div class="mut">Workout začne prvním uloženým setem.</div>' + warmTodayHtml(); return; }
-  var h = '<div class="rh"><span style="font-size:16px">Probíhající workout <span class="mut">· ' + pl(c.sets.length, 'set', 'sety', 'setů') + ' · ' + Math.round((c.end - c.start) / 60000) + ' min</span></span></div>';
+  if (!c) { $('today').innerHTML = _t('<div class="mut">Workout začne prvním uloženým setem.</div>') + warmTodayHtml(); return; }
+  var h = _t('<div class="rh"><span style="font-size:16px">Probíhající workout <span class="mut">· ') + pl(c.sets.length, 'set', _t('sety'), _t('setů')) + ' · ' + Math.round((c.end - c.start) / 60000) + ' min</span></span></div>';
   c.sets.forEach(function (s) {
     h += '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span>' + esc(s.ex) + ' <b>' + esc(s.txt) + '</b>' +
       (s.pending ? '<span class="pend">⏳</span>' : '') + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div>' +
@@ -737,9 +772,9 @@ function renderToday() {
   });
   if (typeof ENERGY !== 'undefined') { // body se připíšou až po ukončení (RR 2026-12-15)
     var we = ENERGY.workout; c.sets.forEach(function (s) { we += (+s.reps || 0) * ENERGY.rep + (+s.sec || 0) * ENERGY.sec; });
-    h += '<div class="mut" style="margin-top:10px">⏳ Po ukončení se připíše ~' + fmtN(Math.round(we)) + ' ⚡</div>';
+    h += _t('<div class="mut" style="margin-top:10px">⏳ Po ukončení se připíše ~') + fmtN(Math.round(we)) + ' ⚡</div>';
   }
-  h += '<button class="btn2" data-wend="1" style="margin-top:12px">■ Ukončit workout a ukázat souhrn</button>';
+  h += _t('<button class="btn2" data-wend="1" style="margin-top:12px">■ Ukončit workout a ukázat souhrn</button>');
   var wh = warmTodayHtml();
   $('today').innerHTML = h + (wh ? '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px">' + wh + '</div>' : '');
 }
@@ -769,7 +804,7 @@ function commitSet(v) {
   if (ended && !warm) { ended = 0; store('ended', '0'); }
   $('note').value = '';
   derive();
-  toast((warm ? '🔥 Rozcvička uložena' : 'Uloženo ✔') + (navigator.onLine === false ? ' – odešle se po připojení' : ''));
+  toast((warm ? _t('🔥 Rozcvička uložena') : _t('Uloženo ✔')) + (navigator.onLine === false ? _t(' – odešle se po připojení') : ''));
   if (typeof gameAfterSave === 'function') gameAfterSave();
   var stp = run && run.steps[run.idx];
   if (stp && warm === !!stp.w) advancePlan(); else render(); // navíc vložená rozcvička krok neposouvá
@@ -778,7 +813,7 @@ function commitSet(v) {
 function save() {
   if (!ex || Date.now() - lastSave < 700) return; // ochrana proti dvojitému ťuknutí
   var reps = parseInt($('reps').value, 10);
-  if (!(reps > 0)) { toast('Zadej počet opakování', true); return; }
+  if (!(reps > 0)) { toast(_t('Zadej počet opakování'), true); return; }
   unlockAudio();
   lastSave = Date.now();
   commitSet({ reps: reps });
@@ -812,7 +847,7 @@ function mmss(x) { x = Math.max(0, Math.ceil(x)); return Math.floor(x / 60) + ':
 
 function startTimed() {
   var target = parseInt($('sec').value, 10);
-  if (!(target > 0)) { toast('Nastav čas', true); return; }
+  if (!(target > 0)) { toast(_t('Nastav čas'), true); return; }
   store('tgt_' + ex, target);
   runTimed({ ex: ex, target: target });
 }
@@ -843,57 +878,57 @@ function renderTF(full) {
   var now = Date.now();
   if (TF.phase === 'prep') {
     var left = Math.max(1, 5 - Math.floor((now - TF.t0) / 1000));
-    if (full) openModal('<h2>' + esc(TF.ex) + '</h2><div class="tlbl">Připrav se…</div><div class="tbig" id="tfn">' + left + '</div>' +
-      '<div class="tlbl">pak ' + TF.target + ' s</div><div class="mbtns"><button class="btn2" data-tfcancel="1">Zrušit</button></div>');
+    if (full) openModal('<h2>' + esc(TF.ex) + _t('</h2><div class="tlbl">Připrav se…</div><div class="tbig" id="tfn">') + left + '</div>' +
+      _t('<div class="tlbl">pak ') + TF.target + _t(' s</div><div class="mbtns"><button class="btn2" data-tfcancel="1">Zrušit</button></div>'));
     else $('tfn').textContent = left;
   } else if (TF.phase === 'run') {
     var el = (now - TF.t1) / 1000, rem = TF.target - el;
-    if (full) openModal('<h2>' + esc(TF.ex) + '</h2><div class="tlbl">Zbývá</div><div class="tbig" id="tfn">' + mmss(rem) + '</div>' +
+    if (full) openModal('<h2>' + esc(TF.ex) + _t('</h2><div class="tlbl">Zbývá</div><div class="tbig" id="tfn">') + mmss(rem) + '</div>' +
       '<div class="tbar"><i id="tfb" style="width:0%"></i></div><div class="tlbl" id="tfe"></div>' +
-      '<button class="stop" data-tfstop="1">■ ' + (TF.ch ? 'Přerušit' : 'Konec – nevydržel jsem') + '</button>');
+      '<button class="stop" data-tfstop="1">■ ' + (TF.ch ? _t('Přerušit') : _t('Konec – nevydržel jsem')) + '</button>');
     else {
       $('tfn').textContent = mmss(rem);
       $('tfb').style.width = Math.min(100, el / TF.target * 100) + '%';
-      $('tfe').textContent = 'uplynulo ' + Math.floor(el) + ' s z ' + TF.target + ' s';
+      $('tfe').textContent = _t('uplynulo ') + Math.floor(el) + ' s z ' + TF.target + ' s';
     }
   } else if (TF.phase === 'ask' && TF.ch) {
-    openModal('<h2>⏱ Čas splněn – ' + TF.target + ' s</h2><div class="tlbl">' + esc(TF.ex) + '</div><div class="mbtns">' +
-      '<button class="save" data-chdone="' + TF.ch.i + '|' + TF.ch.k + '">✔ Potvrdit výzvu</button>' +
-      '<button class="btn2" data-chtimer="' + TF.ch.i + '|' + TF.ch.k + '">↻ Zkusit znovu</button>' +
-      '<button class="btn2" data-tfcancel="1">Zpět ke kapitole</button></div>');
+    openModal(_t('<h2>⏱ Čas splněn – ') + TF.target + ' s</h2><div class="tlbl">' + esc(TF.ex) + '</div><div class="mbtns">' +
+      '<button class="save" data-chdone="' + TF.ch.i + '|' + TF.ch.k + _t('">✔ Potvrdit výzvu</button>') +
+      '<button class="btn2" data-chtimer="' + TF.ch.i + '|' + TF.ch.k + _t('">↻ Zkusit znovu</button>') +
+      _t('<button class="btn2" data-tfcancel="1">Zpět ke kapitole</button></div>'));
   } else if (TF.phase === 'ask') {
-    openModal('<h2>⏱ Čas splněn – ' + TF.target + ' s</h2><div class="tlbl">Dokončil jsi cvik celý?</div><div class="mbtns">' +
-      '<button class="save" data-tfok="1">✓ Ano, uložit ' + TF.target + ' s</button>' +
-      '<button class="btn2" data-tfless="1">Ne – odečíst sekundy</button>' +
-      '<button class="btn2 red" data-tfdrop="1">Nezapočítat</button></div>');
+    openModal(_t('<h2>⏱ Čas splněn – ') + TF.target + _t(' s</h2><div class="tlbl">Dokončil jsi cvik celý?</div><div class="mbtns">') +
+      _t('<button class="save" data-tfok="1">✓ Ano, uložit ') + TF.target + ' s</button>' +
+      _t('<button class="btn2" data-tfless="1">Ne – odečíst sekundy</button>') +
+      _t('<button class="btn2 red" data-tfdrop="1">Nezapočítat</button></div>'));
   } else if (TF.phase === 'adjust') {
-    openModal('<h2>' + esc(TF.title) + '</h2>' + stepper('tfv', TF.val, 1, TF.lessMode ? 'Odečíst (s)' : 'Výdrž (s)') +
-      '<div class="calc" id="tfr"></div><div class="mbtns"><button class="save" data-tfsave="1">Uložit</button>' +
-      '<button class="btn2 red" data-tfdrop="1">Nezapočítat</button></div>');
+    openModal('<h2>' + esc(TF.title) + '</h2>' + stepper('tfv', TF.val, 1, TF.lessMode ? _t('Odečíst (s)') : _t('Výdrž (s)')) +
+      _t('<div class="calc" id="tfr"></div><div class="mbtns"><button class="save" data-tfsave="1">Uložit</button>') +
+      _t('<button class="btn2 red" data-tfdrop="1">Nezapočítat</button></div>'));
     tfResult();
   }
 }
 function tfResult() {
   var v = parseInt($('tfv').value, 10) || 0;
   var res = TF.lessMode ? TF.target - v : v;
-  $('tfr').textContent = 'Uloží se ' + Math.max(0, res) + ' s';
+  $('tfr').textContent = _t('Uloží se ') + Math.max(0, res) + ' s';
   return res;
 }
 /* zrušený časovač minivýzvy vrací zpět do kapitoly */
 function tfCancel() {
   var ch = TF && TF.ch;
   closeModal();
-  if (ch) openChapter(ch.id); else toast('Zrušeno');
+  if (ch) openChapter(ch.id); else toast(_t('Zrušeno'));
 }
 function tfStop() {
   if (TF.ch) { tone(440, 0.25); tfCancel(); return; }
   var el = Math.floor((Date.now() - TF.t1) / 1000);
   clearInterval(tfLoop); tfLoop = null; tone(440, 0.25);
-  TF.phase = 'adjust'; TF.lessMode = false; TF.val = el; TF.title = 'Ukončeno po ' + el + ' s';
+  TF.phase = 'adjust'; TF.lessMode = false; TF.val = el; TF.title = _t('Ukončeno po ') + el + ' s';
   renderTF(true);
 }
 function tfSave(sec) {
-  if (!(sec > 0)) { toast('Výdrž musí být delší než 0 s', true); return; }
+  if (!(sec > 0)) { toast(_t('Výdrž musí být delší než 0 s'), true); return; }
   closeModal();
   commitSet({ sec: sec });
 }
@@ -907,19 +942,19 @@ function planSec(steps, from) {
   return t + Math.max(0, n - 1) * target;
 }
 function fmtMin(sec) { var m = Math.round(sec / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
-function planEstTxt(steps) { return '⏱ ~' + fmtMin(planSec(steps)) + ' (pauza ' + target + ' s)'; }
+function planEstTxt(steps) { return '⏱ ~' + fmtMin(planSec(steps)) + _t(' (pauza ') + target + ' s)'; }
 function uidP() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function renderPlans() {
-  var h = '<div class="card"><h3>Plány workoutů</h3>';
-  if (!S.plans.length) h += '<div class="mut">Zatím žádný plán. Sestav si pořadí cviků a aplikace tě jimi provede.</div>';
+  var h = _t('<div class="card"><h3>Plány workoutů</h3>');
+  if (!S.plans.length) h += _t('<div class="mut">Zatím žádný plán. Sestav si pořadí cviků a aplikace tě jimi provede.</div>');
   S.plans.forEach(function (p) {
     var exs = [];
     var nw = 0;
     p.steps.forEach(function (st) { if (exs.indexOf(st.ex) < 0) exs.push(st.ex); if (st.w) nw++; });
-    h += '<div class="it"><div><b>' + esc(p.name) + '</b><div class="mut">' + pl(p.steps.length, 'krok', 'kroky', 'kroků') + (nw ? ' (🔥 ' + nw + ' rozcv.)' : '') + ' · ⏱ ~' + fmtMin(planSec(p.steps)) + ' · ' + esc(exs.join(', ')) + '</div></div>' +
+    h += '<div class="it"><div><b>' + esc(p.name) + '</b><div class="mut">' + pl(p.steps.length, _t('krok'), _t('kroky'), _t('kroků')) + (nw ? ' (🔥 ' + nw + _t(' rozcv.)') : '') + ' · ⏱ ~' + fmtMin(planSec(p.steps)) + ' · ' + esc(exs.join(', ')) + '</div></div>' +
       '<div style="display:flex;gap:6px"><button class="chip sm" data-pedit="' + esc(p.id) + '">✎</button><button class="chip sm on" data-pstart="' + esc(p.id) + '">▶ Start</button></div></div>';
   });
-  h += '<button class="btn2" data-pnew="1" style="margin-top:12px">+ Nový plán</button></div>';
+  h += _t('<button class="btn2" data-pnew="1" style="margin-top:12px">+ Nový plán</button></div>');
   $('planBox').innerHTML = h;
 }
 function readEditor() {
@@ -930,49 +965,49 @@ function readEditor() {
 }
 function renderPlanEditor() {
   var p = planEdit, list = allEx();
-  var h = '<div class="card"><h3>' + (p.isNew ? 'Nový plán' : 'Upravit plán') + '</h3>' +
-    '<input class="noteIn" id="pName" placeholder="Název (např. Kruh A)" value="' + esc(p.name) + '" style="margin-top:0">' +
+  var h = '<div class="card"><h3>' + (p.isNew ? _t('Nový plán') : _t('Upravit plán')) + '</h3>' +
+    _t('<input class="noteIn" id="pName" placeholder="Název (např. Kruh A)" value="') + esc(p.name) + '" style="margin-top:0">' +
     '<div style="margin-top:10px">';
-  if (!p.steps.length) h += '<div class="mut">Zatím žádné kroky.</div>';
+  if (!p.steps.length) h += _t('<div class="mut">Zatím žádné kroky.</div>');
   p.steps.forEach(function (st, i) {
     h += '<div class="pstep' + (st.w ? ' wu' : '') + '"><span class="n">' + (i + 1) + '.</span><b>' + esc(st.ex) + '</b>' +
-      '<button class="pw' + (st.w ? ' on' : '') + '" data-pwarm="' + i + '" title="Rozcvička">🔥</button>' +
-      '<input id="pt' + i + '" inputmode="numeric" placeholder="' + (isTimed(st.ex) ? 's' : 'opak.') + '" value="' + (st.t || '') + '">' +
+      '<button class="pw' + (st.w ? ' on' : '') + '" data-pwarm="' + i + _t('" title="Rozcvička">🔥</button>') +
+      '<input id="pt' + i + '" inputmode="numeric" placeholder="' + (isTimed(st.ex) ? 's' : _t('opak.')) + '" value="' + (st.t || '') + '">' +
       '<button data-pup="' + i + '">↑</button><button data-pdown="' + i + '">↓</button><button data-prm="' + i + '">×</button></div>';
   });
   if (p.steps.length) h += '<div class="ln" id="pEst" style="margin-top:8px">' + planEstTxt(p.steps) + '</div>';
-  h += '</div><div class="mut" style="margin-top:6px">Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = set je rozcvička (nepočítá se do workoutu ani rekordů).</div>' +
-    '<h3 style="margin-top:16px">Přidat jeden krok</h3><div style="display:flex;gap:8px"><select class="sel" id="pEx">' +
-    list.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('') + '</select><button class="chip" data-padd="1">+ Krok</button></div>' +
-    '<h3 style="margin-top:16px">Přidat kola</h3><div class="mut">Vyber cviky v pořadí – kroky se budou střídat (A1, B1, C1, A2, B2…).</div><div class="chips" style="flex-wrap:wrap;margin:8px 0">';
+  h += _t('</div><div class="mut" style="margin-top:6px">Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = set je rozcvička (nepočítá se do workoutu ani rekordů).</div>') +
+    _t('<h3 style="margin-top:16px">Přidat jeden krok</h3><div style="display:flex;gap:8px"><select class="sel" id="pEx">') +
+    list.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('') + _t('</select><button class="chip" data-padd="1">+ Krok</button></div>') +
+    _t('<h3 style="margin-top:16px">Přidat kola</h3><div class="mut">Vyber cviky v pořadí – kroky se budou střídat (A1, B1, C1, A2, B2…).</div><div class="chips" style="flex-wrap:wrap;margin:8px 0">');
   list.forEach(function (e) {
     var k = p.sel.indexOf(e);
     h += '<button class="chip sm' + (k > -1 ? ' on' : '') + '" data-psel="' + esc(e) + '">' + (k > -1 ? (k + 1) + '. ' : '') + esc(e) + '</button>';
   });
-  h += '</div>' + stepper('pRounds', p.rounds || 3, 1, 'Počet kol') + '<div style="display:flex;gap:8px"><button class="btn2" data-pround="1">+ Přidat kola</button><button class="btn2 warmh" data-pround="w">+ 🔥 Jako rozcvička</button></div>' +
-    '<div class="mbtns"><button class="save" data-psave="1" style="margin-top:4px">Uložit plán</button>' +
-    '<button class="btn2" data-pcancel="1">Zrušit</button>' + (p.isNew ? '' : '<button class="btn2 red" data-pdel="1">Smazat plán</button>') + '</div></div>';
+  h += '</div>' + stepper('pRounds', p.rounds || 3, 1, _t('Počet kol')) + _t('<div style="display:flex;gap:8px"><button class="btn2" data-pround="1">+ Přidat kola</button><button class="btn2 warmh" data-pround="w">+ 🔥 Jako rozcvička</button></div>') +
+    _t('<div class="mbtns"><button class="save" data-psave="1" style="margin-top:4px">Uložit plán</button>') +
+    _t('<button class="btn2" data-pcancel="1">Zrušit</button>') + (p.isNew ? '' : _t('<button class="btn2 red" data-pdel="1">Smazat plán</button>')) + '</div></div>';
   $('planBox').innerHTML = h;
 }
 function setNo(steps, i) { var n = 0; for (var j = 0; j <= i; j++) if (steps[j].ex === steps[i].ex && !steps[j].w === !steps[i].w) n++; return n; }
 function stepTxt(steps, i) {
   var st = steps[i];
-  return (st.w ? '<span class="warmh">🔥 ' : '') + esc(st.ex) + (st.w ? ' · rozcvička ' : ' · set ') + setNo(steps, i) + (st.w ? '</span>' : '') + (st.t ? ' · cíl ' + st.t + (isTimed(st.ex) ? ' s' : '') : '');
+  return (st.w ? '<span class="warmh">🔥 ' : '') + esc(st.ex) + (st.w ? _t(' · rozcvička ') : ' · set ') + setNo(steps, i) + (st.w ? '</span>' : '') + (st.t ? _t(' · cíl ') + st.t + (isTimed(st.ex) ? ' s' : '') : '');
 }
 function renderPlanRun() {
   var st = run.steps, i = run.idx, n = st.length;
   var next = [];
   for (var j = i + 1; j < Math.min(n, i + 3); j++) next.push(stepTxt(st, j));
-  $('planBox').innerHTML = '<div class="card plan"><div class="rh"><span>📋 ' + esc(run.name) + '</span><span class="mut">krok ' + (i + 1) + ' / ' + n + ' · zbývá ~' + fmtMin(planSec(st, i)) + '</span></div>' +
+  $('planBox').innerHTML = '<div class="card plan"><div class="rh"><span>📋 ' + esc(run.name) + _t('</span><span class="mut">krok ') + (i + 1) + ' / ' + n + _t(' · zbývá ~') + fmtMin(planSec(st, i)) + '</span></div>' +
     '<div class="bar"><i style="width:' + (i / n * 100) + '%"></i></div>' +
-    '<div class="ln">Teď: <b>' + stepTxt(st, i) + '</b></div>' +
-    (next.length ? '<div class="ln">Pak: ' + next.join(' → ') + '</div>' : '<div class="ln">Poslední krok 💪</div>') +
-    '<div class="prow"><button class="chip" data-pprev="1">‹ Zpět</button><button class="chip" data-pskip="1">Přeskočit ›</button><button class="chip" data-pstop="1">Ukončit</button></div></div>';
+    _t('<div class="ln">Teď: <b>') + stepTxt(st, i) + '</b></div>' +
+    (next.length ? _t('<div class="ln">Pak: ') + next.join(' → ') + '</div>' : _t('<div class="ln">Poslední krok 💪</div>')) +
+    _t('<div class="prow"><button class="chip" data-pprev="1">‹ Zpět</button><button class="chip" data-pskip="1">Přeskočit ›</button><button class="chip" data-pstop="1">Ukončit</button></div></div>');
 }
 function startPlan(id) {
   var p = S.plans.filter(function (x) { return x.id === id; })[0];
-  if (!p || !p.steps.length) { toast('Plán nemá žádné kroky', true); return; }
-  if (S.current && confirm('Začít nový workout? (Zrušit = pokračovat v probíhajícím)')) { nextNw = true; store('nw', '1'); }
+  if (!p || !p.steps.length) { toast(_t('Plán nemá žádné kroky'), true); return; }
+  if (S.current && confirm(_t('Začít nový workout? (Zrušit = pokračovat v probíhajícím)'))) { nextNw = true; store('nw', '1'); }
   run = { id: p.id, name: p.name, steps: p.steps, idx: 0 };
   store('run', JSON.stringify(run));
   plansView = false;
@@ -980,7 +1015,7 @@ function startPlan(id) {
 }
 function gotoStep(i) {
   run.idx = Math.max(0, i); store('run', JSON.stringify(run));
-  if (run.idx >= run.steps.length) { run = null; store('run', ''); toast('Plán dokončen 🎉'); endWorkout(); return; }
+  if (run.idx >= run.steps.length) { run = null; store('run', ''); toast(_t('Plán dokončen 🎉')); endWorkout(); return; }
   selectEx(run.steps[run.idx].ex, run.steps[run.idx]);
 }
 function advancePlan() { gotoStep(run.idx + 1); }
@@ -995,9 +1030,9 @@ function endWorkout() {
   var local = { min: Math.round((c.end - c.start) / 60000), sets: c.sets.length };
   derive(); render();
   sumWait = { end: c.end };
-  openModal('<h2>🏁 Workout ukončen</h2><div class="mut">' + pl(local.sets, 'set', 'sety', 'setů') + ' · ' + local.min + ' min</div>' +
-    '<div id="sumBody" class="mut" style="margin-top:12px">' + (OB.length || navigator.onLine === false ? 'Srovnání s minulým workoutem se dopočítá po odeslání záznamů…' : 'Načítám srovnání…') + '</div>' +
-    '<div class="mbtns"><button class="save" data-close="1">Hotovo</button></div>');
+  openModal(_t('<h2>🏁 Workout ukončen</h2><div class="mut">') + pl(local.sets, 'set', _t('sety'), _t('setů')) + ' · ' + local.min + ' min</div>' +
+    '<div id="sumBody" class="mut" style="margin-top:12px">' + (OB.length || navigator.onLine === false ? _t('Srovnání s minulým workoutem se dopočítá po odeslání záznamů…') : _t('Načítám srovnání…')) + '</div>' +
+    _t('<div class="mbtns"><button class="save" data-close="1">Hotovo</button></div>'));
   if (!OB.length) fetchSummary();
   if (typeof woRewardCheck === 'function') woRewardCheck(); // body za workout najednou s animací kroužku úrovně
 }
@@ -1017,17 +1052,17 @@ function delta(a, b, unit, pct) {
 function renderSummary(r) {
   var p = r.prev;
   var h = '<h2>🏁 ' + esc(r.name) + '</h2><div class="mut">' + esc(r.date) + ' · ' + esc(r.start) + '–' + esc(r.end) + '</div>' +
-    '<div class="kpi3"><div class="kpi"><div class="kv">' + r.min + '<small>min</small></div><div class="kl">Délka' + (p ? delta(r.min, p.min, ' min') : '') + '</div></div>' +
-    '<div class="kpi"><div class="kv">' + r.sets + '</div><div class="kl">Setů' + (p ? delta(r.sets, p.sets) : '') + '</div></div>' +
-    '<div class="kpi"><div class="kv">' + (r.vol ? fmtN(r.vol) + '<small>kg</small>' : fmtN(r.reps)) + '</div><div class="kl">' + (r.vol ? 'Objem' + (p ? delta(r.vol, p.vol, '', true) : '') : 'Opakování' + (p ? delta(r.reps, p.reps) : '')) + '</div></div></div>' +
-    (p ? '<div class="mut">Srovnání s minulým „' + esc(r.name) + '“ (' + esc(p.date) + ')</div>' : '<div class="mut">Tohle je první „' + esc(r.name) + '“ – příště bude srovnání.</div>');
-  if (r.prs.length) h += '<h3 style="margin-top:14px">🏆 Nové rekordy</h3>' + r.prs.map(function (x) { return '<div class="ln"><b>' + esc(x) + '</b></div>'; }).join('');
-  h += '<h3 style="margin-top:14px">Cviky</h3>';
+    '<div class="kpi3"><div class="kpi"><div class="kv">' + r.min + _t('<small>min</small></div><div class="kl">Délka') + (p ? delta(r.min, p.min, ' min') : '') + '</div></div>' +
+    '<div class="kpi"><div class="kv">' + r.sets + _t('</div><div class="kl">Setů') + (p ? delta(r.sets, p.sets) : '') + '</div></div>' +
+    '<div class="kpi"><div class="kv">' + (r.vol ? fmtN(r.vol) + '<small>kg</small>' : fmtN(r.reps)) + '</div><div class="kl">' + (r.vol ? _t('Objem') + (p ? delta(r.vol, p.vol, '', true) : '') : _t('Opakování') + (p ? delta(r.reps, p.reps) : '')) + '</div></div></div>' +
+    (p ? _t('<div class="mut">Srovnání s minulým „') + esc(r.name) + _t('“ (') + esc(p.date) + ')</div>' : _t('<div class="mut">Tohle je první „') + esc(r.name) + _t('“ – příště bude srovnání.</div>'));
+  if (r.prs.length) h += _t('<h3 style="margin-top:14px">🏆 Nové rekordy</h3>') + r.prs.map(function (x) { return '<div class="ln"><b>' + esc(x) + '</b></div>'; }).join('');
+  h += _t('<h3 style="margin-top:14px">Cviky</h3>');
   r.ex.forEach(function (e) {
-    var d = e.pvol != null ? (e.vol ? delta(e.vol, e.pvol, '', true) : e.secs ? delta(e.secs, e.psecs, ' s') : delta(e.reps, e.preps, ' opak.')) : '';
-    h += '<div class="it"><div><b>' + esc(e.ex) + '</b> ' + esc(e.txt) + d + (e.prevTxt ? '<div class="mut">minule: ' + esc(e.prevTxt) + '</div>' : '') + '</div></div>';
+    var d = e.pvol != null ? (e.vol ? delta(e.vol, e.pvol, '', true) : e.secs ? delta(e.secs, e.psecs, ' s') : delta(e.reps, e.preps, _t(' opak.'))) : '';
+    h += '<div class="it"><div><b>' + esc(e.ex) + '</b> ' + esc(e.txt) + d + (e.prevTxt ? _t('<div class="mut">minule: ') + esc(e.prevTxt) + '</div>' : '') + '</div></div>';
   });
-  h += '<div class="mbtns"><button class="save" data-close="1">Hotovo</button></div>';
+  h += _t('<div class="mbtns"><button class="save" data-close="1">Hotovo</button></div>');
   openModal(h);
 }
 
@@ -1042,24 +1077,24 @@ function findSet(id) {
 }
 function openSetEdit(id) {
   var s = findSet(id);
-  if (!s || !id) { toast('Tento záznam je z formuláře – uprav ho v tabulce', true); return; }
+  if (!s || !id) { toast(_t('Tento záznam je z formuláře – uprav ho v tabulce'), true); return; }
   EDIT = { kind: 'set', id: id, ex: s.ex, band: s.band || '', warm: !!s.warm };
   var inf = S.info[s.ex] || {}, bands = (inf.bands || []).slice();
   if (s.band && bands.indexOf(s.band) < 0) bands.unshift(s.band);
-  openModal('<h2>Upravit set · ' + esc(s.ex) + '</h2>' +
-    (s.sec > 0 ? stepper('eSec', s.sec, 1, 'Čas (s)') : stepper('eReps', s.reps, 1, 'Opakování')) +
-    stepper('eW', s.w ? fmtW(s.w) : '', 2.5, 'Váha (kg)') +
-    '<div class="bandrow"><span class="lbl">Guma</span><input class="noteIn" id="eBand" style="margin:0" placeholder="bez gumy" value="' + esc(s.band || '') + '"></div>' +
+  openModal(_t('<h2>Upravit set · ') + esc(s.ex) + '</h2>' +
+    (s.sec > 0 ? stepper('eSec', s.sec, 1, _t('Čas (s)')) : stepper('eReps', s.reps, 1, _t('Opakování'))) +
+    stepper('eW', s.w ? fmtW(s.w) : '', 2.5, _t('Váha (kg)')) +
+    _t('<div class="bandrow"><span class="lbl">Guma</span><input class="noteIn" id="eBand" style="margin:0" placeholder="bez gumy" value="') + esc(s.band || '') + '"></div>' +
     (bands.length ? '<div class="chips" style="margin-top:6px">' + bands.map(function (b) { return '<button class="chip sm" data-eband="' + esc(b) + '">' + esc(b) + '</button>'; }).join('') + '</div>' : '') +
-    '<input class="noteIn" id="eNote" placeholder="Poznámka" value="' + esc(s.note || '') + '">' +
-    '<button class="warmtg' + (s.warm ? ' on' : '') + '" id="eWarm" data-ewarm="1"><span class="sw2"></span><span>🔥 Rozcvička</span></button>' +
-    '<div class="mbtns"><button class="save" data-esave="1">Uložit změny</button><button class="btn2" data-close="1">Zrušit</button></div>');
+    _t('<input class="noteIn" id="eNote" placeholder="Poznámka" value="') + esc(s.note || '') + '">' +
+    '<button class="warmtg' + (s.warm ? ' on' : '') + _t('" id="eWarm" data-ewarm="1"><span class="sw2"></span><span>🔥 Rozcvička</span></button>') +
+    _t('<div class="mbtns"><button class="save" data-esave="1">Uložit změny</button><button class="btn2" data-close="1">Zrušit</button></div>'));
 }
 function saveSetEdit() {
   var g = function (id) { return $(id) ? ($(id).value || '').replace(',', '.') : ''; };
   var it = { id: EDIT.id, reps: parseInt(g('eReps'), 10) || 0, sec: parseInt(g('eSec'), 10) || 0, w: parseFloat(g('eW')) || 0,
     band: ($('eBand').value || '').trim(), note: ($('eNote').value || '').trim(), warm: EDIT.warm };
-  if (!(it.reps > 0 || it.sec > 0)) { toast('Zadej opakování nebo čas', true); return; }
+  if (!(it.reps > 0 || it.sec > 0)) { toast(_t('Zadej opakování nebo čas'), true); return; }
   var i = OB.findIndex(function (x) { return x.type === 'set' && x.qid === it.id; });
   if (i > 0 || (i === 0 && !syncing)) { ['reps', 'sec', 'w', 'band', 'note', 'warm'].forEach(function (k) { OB[i][k] = it[k]; }); saveOB(); }
   else { it.type = 'editSet'; enqueue(it); }
@@ -1069,19 +1104,19 @@ function saveSetEdit() {
     e.txt = e.sets.map(function (x) { return x.txt; }).join(' + ');
   }); }); });
   closeModal(); derive(); render(); if (tab === 'di') renderDi();
-  toast('Upraveno ✔');
+  toast(_t('Upraveno ✔'));
 }
 function openDailyEdit(id) {
   var k = DS.kinds[mode], r = k.recent.filter(function (x) { return x.id === id; })[0];
-  if (!r || !id) { toast('Tento záznam je z formuláře – uprav ho v tabulce', true); return; }
+  if (!r || !id) { toast(_t('Tento záznam je z formuláře – uprav ho v tabulce'), true); return; }
   EDIT = { kind: 'daily', id: id };
-  var h = '<h2>Upravit záznam</h2><div class="dates"><input type="date" id="eDate" value="' + esc(r.key || DS.today) + '"></div>';
+  var h = _t('<h2>Upravit záznam</h2><div class="dates"><input type="date" id="eDate" value="') + esc(r.key || DS.today) + '"></div>';
   k.fields.forEach(function (f, i) {
     var v = r.vals && r.vals[f] != null ? (f === 'Čas' ? r.vals[f] : fmtW(r.vals[f])) : '';
-    h += '<div class="fld"><span class="lbl">' + esc(f) + '</span><input class="big" id="e' + i + '" value="' + esc(v) + '" inputmode="decimal"></div>';
+    h += '<div class="fld"><span class="lbl">' + esc(fieldName(f)) + '</span><input class="big" id="e' + i + '" value="' + esc(v) + '" inputmode="decimal"></div>';
   });
-  if (mode !== 'STEPS' && mode !== 'OTHER') h += '<input class="noteIn" id="eNote" placeholder="Poznámka" value="' + esc(r.note || '') + '">';
-  h += '<div class="mbtns"><button class="save" data-esave="1">Uložit změny</button><button class="btn2" data-close="1">Zrušit</button></div>';
+  if (mode !== 'STEPS' && mode !== 'OTHER') h += _t('<input class="noteIn" id="eNote" placeholder="Poznámka" value="') + esc(r.note || '') + '">';
+  h += _t('<div class="mbtns"><button class="save" data-esave="1">Uložit změny</button><button class="btn2" data-close="1">Zrušit</button></div>');
   openModal(h);
 }
 function saveDailyEdit() {
@@ -1091,17 +1126,17 @@ function saveDailyEdit() {
   var i = OB.findIndex(function (x) { return x.type === 'daily' && x.qid === it.id; });
   if (i > 0 || (i === 0 && !syncing)) { OB[i].values = vals; OB[i].date = it.date; OB[i].note = it.note; saveOB(); }
   else { it.type = 'editDaily'; enqueue(it); }
-  closeModal(); setDS(DSbase, false); renderDaily(); toast('Upraveno ✔');
+  closeModal(); setDS(DSbase, false); renderDaily(); toast(_t('Upraveno ✔'));
 }
 
 /* ======================= NASTAVENÍ CVIKU ======================= */
 function openExMeta() {
   var m = (S.meta || {})[ex] || { type: 'reps', dur: 30 };
   EDIT = { kind: 'meta', type: m.type };
-  openModal('<h2>' + esc(ex) + '</h2><div class="lbl">Typ cviku</div><div class="seg"><button data-mtype="reps" class="' + (m.type !== 'time' ? 'on' : '') + '">Opakování</button>' +
-    '<button data-mtype="time" class="' + (m.type === 'time' ? 'on' : '') + '">Na čas ⏱</button></div>' +
-    stepper('mDur', m.dur || 30, 5, 'Výchozí čas (s)') +
-    '<div class="mbtns"><button class="save" data-msave="1">Uložit</button><button class="btn2" data-close="1">Zrušit</button></div>');
+  openModal('<h2>' + esc(ex) + _t('</h2><div class="lbl">Typ cviku</div><div class="seg"><button data-mtype="reps" class="') + (m.type !== 'time' ? 'on' : '') + _t('">Opakování</button>') +
+    '<button data-mtype="time" class="' + (m.type === 'time' ? 'on' : '') + _t('">Na čas ⏱</button></div>') +
+    stepper('mDur', m.dur || 30, 5, _t('Výchozí čas (s)')) +
+    _t('<div class="mbtns"><button class="save" data-msave="1">Uložit</button><button class="btn2" data-close="1">Zrušit</button></div>'));
 }
 
 /* ======================= PAUZA ======================= */
@@ -1199,8 +1234,8 @@ function drawWeight(id, rows, xMin, xMax, ex) {
   var rr = rows.filter(function (r) { return r.x >= xMin && r.x <= xMax; });
   ex = ex || {}; ex.xMin = xMin; ex.xMax = xMax;
   drawLines(id, rr.map(function (r) { return r.lbl; }), [
-    { name: 'Měření', color: '#2fb866', vals: rr.map(function (r) { return r.w; }), dots: true },
-    { name: '7denní průměr', color: '#4a8fe8', vals: rr.map(function (r) { return r.a; }), line: true },
+    { name: LANG === 'cs' ? 'Měření' : 'Measured', color: '#2fb866', vals: rr.map(function (r) { return r.w; }), dots: true },
+    { name: _t('7denní průměr'), color: '#4a8fe8', vals: rr.map(function (r) { return r.a; }), line: true },
   ], 'kg', 1, null, rr.map(function (r) { return r.x; }), ex);
 }
 /* výchozí hmotnost pro cíl: 7denní průměr, jinak poslední měření */
@@ -1215,12 +1250,12 @@ function goalCalc(start, target, days) {
   return { kg: kg, days: days, kcal: days > 0 ? Math.round(kg * 9000 / days) : null, week: days > 0 ? kg / days * 7 : null };
 }
 function goalCalcTxt(c) {
-  if (!(c.days > 0)) return 'Vyber datum v budoucnu.';
-  if (Math.abs(c.kg) < 0.05) return 'Udržet hmotnost – bilance kolem 0 kcal denně.';
+  if (!(c.days > 0)) return _t('Vyber datum v budoucnu.');
+  if (Math.abs(c.kg) < 0.05) return _t('Udržet hmotnost – bilance kolem 0 kcal denně.');
   var lose = c.kg > 0;
-  return (lose ? 'Zhubnout ' : 'Přibrat ') + fmtN(Math.abs(c.kg), 1) + ' kg za ' + pl(c.days, 'den', 'dny', 'dní') + ' → ≈ <b>' + fmtN(Math.abs(c.kcal)) +
-    ' kcal denně ' + (lose ? 'deficit' : 'přebytek') + '</b> (' + fmtN(Math.abs(c.week), 2) + ' kg/týden)' +
-    (Math.abs(c.week) > 1 ? '<div class="mut" style="margin-top:4px">⚠ Víc než 1 kg týdně je hodně rychlé tempo.</div>' : '');
+  return (lose ? _t('Zhubnout ') : _t('Přibrat ')) + fmtN(Math.abs(c.kg), 1) + _t(' kg za ') + pl(c.days, _t('den'), _t('dny'), _t('dní')) + ' → ≈ <b>' + fmtN(Math.abs(c.kcal)) +
+    _t(' kcal denně ') + (lose ? 'deficit' : _t('přebytek')) + '</b> (' + fmtN(Math.abs(c.week), 2) + _t(' kg/týden)') +
+    (Math.abs(c.week) > 1 ? _t('<div class="mut" style="margin-top:4px">⚠ Víc než 1 kg týdně je hodně rychlé tempo.</div>') : '');
 }
 /* „5. 12.“ → pořadové číslo dne (rok se odvodí: data jsou z posledních měsíců) */
 function dayNum(label) {
@@ -1271,12 +1306,12 @@ function drawBars(id, labels, vals, unit, dec, opts) {
   if (opts.line) {
     var yl = T + ph * (1 - opts.line / max);
     s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yl + '" y2="' + yl + '" class="xh"/>' +
-      '<text x="' + (L + 4) + '" y="' + (yl - 4) + '" class="ax" text-anchor="start">cíl ' + fmtN(opts.line) + '</text>';
+      '<text x="' + (L + 4) + '" y="' + (yl - 4) + _t('" class="ax" text-anchor="start">cíl ') + fmtN(opts.line) + '</text>';
   }
   s += xLabels(n, function (i) { return L + i * bw + bw / 2; }, labels, H) + '</svg>';
   plot.innerHTML = s;
   function show(i) {
-    cap.innerHTML = esc(labels[i]) + ': <b>' + (v[i] == null ? 'bez záznamu' : fmtN(v[i], dec) + (unit ? ' ' + unit : '')) + '</b>';
+    cap.innerHTML = esc(labels[i]) + ': <b>' + (v[i] == null ? _t('bez záznamu') : fmtN(v[i], dec) + (unit ? ' ' + unit : '')) + '</b>';
     Array.prototype.forEach.call(plot.querySelectorAll('.bar'), function (b) {
       var sel = +b.getAttribute('data-b') === i;
       if (opts.color) { b.setAttribute('stroke', sel ? '#e8eaf0' : 'none'); b.setAttribute('stroke-width', '1.5'); } // barvy nesou význam → bez ztmavení
@@ -1321,7 +1356,7 @@ function drawLines(id, labels, series, unit, dec, fmtFn, xd, ex) {
   });
   if (ex.today != null && ex.today < xz) {
     s += '<line x1="' + xp(ex.today) + '" x2="' + xp(ex.today) + '" y1="' + T + '" y2="' + (T + ph) + '" class="gl"/>' +
-      '<text x="' + (xp(ex.today) + 3) + '" y="' + (T + 10) + '" class="ax">dnes</text>';
+      '<text x="' + (xp(ex.today) + 3) + '" y="' + (T + 10) + _t('" class="ax">dnes</text>');
   }
   if (ex.seg) {
     var g = ex.seg;
@@ -1350,7 +1385,7 @@ function drawLines(id, labels, series, unit, dec, fmtFn, xd, ex) {
   if (series.length > 1 || ex.seg) {
     s += '<div class="leg">' + series.map(function (sr) {
       return '<span><span class="sw" style="background:' + sr.color + '"></span>' + esc(sr.name) + '</span>';
-    }).join('') + (ex.seg ? '<span><span class="sw" style="background:none;border:2px dashed #f3d48a;width:12px;height:0;border-radius:0"></span>Plán k cíli</span>' : '') + '</div>';
+    }).join('') + (ex.seg ? _t('<span><span class="sw" style="background:none;border:2px dashed #f3d48a;width:12px;height:0;border-radius:0"></span>Plán k cíli</span>') : '') + '</div>';
   }
   plot.innerHTML = s;
   function show(i) {
@@ -1372,7 +1407,7 @@ function showTab(t) {
   if (typeof zlMark === 'function') zlMark();
   window.scrollTo(0, 0);
   if (t === 'log') return;
-  if (ST) renderTab(); else $('v-' + t).innerHTML = '<div class="mut" style="padding:16px 0">Načítám statistiky…</div>';
+  if (ST) renderTab(); else $('v-' + t).innerHTML = _t('<div class="mut" style="padding:16px 0">Načítám statistiky…</div>');
   if (!ST || Date.now() - stAt > 60000) loadStats(); // okamžitě z paměti, čerstvá data dotáhne potichu
 }
 function renderTab() {
@@ -1384,22 +1419,22 @@ function renderTab() {
   if (tab === 'di') renderDi();
   if (tab === 'gm') renderGame();
 }
-var REFRESH = '<button class="refresh" data-refresh="1">↻ obnovit</button>';
+var REFRESH = _t('<button class="refresh" data-refresh="1">↻ obnovit</button>');
 
 function renderOv() {
   var h = REFRESH + '<div class="kpis" style="clear:both">';
   ST.kpi.forEach(function (k) {
     var v = typeof k.v === 'number' ? fmtN(k.v, k.dec) : esc(k.v);
-    h += '<div class="kpi"><div class="kv">' + v + (k.u && typeof k.v === 'number' ? '<small>' + k.u + '</small>' : '') + '</div><div class="kl">' + esc(k.l) + '</div></div>';
+    h += '<div class="kpi"><div class="kv">' + v + (k.u && typeof k.v === 'number' ? '<small>' + k.u + '</small>' : '') + '</div><div class="kl">' + esc(_t(k.l)) + '</div></div>';
   });
-  h += '</div>' + repTableHtml() + chartBox('c-wo', 'Workouty za týden') + chartBox('c-vol', 'Objem za týden (kg)') +
-    chartBox('c-km', 'Běh za týden (km)') + chartBox('c-st', 'Kroky – Ø za den (po týdnech)');
-  h += '<button class="back" data-cfgopen="1" style="margin:4px 0 24px">⚙ Propojení se serverem</button>';
+  h += '</div>' + repTableHtml() + chartBox('c-wo', _t('Workouty za týden')) + chartBox('c-vol', _t('Objem za týden (kg)')) +
+    chartBox('c-km', _t('Běh za týden (km)')) + chartBox('c-st', _t('Kroky – Ø za den (po týdnech)'));
+  h += _t('<button class="back" data-cfgopen="1" style="margin:4px 0 24px">⚙ Propojení se serverem</button>');
   $('v-ov').innerHTML = h;
   var wl = ST.weeks.map(function (w) { return w.w; });
   drawBars('c-wo', wl, ST.weeks.map(function (w) { return w.workouts; }), '', 0);
   drawBars('c-vol', wl, ST.weeks.map(function (w) { return w.vol; }), 'kg', 0);
-  drawBars('c-st', wl, ST.weeks.map(function (w) { return w.steps; }), 'kroků', 0);
+  drawBars('c-st', wl, ST.weeks.map(function (w) { return w.steps; }), _t('kroků'), 0);
   drawBars('c-km', wl, ST.weeks.map(function (w) { return w.km; }), 'km', 1);
 }
 
@@ -1421,32 +1456,32 @@ function repTableHtml() {
   if (!names.length) return '';
   var val = function (o, i) { return o.r[3] > 0 ? o.r[i] : o.s[i]; }; // cviky na čas: sekundy
   names.sort(function (a, b) { return val(T[b], 2) - val(T[a], 2) || val(T[b], 3) - val(T[a], 3) || a.localeCompare(b, 'cs'); });
-  var h = '<div class="card reptab"><h3>Opakování podle cviků</h3><table><tr><th>Cvik</th><th>Dnes</th><th>7 dní</th><th>30 dní</th><th>Celkem</th></tr>';
+  var h = _t('<div class="card reptab"><h3>Opakování podle cviků</h3><table><tr><th>Cvik</th><th>Dnes</th><th>7 dní</th><th>30 dní</th><th>Celkem</th></tr>');
   names.forEach(function (n) {
     var o = T[n], timed = !(o.r[3] > 0);
-    h += '<tr data-ovex="' + esc(n) + '"><td>' + esc(n) + (o.w > 0 ? '<div class="mut" style="font-size:12px">🔥 ' + fmtN(o.w) + ' z rozcvičky</div>' : '') + '</td>';
+    h += '<tr data-ovex="' + esc(n) + '"><td>' + esc(n) + (o.w > 0 ? '<div class="mut" style="font-size:12px">🔥 ' + fmtN(o.w) + _t(' z rozcvičky</div>') : '') + '</td>';
     [0, 1, 2, 3].forEach(function (i) {
       var v = val(o, i);
       h += '<td' + (v ? '' : ' class="mut"') + '>' + (v ? fmtN(v) + (timed ? '<small> s</small>' : '') : '·') + '</td>';
     });
     h += '</tr>';
   });
-  return h + '</table><div class="mut" style="font-size:12px;margin-top:6px">Všechny sety bez ohledu na váhu, včetně rozcviček. Cviky na čas v sekundách. Seřazeno podle 30 dní.</div></div>';
+  return h + _t('</table><div class="mut" style="font-size:12px;margin-top:6px">Všechny sety bez ohledu na váhu, včetně rozcviček. Cviky na čas v sekundách. Seřazeno podle 30 dní.</div></div>');
 }
 
 function renderEx() {
   if (exD) { renderExDetail(); return; }
   var h = REFRESH + '<div style="clear:both"></div>';
-  if (!ST.records.length) h += '<div class="mut">Zatím žádné záznamy.</div>';
+  if (!ST.records.length) h += _t('<div class="mut">Zatím žádné záznamy.</div>');
   ST.records.forEach(function (r) {
     var mini = [];
     if (num(r.e1)) mini.push('e1RM ' + fmtN(r.e1, 1) + ' kg');
     if (num(r.maxW)) mini.push('max ' + fmtN(r.maxW, 1) + ' kg');
-    if (num(r.maxSec)) mini.push('max výdrž ' + fmtN(r.maxSec) + ' s');
-    if (num(r.maxReps)) mini.push('max ' + fmtN(r.maxReps) + ' opak. v setu');
-    mini.push(pl(r.sets, 'set', 'sety', 'setů'));
+    if (num(r.maxSec)) mini.push(_t('max výdrž ') + fmtN(r.maxSec) + ' s');
+    if (num(r.maxReps)) mini.push('max ' + fmtN(r.maxReps) + _t(' opak. v setu'));
+    mini.push(pl(r.sets, 'set', _t('sety'), _t('setů')));
     h += '<button class="card" data-exd="' + esc(r.ex) + '"><div class="rh">' + esc(r.ex) + '<span class="mut">›</span></div>' +
-      histLine('Poslední', r.lastD, r.last, r.lastN) + histLine('Rekord', r.bestD, r.best, r.bestN) +
+      histLine(_t('Poslední'), r.lastD, r.last, r.lastN) + histLine(_t('Rekord'), r.bestD, r.best, r.bestN) +
       '<div class="mini">' + mini.join(' · ') + '</div></button>';
   });
   $('v-ex').innerHTML = h;
@@ -1455,15 +1490,15 @@ function renderEx() {
 function renderExDetail() {
   var d = exD.days.map(function (a) { return { d: a[0], dl: a[1], maxW: a[2], e1: a[3], reps: a[4], maxReps: a[5], sets: a[6], txt: a[7], maxSec: a[8] || 0, secs: a[9] || 0,
     wReps: a[10] || 0, wSets: a[11] || 0, wtxt: a[14] || '' }; }), r = ST.records.filter(function (x) { return x.ex === exD.ex; })[0];
-  var h = '<button class="back" data-back="1">‹ Všechny cviky</button><h2>' + esc(exD.ex) + '</h2>';
-  if (r) h += histLine('Poslední', r.lastD, r.last, r.lastN) + histLine('Rekord', r.bestD, r.best, r.bestN);
+  var h = _t('<button class="back" data-back="1">‹ Všechny cviky</button><h2>') + esc(exD.ex) + '</h2>';
+  if (r) h += histLine(_t('Poslední'), r.lastD, r.last, r.lastN) + histLine(_t('Rekord'), r.bestD, r.best, r.bestN);
   var weighted = d.some(function (x) { return x.maxW > 0 && x.e1; }), timed = d.some(function (x) { return x.maxSec > 0; }), hasReps = d.some(function (x) { return x.reps > 0; });
-  if (weighted) h += chartBox('c-ex1', 'Síla (kg)');
-  if (timed) h += chartBox('c-ex3', 'Nejdelší výdrž (s)');
+  if (weighted) h += chartBox('c-ex1', _t('Síla (kg)'));
+  if (timed) h += chartBox('c-ex3', _t('Nejdelší výdrž (s)'));
   var hasWarm = d.some(function (x) { return x.wSets > 0; });
-  if (hasReps) h += chartBox('c-ex2', hasWarm ? 'Opakování za den vč. rozcvičky' : 'Opakování celkem za den');
-  h += '<div class="card"><h3>Historie</h3><table><tr><th>Datum</th><th>Sety</th>' + (weighted ? '<th>Max kg</th><th>e1RM</th>' : '') +
-    (timed ? '<th>Max s</th>' : '') + (hasReps ? '<th>Opak.</th>' : '') + '</tr>';
+  if (hasReps) h += chartBox('c-ex2', hasWarm ? _t('Opakování za den vč. rozcvičky') : _t('Opakování celkem za den'));
+  h += _t('<div class="card"><h3>Historie</h3><table><tr><th>Datum</th><th>Sety</th>') + (weighted ? '<th>Max kg</th><th>e1RM</th>' : '') +
+    (timed ? '<th>Max s</th>' : '') + (hasReps ? _t('<th>Opak.</th>') : '') + '</tr>';
   d.slice().reverse().forEach(function (x) {
     h += '<tr><td>' + esc(x.dl) + (x.txt ? '<div class="mut" style="font-size:12px">' + esc(x.txt) + '</div>' : '') +
       (x.wtxt ? '<div class="warmh" style="font-size:12px">🔥 ' + esc(x.wtxt) + '</div>' : '') + '</td><td>' + x.sets + '</td>' +
@@ -1471,25 +1506,26 @@ function renderExDetail() {
       (timed ? '<td>' + (x.maxSec || '–') + '</td>' : '') +
       (hasReps ? '<td>' + x.reps + (x.wReps ? '<div class="warmh" style="font-size:11px">🔥 ' + x.wReps + '</div>' : '') + '</td>' : '') + '</tr>';
   });
-  h += '</table>' + (hasWarm ? '<div class="mut" style="font-size:12px;margin-top:6px">🔥 Rozcvička se počítá do setů a opakování, ne do max kg, e1RM, výdrže a rekordů.</div>' : '') + '</div>';
+  h += '</table>' + (hasWarm ? _t('<div class="mut" style="font-size:12px;margin-top:6px">🔥 Rozcvička se počítá do setů a opakování, ne do max kg, e1RM, výdrže a rekordů.</div>') : '') + '</div>';
   $('v-ex').innerHTML = h;
   var lb = d.map(function (x) { return x.d; });
   // síla a výdrž jen ze dnů s pracovními sety (dny jen s rozcvičkou v nich nejsou)
   var dw = d.filter(function (x) { return !(x.wSets && x.wSets === x.sets); }), lw = dw.map(function (x) { return x.d; });
   if (weighted) drawLines('c-ex1', lw, [
-    { name: 'Odhad 1RM', color: '#4a8fe8', vals: dw.map(function (x) { return x.e1; }), line: true, dots: true },
-    { name: 'Max váha', color: '#2fb866', vals: dw.map(function (x) { return x.maxW || null; }), dots: true },
+    { name: _t('Odhad 1RM'), color: '#4a8fe8', vals: dw.map(function (x) { return x.e1; }), line: true, dots: true },
+    { name: _t('Max váha'), color: '#2fb866', vals: dw.map(function (x) { return x.maxW || null; }), dots: true },
   ], 'kg', 1);
-  if (hasReps) drawBars('c-ex2', lb, d.map(function (x) { return x.reps; }), 'opak.', 0);
-  if (timed) drawLines('c-ex3', lw, [{ name: 'Max výdrž', color: '#2fb866', vals: dw.map(function (x) { return x.maxSec || null; }), line: true, dots: true }], 's', 0);
+  if (hasReps) drawBars('c-ex2', lb, d.map(function (x) { return x.reps; }), _t('opak.'), 0);
+  if (timed) drawLines('c-ex3', lw, [{ name: _t('Max výdrž'), color: '#2fb866', vals: dw.map(function (x) { return x.maxSec || null; }), line: true, dots: true }], 's', 0);
 }
 
+function dayName(d) { var i = d.indexOf(' '); return i > 0 ? _t(d.slice(0, i)) + d.slice(i) : d; } // „po 12. 5.“ → „Mon 12. 5.“
 function renderDi() {
   var h = REFRESH + '<div style="clear:both"></div>';
-  if (!ST.diary.length) h += '<div class="mut">Zatím žádný workout.</div>';
+  if (!ST.diary.length) h += _t('<div class="mut">Zatím žádný workout.</div>');
   ST.diary.forEach(function (w) {
-    h += '<div class="card"><div class="rh">' + esc(w.d) + '<span class="mut">' + esc(w.start) + ' · ' + w.min + ' min</span></div>' +
-      '<div class="mut">' + esc(w.name || 'Workout') + ' · ' + pl(w.series, 'série', 'série', 'sérií') + ' · ' + pl(w.sets, 'set', 'sety', 'setů') + (w.vol ? ' · ' + fmtN(w.vol) + ' kg' : '') + '</div>';
+    h += '<div class="card"><div class="rh">' + esc(dayName(w.d)) + '<span class="mut">' + esc(w.start) + ' · ' + w.min + ' min</span></div>' +
+      '<div class="mut">' + esc(w.name || 'Workout') + ' · ' + pl(w.series, _t('série'), _t('série'), _t('sérií')) + ' · ' + pl(w.sets, 'set', _t('sety'), _t('setů')) + (w.vol ? ' · ' + fmtN(w.vol) + ' kg' : '') + '</div>';
     w.ex.forEach(function (e) {
       var sets = (e.sets || []).map(function (x) {
         return x.id ? '<button class="sc" data-dset="' + esc(x.id) + '">' + esc(x.txt) + '</button>' : esc(x.txt);
@@ -1499,7 +1535,7 @@ function renderDi() {
     if (w.notes) h += '<i>' + esc(w.notes) + '</i>';
     h += '</div>';
   });
-  h += '<div class="mut" style="margin:8px 0 20px">Podtržený set upravíš ťuknutím.</div>';
+  h += _t('<div class="mut" style="margin:8px 0 20px">Podtržený set upravíš ťuknutím.</div>');
   $('v-di').innerHTML = h;
 }
 
@@ -1507,7 +1543,8 @@ function renderDi() {
 /* ======================= TĚLO / KROKY / BĚH – ZÁPIS ======================= */
 function stepOf(f) { return f.indexOf('kg') > -1 || f.indexOf('%') > -1 || f.indexOf('km') > -1 ? 0.1 : f.indexOf('cm') > -1 ? 0.5 : f.indexOf('(m)') > -1 ? 10 : 1; }
 function unitOf(m) { var i = m.indexOf('('); return i > -1 ? m.slice(i + 1, m.length - 1) : ''; }
-function shortName(m) { return m.split(' (')[0]; }
+function shortName(m) { return _t(m.split(' (')[0]); }
+function fieldName(m) { var i = m.indexOf(' ('); return i < 0 ? _t(m) : _t(m.slice(0, i)) + m.slice(i); } // „Hmotnost (kg)“ → „Weight (kg)“, jen na zobrazení
 function fmtPace(min) { if (min == null || isNaN(min)) return '–'; var s = Math.round(min * 60); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 function fmtDur(sec) {
   if (sec == null) return '–';
@@ -1532,35 +1569,35 @@ function setMode(m) {
 
 function renderDaily() {
   var el = $('m-daily');
-  if (!DS) { el.innerHTML = '<div class="mut" style="padding:16px 0">Načítám…</div>'; return; }
+  if (!DS) { el.innerHTML = _t('<div class="mut" style="padding:16px 0">Načítám…</div>'); return; }
   var k = DS.kinds[mode];
-  if (!k) { el.innerHTML = '<div class="card"><h2>Ostatní</h2><div class="mut">Tabulka zatím tenhle zápis nezná – v Apps Scriptu vlož novou verzi skriptu, spusť <b>upgrade</b> a nasaď novou verzi.</div></div>'; return; }
+  if (!k) { el.innerHTML = _t('<div class="card"><h2>Ostatní</h2><div class="mut">Tabulka zatím tenhle zápis nezná – v Apps Scriptu vlož novou verzi skriptu, spusť <b>upgrade</b> a nasaď novou verzi.</div></div>'); return; }
   if (mode === 'OTHER') { renderOther(el, k); return; }
   if (!dDate) dDate = DS.today;
-  var h = '<div class="card"><h2>' + { BODY: 'Měření', STEPS: 'Kroky', RUN: 'Běh', OTHER: 'Ostatní' }[mode] + '</h2>' +
-    '<div class="dates"><button class="chip' + (dDate === DS.today ? ' on' : '') + '" data-dd="' + DS.today + '">Dnes</button>' +
-    '<button class="chip' + (dDate === DS.yesterday ? ' on' : '') + '" data-dd="' + DS.yesterday + '">Včera</button>' +
+  var h = '<div class="card"><h2>' + { BODY: _t('Měření'), STEPS: _t('Kroky'), RUN: _t('Běh'), OTHER: _t('Ostatní') }[mode] + '</h2>' +
+    '<div class="dates"><button class="chip' + (dDate === DS.today ? ' on' : '') + '" data-dd="' + DS.today + _t('">Dnes</button>') +
+    '<button class="chip' + (dDate === DS.yesterday ? ' on' : '') + '" data-dd="' + DS.yesterday + _t('">Včera</button>') +
     '<input type="date" id="dDate" value="' + dDate + '"></div>';
   if (mode === 'STEPS') {
-    h += '<div class="ln" style="text-align:center;margin:6px 0">' + (dDate === DS.today ? 'Dnes' : kLbl(dDate)) + ': <b id="stepNow">' + fmtN(stepsOn(dDate)) + '</b> kroků</div>' +
-      '<button class="save" data-step1k="1">＋ 1 000 kroků</button>' +
-      '<div class="mut" style="margin:10px 0 4px">Nebo zapiš přesný počet (přepíše hodnotu dne):</div>';
+    h += '<div class="ln" style="text-align:center;margin:6px 0">' + (dDate === DS.today ? _t('Dnes') : kLbl(dDate)) + ': <b id="stepNow">' + fmtN(stepsOn(dDate)) + _t('</b> kroků</div>') +
+      _t('<button class="save" data-step1k="1">＋ 1 000 kroků</button>') +
+      _t('<div class="mut" style="margin:10px 0 4px">Nebo zapiš přesný počet (přepíše hodnotu dne):</div>');
   }
   k.fields.forEach(function (f, i) {
     var last = k.last[f];
     if (f === 'Čas') {
-      h += '<div class="fld"><span class="lbl">Čas <span class="mut">h.mm.ss / mm.ss</span></span><input class="big" id="f' + i + '" inputmode="decimal" placeholder="52.30"></div><div class="calc" id="pace"></div>';
+      h += _t('<div class="fld"><span class="lbl">Čas <span class="mut">h.mm.ss / mm.ss</span></span><input class="big" id="f') + i + '" inputmode="decimal" placeholder="52.30"></div><div class="calc" id="pace"></div>';
     } else if (mode === 'BODY') {
-      h += '<div class="fld"><span class="lbl">' + esc(f) + '</span><div class="step"><button data-fs="' + i + '" data-d="-1">−</button>' +
+      h += '<div class="fld"><span class="lbl">' + esc(fieldName(f)) + '</span><div class="step"><button data-fs="' + i + '" data-d="-1">−</button>' +
         '<input id="f' + i + '" inputmode="decimal" placeholder="' + (last != null ? fmtW(last) : '') + '"><button data-fs="' + i + '" data-d="1">+</button></div></div>';
     } else {
-      h += '<div class="fld"><span class="lbl">' + esc(f) + '</span><input class="big" id="f' + i + '" inputmode="' + (f === 'Počet kroků' ? 'numeric' : 'decimal') + '"></div>';
+      h += '<div class="fld"><span class="lbl">' + esc(fieldName(f)) + '</span><input class="big" id="f' + i + '" inputmode="' + (f === 'Počet kroků' ? 'numeric' : 'decimal') + '"></div>';
     }
   });
-  if (mode === 'BODY') h += '<div class="mut">Šedá čísla = poslední hodnota; −/+ od ní začne. Prázdné pole se neuloží.</div>';
-  if (mode !== 'STEPS' && mode !== 'OTHER') h += '<input class="noteIn" id="dNote" placeholder="Poznámka (nepovinné)">';
-  h += '<button class="save" data-dsave="1" data-label="Uložit">Uložit</button></div>';
-  if (mode === 'STEPS') h += chartBox('d-chart', 'Kroky za den (posledních 30 dní)') + stepsCalendar();
+  if (mode === 'BODY') h += _t('<div class="mut">Šedá čísla = poslední hodnota; −/+ od ní začne. Prázdné pole se neuloží.</div>');
+  if (mode !== 'STEPS' && mode !== 'OTHER') h += _t('<input class="noteIn" id="dNote" placeholder="Poznámka (nepovinné)">');
+  h += _t('<button class="save" data-dsave="1" data-label="Uložit">Uložit</button></div>');
+  if (mode === 'STEPS') h += chartBox('d-chart', _t('Kroky za den (posledních 30 dní)')) + stepsCalendar();
   if (mode === 'BODY') h += weightBoxes('d');
   h += recentBox(k);
   el.innerHTML = h;
@@ -1569,9 +1606,9 @@ function renderDaily() {
 function recentBox(k) {
   var h = '';
   if (k.recent.length) {
-    h += '<div class="card"><h3>Poslední záznamy</h3>';
+    h += _t('<div class="card"><h3>Poslední záznamy</h3>');
     k.recent.forEach(function (r) {
-      h += '<div class="it"><div class="clk" data-dedit="' + esc(r.id) + '"><span class="tm">' + esc(r.d) + '</span>' + esc(r.txt) + (r.pending ? '<span class="pend">⏳</span>' : '') + (r.note ? '<i>' + esc(r.note) + '</i>' : '') + '</div>' +
+      h += '<div class="it"><div class="clk" data-dedit="' + esc(r.id) + '"><span class="tm">' + esc(r.d) + '</span>' + esc(LANG !== 'cs' && r.vals ? dailyTxt(k, r.vals) : r.txt) + (r.pending ? '<span class="pend">⏳</span>' : '') + (r.note ? '<i>' + esc(r.note) + '</i>' : '') + '</div>' +
         (r.id ? '<button class="del" data-ddel="' + esc(r.id) + '">×</button>' : '') + '</div>';
     });
     h += '</div>';
@@ -1586,22 +1623,22 @@ function renderOther(el, k) {
     var c = habitCfg(f); if (!c) return;
     if (c.cal) { // jednou denně (ledová sprcha)
       var done = habitOn(dDate, f) > 0;
-      h += '<div class="card"><h2>' + c.icon + ' ' + esc(c.title || shortName(f)) + '</h2>' +
-        '<div class="ln" style="text-align:center;margin:0 0 8px">Dnes: <b>' + (done ? 'hotovo ✔' : 'zatím ne') + '</b></div>' +
-        (done ? '<button class="btn2" style="width:100%" data-hbadd="' + esc(f) + '" data-hbd="-1">Zrušit dnešní zápis</button>'
-              : '<button class="save" style="width:100%;background:#4fc3f7;border-color:#4fc3f7" data-hbadd="' + esc(f) + '" data-hbd="1">' + c.icon + ' ' + esc(c.btn) + ' (+' + c.e + ' ⚡)</button>') +
+      h += '<div class="card"><h2>' + c.icon + ' ' + esc(_t(c.title) || shortName(f)) + '</h2>' +
+        _t('<div class="ln" style="text-align:center;margin:0 0 8px">Dnes: <b>') + (done ? _t('hotovo ✔') : _t('zatím ne')) + '</b></div>' +
+        (done ? '<button class="btn2" style="width:100%" data-hbadd="' + esc(f) + _t('" data-hbd="-1">Zrušit dnešní zápis</button>')
+              : '<button class="save" style="width:100%;background:#4fc3f7;border-color:#4fc3f7" data-hbadd="' + esc(f) + '" data-hbd="1">' + c.icon + ' ' + esc(_t(c.btn)) + ' (+' + c.e + ' ⚡)</button>') +
         '</div>';
       stats += habitCalendar(f, c);
       return;
     }
     var v = habitOn(dDate, f), u = unitOf(f), is = c.iconStep || c.step, all = Math.round(c.max / is), ic = '';
     for (var j = 0; j < all; j++) { var fr = clamp(v / is - j, 0, 1); ic += '<span style="opacity:' + (.25 + .75 * fr) + '">' + c.icon + '</span>'; }
-    h += '<div class="card"><h2>' + c.icon + ' ' + esc(c.title || shortName(f)) + '</h2>' +
-      '<div class="ln" style="text-align:center;margin:6px 0">Dnes: <b data-hbnow="' + esc(f) + '">' + fmtN(v) + '</b> / ' + fmtN(c.max) + ' ' + esc(u) + '</div>' +
+    h += '<div class="card"><h2>' + c.icon + ' ' + esc(_t(c.title) || shortName(f)) + '</h2>' +
+      _t('<div class="ln" style="text-align:center;margin:6px 0">Dnes: <b data-hbnow="') + esc(f) + '">' + fmtN(v) + '</b> / ' + fmtN(c.max) + ' ' + esc(u) + '</div>' +
       '<div style="text-align:center;font-size:22px;letter-spacing:2px;margin:2px 0 8px">' + ic + '</div>' +
-      '<button class="save" style="width:100%" data-hbadd="' + esc(f) + '" data-hbd="1">＋ ' + c.icon + ' ' + esc(c.btn) + ' (' + fmtN(c.step) + ' ' + esc(u) + ')</button>' +
-      '<div class="mut" style="margin:6px 0 2px">⚡ ' + fmtN(c.e, c.e % 1 ? 1 : 0) + ' za každých ' + fmtN(c.step) + ' ' + esc(u) + ', body do ' + fmtN(c.max) + ' ' + esc(u) + ' denně' + (v >= c.max ? ' – dnešní maximum máš ✔' : '') + '.</div></div>';
-    if (f === k.fields[0]) stats = chartBox('d-chart', esc(c.title || shortName(f)) + ' – ' + esc(u) + ' za den (posledních 30 dní)') + stats;
+      '<button class="save" style="width:100%" data-hbadd="' + esc(f) + '" data-hbd="1">＋ ' + c.icon + ' ' + esc(_t(c.btn)) + ' (' + fmtN(c.step) + ' ' + esc(u) + ')</button>' +
+      '<div class="mut" style="margin:6px 0 2px">⚡ ' + fmtN(c.e, c.e % 1 ? 1 : 0) + _t(' za každých ') + fmtN(c.step) + ' ' + esc(u) + _t(', body do ') + fmtN(c.max) + ' ' + esc(u) + _t(' denně') + (v >= c.max ? _t(' – dnešní maximum máš ✔') : '') + '.</div></div>';
+    if (f === k.fields[0]) stats = chartBox('d-chart', esc(_t(c.title) || shortName(f)) + ' – ' + esc(u) + _t(' za den (posledních 30 dní)')) + stats;
   });
   el.innerHTML = h + stats + recentBox(k);
   drawDailyChart();
@@ -1620,7 +1657,7 @@ function addSteps1k() {
   var date = ($('dDate') && $('dDate').value) || DS.today, v = stepsOn(date) + 1000;
   enqueue({ type: 'daily', kind: 'STEPS', date: date, values: { 'Počet kroků': String(v) }, note: '' });
   setDS(DSbase, false); renderDaily();
-  toast('👣 ' + fmtN(v) + ' kroků' + (navigator.onLine === false ? ' – odešle se po připojení' : ''));
+  toast('👣 ' + fmtN(v) + _t(' kroků') + (navigator.onLine === false ? _t(' – odešle se po připojení') : ''));
   if (typeof gameAfterSave === 'function') gameAfterSave();
 }
 /* návyky v zápisu „Ostatní“ (voda…) – nastavení v game.js (HABITS) */
@@ -1638,18 +1675,18 @@ function addHabit(f, dir) {
   var date = ($('dDate') && $('dDate').value) || DS.today, old = habitOn(date, f), v = Math.max(0, old + dir * c.step);
   if (c.cal) v = dir > 0 ? c.max : 0;
   if (v === old) return;
-  if (c.cal && dir < 0 && !confirm('Zrušit zápis: ' + shortName(f) + ' (' + (date === DS.today ? 'dnes' : kLbl(date)) + ')?')) return;
+  if (c.cal && dir < 0 && !confirm(_t('Zrušit zápis: ') + shortName(f) + ' (' + (date === DS.today ? _t('dnes') : kLbl(date)) + ')?')) return;
   var vals = {}; vals[f] = String(v);
   enqueue({ type: 'daily', kind: 'OTHER', date: date, values: vals, note: '' });
   setDS(DSbase, false); renderDaily();
   var pts = dir > 0 && old < c.max ? ' · +' + fmtN(c.e, c.e % 1 ? 1 : 0) + ' ⚡' : '';
   if (c.cal) {
     var sr = habitStreak(f).cur;
-    toast(dir > 0 ? c.icon + ' ' + shortName(f) + ' zapsána' + pts + (sr > 1 ? ' · série ' + sr + ' dní 🔥' : '') : shortName(f) + ' zrušena');
+    toast(dir > 0 ? c.icon + ' ' + shortName(f) + _t(' zapsána') + pts + (sr > 1 ? _t(' · série ') + sr + _t(' dní 🔥') : '') : shortName(f) + _t(' zrušena'));
     if (typeof gameAfterSave === 'function') gameAfterSave();
     return;
   }
-  toast(c.icon + ' ' + fmtN(v) + ' ' + unitOf(f) + pts + (dir > 0 && old >= c.max ? ' (body už jen do ' + fmtN(c.max) + ' ' + unitOf(f) + ')' : '') + (navigator.onLine === false ? ' – odešle se po připojení' : ''));
+  toast(c.icon + ' ' + fmtN(v) + ' ' + unitOf(f) + pts + (dir > 0 && old >= c.max ? _t(' (body už jen do ') + fmtN(c.max) + ' ' + unitOf(f) + ')' : '') + (navigator.onLine === false ? _t(' – odešle se po připojení') : ''));
   if (typeof gameAfterSave === 'function') gameAfterSave();
 }
 /* dny se splněným návykem: { 'yyyy-mm-dd': true } (server + neodeslané zápisy) */
@@ -1677,8 +1714,8 @@ var calYear = 0;
 /* roční kalendář: jedna tečka = jeden den (sloupce = týdny Po–Ne) */
 function habitCalendar(f, c) {
   var st = habitStreak(f);
-  return yearCalendar(st, function (k) { return st.set[k] ? '#4fc3f7' : null; }, c.icon + ' ' + esc(shortName(f)) + ' – série',
-    'Jedna tečka = jeden den. ⚡ ' + c.e + ' za každou sprchu (jednou denně).');
+  return yearCalendar(st, function (k) { return st.set[k] ? '#4fc3f7' : null; }, c.icon + ' ' + esc(shortName(f)) + _t(' – série'),
+    _t('Jedna tečka = jeden den. ⚡ ') + c.e + _t(' za každou sprchu (jednou denně).'));
 }
 /* kroky: den se počítá do série od 5 000 (stejná hranice jako graf) */
 function stepsCalendar() {
@@ -1688,8 +1725,8 @@ function stepsCalendar() {
   keys.forEach(function (k) { if (k && val[k] === undefined) { val[k] = stepsOn(k); if (val[k] >= lim) set[k] = true; } });
   var st = habitStreak(null, set);
   return yearCalendar(st, function (k) { var v = val[k] || 0; return v >= 10000 ? '#2fb866' : v >= lim ? '#1e7a45' : v > 0 ? '#3a4150' : null; },
-    '👣 Kroky – série', 'Jedna tečka = jeden den. Do série se počítá den od ' + fmtN(lim) + ' kroků; jasně zelená = 10 000+, šedá = méně než ' + fmtN(lim) + '.',
-    function (k) { return val[k] ? ' · ' + fmtN(val[k]) + ' kroků' : ''; });
+    _t('👣 Kroky – série'), _t('Jedna tečka = jeden den. Do série se počítá den od ') + fmtN(lim) + _t(' kroků; jasně zelená = 10 000+, šedá = méně než ') + fmtN(lim) + '.',
+    function (k) { return val[k] ? ' · ' + fmtN(val[k]) + _t(' kroků') : ''; });
 }
 function yearCalendar(st, colorOf, title, foot, tipOf) {
   var set = st.set, today = DS.today, ty = +today.slice(0, 4), y = calYear || ty;
@@ -1697,15 +1734,15 @@ function yearCalendar(st, colorOf, title, foot, tipOf) {
   var first = new Date(y, 0, 1), off = (first.getDay() + 6) % 7, nDays = (new Date(y, 1, 29).getDate() === 29 ? 366 : 365);
   var S = 11, R = 4.4, L = 26, T = 19, cols = Math.ceil((off + nDays) / 7), W = L + cols * S, H = T + 7 * S;
   var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" font-size="13" fill="#8b93a5">';
-  ['Po', '', 'St', '', 'Pá', '', 'Ne'].forEach(function (t, i) { if (t) svg += '<text x="0" y="' + (T + i * S + S / 2 + 4.5) + '">' + t + '</text>'; });
-  var MN = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'], cnt = 0;
+  [_t('Po'), '', _t('St'), '', _t('Pá'), '', _t('Ne')].forEach(function (t, i) { if (t) svg += '<text x="0" y="' + (T + i * S + S / 2 + 4.5) + '">' + t + '</text>'; });
+  var MN = [_t('led'), _t('úno'), _t('bře'), _t('dub'), _t('kvě'), _t('čvn'), _t('čvc'), _t('srp'), _t('zář'), _t('říj'), _t('lis'), _t('pro')], cnt = 0;
   for (var i = 0; i < nDays; i++) {
     var d = new Date(y, 0, 1 + i), k = keyOf(d), idx = off + i, cx = L + Math.floor(idx / 7) * S + S / 2, cy = T + (idx % 7) * S + S / 2;
     if (d.getDate() === 1) svg += '<text x="' + (cx - S / 2) + '" y="13">' + MN[d.getMonth()] + '</text>';
     var on = !!set[k], col = colorOf(k), fut = k > today, pz = !on && typeof isPaused === 'function' && isPaused(k); if (on) cnt++;
     if (pz && !col) col = '#4c3f7a';
     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + (col || '#2a2f3a') + '"' + (fut ? ' opacity=".35"' : '') +
-      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + (pz ? ' ⏸ pauza' : '') + (tipOf ? tipOf(k) : '') + '</title></circle>';
+      (k === today ? ' stroke="#e8eaf0" stroke-width="1.2"' : '') + '><title>' + d.getDate() + '. ' + (d.getMonth() + 1) + '.' + (on ? ' ✔' : '') + (pz ? _t(' ⏸ pauza') : '') + (tipOf ? tipOf(k) : '') + '</title></circle>';
   }
   svg += '</svg>';
   var nav = '<span style="display:flex;gap:6px;align-items:center">' +
@@ -1713,9 +1750,9 @@ function yearCalendar(st, colorOf, title, foot, tipOf) {
     (y < ty ? '<span data-calyr="' + (y + 1) + '" style="cursor:pointer;padding:2px 8px">›</span>' : '') + '</span>';
   return '<div class="card"><div class="rh" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span>' + title + '</span>' + nav + '</div>' +
     '<div style="display:flex;gap:8px;text-align:center;margin-bottom:10px">' +
-    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.cur + (st.cur ? ' 🔥' : '') + '</div><div class="mut">aktuální série</div></div>' +
-    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.best + '</div><div class="mut">nejdelší série</div></div>' +
-    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + cnt + '</div><div class="mut">za rok ' + y + '</div></div></div>' +
+    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.cur + (st.cur ? ' 🔥' : '') + _t('</div><div class="mut">aktuální série</div></div>') +
+    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + st.best + _t('</div><div class="mut">nejdelší série</div></div>') +
+    '<div style="flex:1"><div style="font-size:22px;font-weight:700">' + cnt + _t('</div><div class="mut">za rok ') + y + '</div></div></div>' +
     svg + '<div class="mut" style="margin-top:6px">' + foot + '</div></div>';
 }
 function habitSeries(f, days) {
@@ -1742,7 +1779,7 @@ function drawDailyChart() {
   var pend = pendingDaily(mode);
   if (mode === 'STEPS') {
     var ss = stepsSeries(30);
-    drawBars('d-chart', ss.labels, ss.vals, 'kroků', 0, STEP_OPTS);
+    drawBars('d-chart', ss.labels, ss.vals, _t('kroků'), 0, STEP_OPTS);
   } else if (mode === 'OTHER') {
     var f = DS && DS.kinds.OTHER && DS.kinds.OTHER.fields[0], c = f && habitCfg(f);
     if (!c) { $('d-chart').style.display = 'none'; return; }
@@ -1759,7 +1796,7 @@ function updatePace() {
     var v = $('f' + i).value;
     if (f === 'Čas') sec = durSec(v); else if (f.indexOf('km') > -1) km = parseFloat((v || '').replace(',', '.')) || 0;
   });
-  $('pace').textContent = km > 0 && sec > 0 ? 'Tempo ' + fmtPace(sec / 60 / km) + ' /km · ' + fmtN(km / (sec / 3600), 1) + ' km/h' : '';
+  $('pace').textContent = km > 0 && sec > 0 ? _t('Tempo ') + fmtPace(sec / 60 / km) + ' /km · ' + fmtN(km / (sec / 3600), 1) + ' km/h' : '';
 }
 
 function saveD() {
@@ -1769,13 +1806,13 @@ function saveD() {
     var v = (($('f' + i) && $('f' + i).value) || '').trim();
     if (v) { vals[f] = f === 'Čas' ? durNorm(v) : v.replace(/ /g, '').replace(',', '.'); any = true; }
   });
-  if (!any) { toast('Vyplň aspoň jednu hodnotu', true); return; }
-  if (mode === 'RUN' && !(durSec(vals['Čas']) > 0 && parseFloat(vals['Vzdálenost (km)']) > 0)) { toast('Vyplň vzdálenost (např. 5.25) a čas (např. 52.30 nebo 1.05.30)', true); return; }
+  if (!any) { toast(_t('Vyplň aspoň jednu hodnotu'), true); return; }
+  if (mode === 'RUN' && !(durSec(vals['Čas']) > 0 && parseFloat(vals['Vzdálenost (km)']) > 0)) { toast(_t('Vyplň vzdálenost (např. 5.25) a čas (např. 52.30 nebo 1.05.30)'), true); return; }
   lastSave = Date.now();
   var date = $('dDate').value || DS.today;
   enqueue({ type: 'daily', kind: mode, date: date, values: vals, note: $('dNote') ? $('dNote').value.trim() : '' });
   setDS(DSbase, false); renderDaily();
-  toast(navigator.onLine === false ? 'Uloženo v telefonu – odešle se po připojení' : 'Uloženo ✔');
+  toast(navigator.onLine === false ? _t('Uloženo v telefonu – odešle se po připojení') : _t('Uloženo ✔'));
   if (typeof gameAfterSave === 'function') gameAfterSave();
   if (mode === 'RUN') {
     var km = parseFloat(vals['Vzdálenost (km)']), sec = durSec(vals['Čas']);
@@ -1790,7 +1827,7 @@ function kpiTile(v, u, l) {
 
 /* tři grafy hmotnosti (3 měsíce, rok s plánem k cíli, celá historie) – v záložce Tělo (b) i v zápisu (d) */
 function weightBoxes(p) {
-  return chartBox(p + '-w3', 'Hmotnost – poslední 3 měsíce') + chartBox(p + '-wy', 'Hmotnost – poslední rok') + chartBox(p + '-wa', 'Hmotnost – celá historie');
+  return chartBox(p + '-w3', _t('Hmotnost – poslední 3 měsíce')) + chartBox(p + '-wy', _t('Hmotnost – poslední rok')) + chartBox(p + '-wa', _t('Hmotnost – celá historie'));
 }
 function drawWeightTrio(p) {
   var B = ST.body;
@@ -1811,34 +1848,34 @@ function drawWeightTrio(p) {
 }
 function goalCard() {
   var g = ST.body.goal, T0 = todayDN();
-  if (!g) return '<div class="card"><div class="rh"><span>🎯 Cíl hmotnosti</span><button class="chip sm" data-goal="1">Nastavit</button></div>' +
-    '<div class="mut">Nastav cílovou hmotnost a datum – spočítám potřebný denní deficit a ukážu plán v grafu.</div></div>';
+  if (!g) return _t('<div class="card"><div class="rh"><span>🎯 Cíl hmotnosti</span><button class="chip sm" data-goal="1">Nastavit</button></div>') +
+    _t('<div class="mut">Nastav cílovou hmotnost a datum – spočítám potřebný denní deficit a ukážu plán v grafu.</div></div>');
   var gx = kDay(g.date), sx = kDay(g.setOn), left = gx - T0, c0 = goalCalc(+g.start, +g.weight, gx - sx);
-  var h = '<div class="card"><div class="rh"><span>🎯 ' + fmtN(g.weight, 1) + ' kg do ' + kLbl(g.date, true) + '</span><button class="chip sm" data-goal="1">Upravit</button></div>' +
-    '<div class="ln">' + (left > 0 ? 'Zbývá ' + pl(left, 'den', 'dny', 'dní') : left === 0 ? 'Termín je dnes' : 'Termín uplynul') + '</div>' +
-    '<div class="ln">Plán od ' + kLbl(g.setOn) + ' (' + fmtN(g.start, 1) + ' kg): ' + goalCalcTxt(c0) + '</div>';
+  var h = '<div class="card"><div class="rh"><span>🎯 ' + fmtN(g.weight, 1) + _t(' kg do ') + kLbl(g.date, true) + _t('</span><button class="chip sm" data-goal="1">Upravit</button></div>') +
+    '<div class="ln">' + (left > 0 ? _t('Zbývá ') + pl(left, _t('den'), _t('dny'), _t('dní')) : left === 0 ? _t('Termín je dnes') : _t('Termín uplynul')) + '</div>' +
+    _t('<div class="ln">Plán od ') + kLbl(g.setOn) + ' (' + fmtN(g.start, 1) + ' kg): ' + goalCalcTxt(c0) + '</div>';
   var cur = currentWeight();
   if (cur !== null && left > 0 && T0 > sx) { // v den nastavení by to jen opakovalo plán
     var plan = +g.start + (g.weight - g.start) * Math.min(1, Math.max(0, (T0 - sx) / (gx - sx)));
     var diff = cur - plan, lose = g.weight < g.start;
     var good = lose ? diff <= 0.05 : diff >= -0.05;
-    h += '<div class="ln">Podle plánu dnes ' + fmtN(plan, 1) + ' kg · teď <b>' + fmtN(cur, 1) + ' kg</b> ' +
-      (Math.abs(diff) < 0.05 ? '<span class="up">přesně podle plánu</span>' : '<span class="' + (good ? 'up' : 'down') + '">(' + (diff > 0 ? '+' : '−') + fmtN(Math.abs(diff), 1) + ' kg)</span>') + '</div>' +
-      '<div class="ln">Odteď potřeba: ' + goalCalcTxt(goalCalc(cur, +g.weight, left)) + '</div>';
+    h += _t('<div class="ln">Podle plánu dnes ') + fmtN(plan, 1) + _t(' kg · teď <b>') + fmtN(cur, 1) + ' kg</b> ' +
+      (Math.abs(diff) < 0.05 ? _t('<span class="up">přesně podle plánu</span>') : '<span class="' + (good ? 'up' : 'down') + '">(' + (diff > 0 ? '+' : '−') + fmtN(Math.abs(diff), 1) + ' kg)</span>') + '</div>' +
+      _t('<div class="ln">Odteď potřeba: ') + goalCalcTxt(goalCalc(cur, +g.weight, left)) + '</div>';
   }
   return h + '</div>';
 }
 function openGoal() {
   var g = ST && ST.body && ST.body.goal, start = currentWeight();
-  if (start === null) { toast('Nejdřív zapiš aspoň jednu hmotnost', true); return; }
+  if (start === null) { toast(_t('Nejdřív zapiš aspoň jednu hmotnost'), true); return; }
   var def = g ? g.date : dnKey(todayDN() + 90), w = g ? g.weight : Math.round((start - 3) * 2) / 2;
   EDIT = { kind: 'goal', start: start };
-  openModal('<h2>🎯 Cíl hmotnosti</h2><div class="mut">Výchozí hmotnost: <b>' + fmtN(start, 1) + ' kg</b> (7denní průměr k dnešku)</div>' +
-    '<div class="fld"><span class="lbl">Do kdy</span><input type="date" id="gDate" class="big" style="width:180px;font-size:17px;color-scheme:dark" value="' + def + '"></div>' +
-    stepper('gW', fmtW(w), 0.5, 'Cílová hmotnost (kg)') +
+  openModal(_t('<h2>🎯 Cíl hmotnosti</h2><div class="mut">Výchozí hmotnost: <b>') + fmtN(start, 1) + _t(' kg</b> (7denní průměr k dnešku)</div>') +
+    _t('<div class="fld"><span class="lbl">Do kdy</span><input type="date" id="gDate" class="big" style="width:180px;font-size:17px;color-scheme:dark" value="') + def + '"></div>' +
+    stepper('gW', fmtW(w), 0.5, _t('Cílová hmotnost (kg)')) +
     '<div class="card" style="margin:10px 0 0" id="gCalc"></div>' +
-    '<div class="mbtns"><button class="save" data-goalsave="1">Uložit cíl</button>' + (g ? '<button class="btn2 red" data-goaldel="1">Smazat cíl</button>' : '') +
-    '<button class="btn2" data-close="1">Zrušit</button></div>');
+    _t('<div class="mbtns"><button class="save" data-goalsave="1">Uložit cíl</button>') + (g ? _t('<button class="btn2 red" data-goaldel="1">Smazat cíl</button>') : '') +
+    _t('<button class="btn2" data-close="1">Zrušit</button></div>'));
   gUpdate();
 }
 function gVals() {
@@ -1848,7 +1885,7 @@ function gVals() {
 function gUpdate() {
   if (!$('gCalc')) return;
   var v = gVals();
-  $('gCalc').innerHTML = isNaN(v.weight) ? 'Zadej cílovou hmotnost.' : goalCalcTxt(goalCalc(EDIT.start, v.weight, v.days));
+  $('gCalc').innerHTML = isNaN(v.weight) ? _t('Zadej cílovou hmotnost.') : goalCalcTxt(goalCalc(EDIT.start, v.weight, v.days));
 }
 function setGoal(goal) {
   enqueue({ type: 'goal', goal: goal });
@@ -1859,17 +1896,17 @@ function setGoal(goal) {
 
 function renderBd() {
   var B = ST.body, h = REFRESH + '<div class="kpis" style="clear:both">';
-  h += kpiTile(B.avg7 != null ? fmtN(B.avg7, 1) : '–', 'kg', 'Hmotnost – 7denní Ø');
-  h += kpiTile(B.change30 != null ? (B.change30 > 0 ? '+' : '') + fmtN(B.change30, 1) : '–', 'kg', 'Změna za 30 dní');
+  h += kpiTile(B.avg7 != null ? fmtN(B.avg7, 1) : '–', 'kg', _t('Hmotnost – 7denní Ø'));
+  h += kpiTile(B.change30 != null ? (B.change30 > 0 ? '+' : '') + fmtN(B.change30, 1) : '–', 'kg', _t('Změna za 30 dní'));
   B.metrics.slice(1).forEach(function (m, i) {
     var l = B.last[i + 1];
     h += kpiTile(l ? fmtN(l.v, 1) : '–', unitOf(m), shortName(m) + (l ? ' · ' + l.d : ''));
   });
   var s7 = ST.kpi[4];
-  h += kpiTile(typeof s7.v === 'number' ? fmtN(s7.v) : '–', '', 'Ø kroky za 7 dní');
+  h += kpiTile(typeof s7.v === 'number' ? fmtN(s7.v) : '–', '', _t('Ø kroky za 7 dní'));
   h += '</div>' + goalCard() + weightBoxes('b');
-  B.metrics.slice(1).forEach(function (m, i) { h += chartBox('b-m' + (i + 1), m + ' – celá historie'); });
-  h += chartBox('b-sd', 'Kroky za den (posledních 35 dní)') + chartBox('b-sw', 'Kroky – Ø za den (po týdnech)');
+  B.metrics.slice(1).forEach(function (m, i) { h += chartBox('b-m' + (i + 1), fieldName(m) + _t(' – celá historie')); });
+  h += chartBox('b-sd', _t('Kroky za den (posledních 35 dní)')) + chartBox('b-sw', _t('Kroky – Ø za den (po týdnech)'));
   $('v-bd').innerHTML = h;
   drawWeightTrio('b');
   var T0 = todayDN();
@@ -1881,8 +1918,8 @@ function renderBd() {
       unitOf(m), 1, null, rr.map(function (r) { return r.x; }), { xMin: rr.length ? Math.min(rr[0].x, T0 - 7) : T0 - 7, xMax: T0, dotR: rr.length > 150 ? 2 : 3 });
   });
   var ss = stepsSeries(35);
-  drawBars('b-sd', ss.labels, ss.vals, 'kroků', 0, STEP_OPTS);
-  drawBars('b-sw', ST.weeks.map(function (w) { return w.w; }), ST.weeks.map(function (w) { return w.steps; }), 'kroků', 0);
+  drawBars('b-sd', ss.labels, ss.vals, _t('kroků'), 0, STEP_OPTS);
+  drawBars('b-sw', ST.weeks.map(function (w) { return w.w; }), ST.weeks.map(function (w) { return w.steps; }), _t('kroků'), 0);
 }
 
 /* ---------- podobné běhy: délka i převýšení se liší nejvýš o 5 % (převýšení aspoň o 10 m) ---------- */
@@ -1908,60 +1945,60 @@ function runGroups(all) {
 }
 function paceDiff(a, b) {
   var d = Math.round((a - b) * 60);
-  if (Math.abs(d) < 1) return 'stejně';
-  return '<span class="' + (d < 0 ? 'up' : 'down') + '">o ' + fmtPace(Math.abs(d) / 60) + ' /km ' + (d < 0 ? 'rychleji' : 'pomaleji') + '</span>';
+  if (Math.abs(d) < 1) return _t('stejně');
+  return '<span class="' + (d < 0 ? 'up' : 'down') + '">' + _t('o ') + fmtPace(Math.abs(d) / 60) + ' /km ' + (d < 0 ? _t('rychleji') : _t('pomaleji')) + '</span>';
 }
 function openRunCompare(r) {
   var all = runsAll(), same = function (x) { return x.k === r.k && x.km === r.km && x.sec === r.sec; };
   var sim = all.filter(function (x) { return !same(x) && x.pace && runMatch(r, x); });
-  var h = '<h2>🏃 ' + (r.isNew ? 'Běh uložen' : 'Běh ' + esc(r.dl)) + '</h2><div class="mut">' + fmtN(r.km, 2) + ' km · ' + fmtDur(r.sec) + ' · ' +
+  var h = '<h2>🏃 ' + (r.isNew ? _t('Běh uložen') : _t('Běh ') + esc(r.dl)) + '</h2><div class="mut">' + fmtN(r.km, 2) + ' km · ' + fmtDur(r.sec) + ' · ' +
     fmtPace(r.pace) + ' /km' + (r.elev ? ' · ↗ ' + fmtN(r.elev) + ' m' : '') + '</div>';
-  if (!r.pace) h += '<div class="mut" style="margin-top:12px">Chybí čas, tempo nejde porovnat.</div>';
-  else if (!sim.length) h += '<div class="mut" style="margin-top:12px">Zatím žádný podobný běh (délka a převýšení ±5 %).</div>';
+  if (!r.pace) h += _t('<div class="mut" style="margin-top:12px">Chybí čas, tempo nejde porovnat.</div>');
+  else if (!sim.length) h += _t('<div class="mut" style="margin-top:12px">Zatím žádný podobný běh (délka a převýšení ±5 %).</div>');
   else {
     var paces = sim.map(function (x) { return x.pace; }).concat([r.pace]).sort(function (a, b) { return a - b; });
     var rank = paces.indexOf(r.pace) + 1, avg = sim.reduce(function (a, x) { return a + x.pace; }, 0) / sim.length;
     var best = sim.slice().sort(function (a, b) { return a.pace - b.pace; })[0];
     var before = sim.filter(function (x) { return x.k <= r.k; }), last = before[before.length - 1];
-    h += '<div class="kpi3"><div class="kpi"><div class="kv">' + rank + '.</div><div class="kl">z ' + paces.length + ' podobných</div></div>' +
-      '<div class="kpi"><div class="kv">' + fmtPace(avg) + '</div><div class="kl">Ø tempo</div></div>' +
-      '<div class="kpi"><div class="kv">' + fmtPace(best.pace) + '</div><div class="kl">nejlepší</div></div></div>' +
-      '<div class="ln">Proti průměru: <b>' + paceDiff(r.pace, avg) + '</b></div>' +
-      (last ? '<div class="ln">Proti minulému (' + esc(last.dl) + '): <b>' + paceDiff(r.pace, last.pace) + '</b></div>' : '') +
-      '<div class="ln">Proti nejlepšímu (' + esc(best.dl) + '): <b>' + paceDiff(r.pace, best.pace) + '</b></div>' +
-      '<h3 style="margin-top:14px">Podobné běhy</h3>';
+    h += '<div class="kpi3"><div class="kpi"><div class="kv">' + rank + _t('.</div><div class="kl">z ') + paces.length + _t(' podobných</div></div>') +
+      '<div class="kpi"><div class="kv">' + fmtPace(avg) + _t('</div><div class="kl">Ø tempo</div></div>') +
+      '<div class="kpi"><div class="kv">' + fmtPace(best.pace) + _t('</div><div class="kl">nejlepší</div></div></div>') +
+      _t('<div class="ln">Proti průměru: <b>') + paceDiff(r.pace, avg) + '</b></div>' +
+      (last ? _t('<div class="ln">Proti minulému (') + esc(last.dl) + '): <b>' + paceDiff(r.pace, last.pace) + '</b></div>' : '') +
+      _t('<div class="ln">Proti nejlepšímu (') + esc(best.dl) + '): <b>' + paceDiff(r.pace, best.pace) + '</b></div>' +
+      _t('<h3 style="margin-top:14px">Podobné běhy</h3>');
     sim.slice(-10).reverse().forEach(function (x) {
       h += '<div class="it"><div><span class="tm">' + esc(x.dl) + '</span>' + fmtN(x.km, 2) + ' km · ' + fmtDur(x.sec) + ' · <b>' + fmtPace(x.pace) + ' /km</b>' +
         (x.elev ? ' · ↗ ' + fmtN(x.elev) + ' m' : '') + '</div></div>';
     });
   }
-  h += '<div class="mbtns"><button class="save" data-close="1">Hotovo</button></div>';
+  h += _t('<div class="mbtns"><button class="save" data-close="1">Hotovo</button></div>');
   openModal(h);
 }
 
 function renderRn() {
   if (rnG) { renderRunGroup(); return; }
   var R = ST.run, h = REFRESH + '<div class="kpis" style="clear:both">';
-  h += kpiTile(fmtN(R.kmMonth, 1), 'km', 'Tento měsíc');
-  h += kpiTile(fmtN(R.kmYear, 1), 'km', 'Letos · ' + R.runsYear + ' běhů');
-  h += kpiTile(R.longest ? fmtN(R.longest, 1) : '–', 'km', 'Nejdelší běh');
-  h += kpiTile(R.bestPace ? fmtPace(R.bestPace) : '–', '/km', 'Nejrychlejší tempo');
-  h += '</div>' + chartBox('r-km', 'Naběháno za týden (km)') + chartBox('r-pace', 'Tempo jednotlivých běhů (min/km, níž = rychleji)') + chartBox('r-el', 'Převýšení za týden (m)');
+  h += kpiTile(fmtN(R.kmMonth, 1), 'km', _t('Tento měsíc'));
+  h += kpiTile(fmtN(R.kmYear, 1), 'km', _t('Letos · ') + R.runsYear + _t(' běhů'));
+  h += kpiTile(R.longest ? fmtN(R.longest, 1) : '–', 'km', _t('Nejdelší běh'));
+  h += kpiTile(R.bestPace ? fmtPace(R.bestPace) : '–', '/km', _t('Nejrychlejší tempo'));
+  h += '</div>' + chartBox('r-km', _t('Naběháno za týden (km)')) + chartBox('r-pace', _t('Tempo jednotlivých běhů (min/km, níž = rychleji)')) + chartBox('r-el', _t('Převýšení za týden (m)'));
   RG = runGroups(runsAll());
   if (RG.length) {
-    h += '<div class="card"><h3>Podobné běhy</h3><div class="mut">Skupiny běhů s délkou a převýšením ±5 %</div>';
+    h += _t('<div class="card"><h3>Podobné běhy</h3><div class="mut">Skupiny běhů s délkou a převýšením ±5 %</div>');
     RG.forEach(function (g, i) {
       var km = g.runs.reduce(function (a, x) { return a + x.km; }, 0) / g.runs.length;
       var el = g.runs.reduce(function (a, x) { return a + (x.elev || 0); }, 0) / g.runs.length;
       var p = g.runs.filter(function (x) { return x.pace; }), best = p.slice().sort(function (a, b) { return a.pace - b.pace; })[0], last = g.runs[g.runs.length - 1];
       h += '<div class="it clk" data-rgrp="' + i + '"><div><b>≈ ' + fmtN(km, 1) + ' km' + (el >= 5 ? ' · ↗ ' + fmtN(el) + ' m' : '') + '</b>' +
-        '<div class="mut">' + g.runs.length + '× · nejlepší ' + (best ? fmtPace(best.pace) : '–') + ' · poslední ' + (last.pace ? fmtPace(last.pace) : '–') + ' (' + esc(last.dl) + ')</div></div><span class="mut">›</span></div>';
+        '<div class="mut">' + g.runs.length + _t('× · nejlepší ') + (best ? fmtPace(best.pace) : '–') + _t(' · poslední ') + (last.pace ? fmtPace(last.pace) : '–') + ' (' + esc(last.dl) + ')</div></div><span class="mut">›</span></div>';
     });
     h += '</div>';
   }
   var all = runsAll();
-  h += '<div class="card"><h3>Běhy</h3><div class="mut">Ťukni na běh pro srovnání s podobnými.</div>';
-  if (!R.list.length) h += '<div class="mut">Zatím žádný běh.</div>';
+  h += _t('<div class="card"><h3>Běhy</h3><div class="mut">Ťukni na běh pro srovnání s podobnými.</div>');
+  if (!R.list.length) h += _t('<div class="mut">Zatím žádný běh.</div>');
   all.slice(-60).reverse().forEach(function (r) {
     h += '<div class="it clk" data-rcmp="' + r.i + '"><div><span class="tm">' + esc(r.dl) + '</span><b>' + fmtN(r.km, 2) + ' km</b> · ' + fmtDur(r.sec) +
       ' · ' + fmtPace(r.pace) + ' /km' + (r.elev ? ' · ↗ ' + fmtN(r.elev) + ' m' : '') + (r.note ? '<i>' + esc(r.note) + '</i>' : '') + '</div></div>';
@@ -1971,22 +2008,22 @@ function renderRn() {
   var wl = ST.weeks.map(function (w) { return w.w; });
   drawBars('r-km', wl, ST.weeks.map(function (w) { return w.km; }), 'km', 1);
   var rr = R.list.slice(0, 30).reverse().filter(function (r) { return r.pace; });
-  drawLines('r-pace', rr.map(function (r) { return r.d; }), [{ name: 'Tempo', color: '#4a8fe8', vals: rr.map(function (r) { return r.pace; }), line: true, dots: true }], '/km', 2, fmtPace);
+  drawLines('r-pace', rr.map(function (r) { return r.d; }), [{ name: _t('Tempo'), color: '#4a8fe8', vals: rr.map(function (r) { return r.pace; }), line: true, dots: true }], '/km', 2, fmtPace);
   drawBars('r-el', wl, ST.weeks.map(function (w) { return w.elev; }), 'm', 0);
 }
 
 function renderRunGroup() {
   var g = rnG, runs = g.runs.filter(function (x) { return x.pace; });
   var km = g.runs.reduce(function (a, x) { return a + x.km; }, 0) / g.runs.length;
-  var h = '<button class="back" data-rback="1">‹ Všechny běhy</button><h2>≈ ' + fmtN(km, 1) + ' km · ' + pl(g.runs.length, 'běh', 'běhy', 'běhů') + '</h2>' +
-    chartBox('r-gp', 'Tempo v čase (min/km, níž = rychleji)') + '<div class="card"><h3>Běhy</h3>';
+  var h = _t('<button class="back" data-rback="1">‹ Všechny běhy</button><h2>≈ ') + fmtN(km, 1) + ' km · ' + pl(g.runs.length, _t('běh'), _t('běhy'), _t('běhů')) + '</h2>' +
+    chartBox('r-gp', _t('Tempo v čase (min/km, níž = rychleji)')) + _t('<div class="card"><h3>Běhy</h3>');
   g.runs.slice().reverse().forEach(function (r) {
     h += '<div class="it clk" data-rcmp="' + r.i + '"><div><span class="tm">' + esc(r.dl) + '</span><b>' + fmtPace(r.pace) + ' /km</b> · ' + fmtN(r.km, 2) + ' km · ' + fmtDur(r.sec) +
       (r.elev ? ' · ↗ ' + fmtN(r.elev) + ' m' : '') + (r.note ? '<i>' + esc(r.note) + '</i>' : '') + '</div></div>';
   });
   h += '</div>';
   $('v-rn').innerHTML = h;
-  drawLines('r-gp', runs.map(function (r) { return r.dl.replace(/ [0-9]{4}$/, ''); }), [{ name: 'Tempo', color: '#4a8fe8', vals: runs.map(function (r) { return r.pace; }), line: true, dots: true }], '/km', 2, fmtPace);
+  drawLines('r-gp', runs.map(function (r) { return r.dl.replace(/ [0-9]{4}$/, ''); }), [{ name: _t('Tempo'), color: '#4a8fe8', vals: runs.map(function (r) { return r.pace; }), line: true, dots: true }], '/km', 2, fmtPace);
 }
 
 /* ======================= OVLÁDÁNÍ ======================= */
@@ -2020,8 +2057,8 @@ document.addEventListener('click', function (ev) {
   if (d.tfcancel) { tfCancel(); return; }
   if (d.tfstop) { tfStop(); return; }
   if (d.tfok) { tfSave(TF.target); return; }
-  if (d.tfless) { TF.phase = 'adjust'; TF.lessMode = true; TF.val = 5; TF.title = 'O kolik sekund méně?'; renderTF(true); return; }
-  if (d.tfdrop) { closeModal(); toast('Nezapočítáno'); return; }
+  if (d.tfless) { TF.phase = 'adjust'; TF.lessMode = true; TF.val = 5; TF.title = _t('O kolik sekund méně?'); renderTF(true); return; }
+  if (d.tfdrop) { closeModal(); toast(_t('Nezapočítáno')); return; }
   if (d.tfsave) { tfSave(tfResult()); return; }
   if (d.st) {
     var el = $(d.st), v = parseFloat((el.value || '0').replace(',', '.')) || 0;
@@ -2034,12 +2071,12 @@ document.addEventListener('click', function (ev) {
   if (d.goal) { openGoal(); return; }
   if (d.goalsave) {
     var gv = gVals();
-    if (!(gv.days > 0)) { toast('Vyber datum v budoucnu', true); return; }
-    if (!(gv.weight > 0)) { toast('Zadej cílovou hmotnost', true); return; }
+    if (!(gv.days > 0)) { toast(_t('Vyber datum v budoucnu'), true); return; }
+    if (!(gv.weight > 0)) { toast(_t('Zadej cílovou hmotnost'), true); return; }
     setGoal({ date: gv.date, weight: gv.weight, setOn: dnKey(todayDN()), start: Math.round(EDIT.start * 10) / 10 });
-    toast('Cíl uložen ✔'); return;
+    toast(_t('Cíl uložen ✔')); return;
   }
-  if (d.goaldel) { if (confirm('Smazat cíl hmotnosti?')) { setGoal(null); toast('Cíl smazán'); } return; }
+  if (d.goaldel) { if (confirm(_t('Smazat cíl hmotnosti?'))) { setGoal(null); toast(_t('Cíl smazán')); } return; }
   if (d.eband !== undefined) { $('eBand').value = d.eband; return; }
   if (d.ewarm) { EDIT.warm = !EDIT.warm; $('eWarm').className = 'warmtg' + (EDIT.warm ? ' on' : ''); return; }
   if (d.dset) { openSetEdit(d.dset); return; }
@@ -2051,12 +2088,12 @@ document.addEventListener('click', function (ev) {
   }
   if (d.msave) {
     enqueue({ type: 'meta', ex: ex, mtype: EDIT.type, dur: parseInt($('mDur').value, 10) || 30 });
-    closeModal(); derive(); selectEx(ex); toast('Uloženo ✔');
+    closeModal(); derive(); selectEx(ex); toast(_t('Uloženo ✔'));
     return;
   }
   if (d.pq) { closeModal(); if (d.pq === 'end') endWorkout(); else { run = null; store('run', ''); render(); } return; }
   if (d.tab) { showTab(d.tab); return; }
-  if (d.refresh) { toast('Obnovuji…'); loadStats(function () { renderTab(); toast('Aktuální ✔'); }); return; }
+  if (d.refresh) { toast(_t('Obnovuji…')); loadStats(function () { renderTab(); toast(_t('Aktuální ✔')); }); return; }
   if (d.exd !== undefined) {
     var name = d.exd;
     if (ST.exDays && ST.exDays[name]) { exD = { ex: name, days: ST.exDays[name] }; renderExDetail(); window.scrollTo(0, 0); }
@@ -2080,8 +2117,8 @@ document.addEventListener('click', function (ev) {
   if (d.dsave) { saveD(); return; }
   if (d.step1k) { addSteps1k(); return; }
   if (d.hbadd) { addHabit(d.hbadd, +d.hbd); return; }
-  if (d.ddel) { if (confirm('Smazat tento záznam?')) { removeOrQueue(d.ddel, { type: 'delDaily', kind: mode, id: d.ddel }); setDS(DSbase, false); renderDaily(); } return; }
-  if (d.drop) { if (confirm('Opravdu zahodit tento neodeslaný záznam?')) { OB.shift(); saveOB(); derive(); render(); setDS(DSbase, false); if (mode !== 'TR') renderDaily(); flush(); } return; }
+  if (d.ddel) { if (confirm(_t('Smazat tento záznam?'))) { removeOrQueue(d.ddel, { type: 'delDaily', kind: mode, id: d.ddel }); setDS(DSbase, false); renderDaily(); } return; }
+  if (d.drop) { if (confirm(_t('Opravdu zahodit tento neodeslaný záznam?'))) { OB.shift(); saveOB(); derive(); render(); setDS(DSbase, false); if (mode !== 'TR') renderDaily(); flush(); } return; }
   if (d.retry) { if (OB[0]) OB[0].err = ''; flush(); return; }
   if (!S) return;
   /* --- plány --- */
@@ -2098,7 +2135,7 @@ document.addEventListener('click', function (ev) {
   if (d.pwarm !== undefined) { readEditor(); var pw = planEdit.steps[+d.pwarm]; pw.w = !pw.w; renderPlanEditor(); return; }
   if (d.pround) {
     readEditor();
-    if (!planEdit.sel.length) { toast('Nejdřív vyber cviky pro kolo', true); return; }
+    if (!planEdit.sel.length) { toast(_t('Nejdřív vyber cviky pro kolo'), true); return; }
     for (var rr = 0; rr < (planEdit.rounds || 3); rr++) planEdit.sel.forEach(function (e) { planEdit.steps.push(d.pround === 'w' ? { ex: e, t: null, w: true } : { ex: e, t: null }); });
     planEdit.sel = []; renderPlanEditor(); return;
   }
@@ -2111,25 +2148,25 @@ document.addEventListener('click', function (ev) {
   }
   if (d.psave) {
     readEditor();
-    if (!planEdit.name.trim()) { toast('Zadej název plánu', true); return; }
-    if (!planEdit.steps.length) { toast('Přidej aspoň jeden krok', true); return; }
+    if (!planEdit.name.trim()) { toast(_t('Zadej název plánu'), true); return; }
+    if (!planEdit.steps.length) { toast(_t('Přidej aspoň jeden krok'), true); return; }
     enqueue({ type: 'plan', plan: { id: planEdit.id, name: planEdit.name.trim(), steps: planEdit.steps.map(function (x) { var o = { ex: x.ex, t: x.t || null }; if (x.w) o.w = true; return o; }) } });
-    planEdit = null; derive(); renderPlans(); toast('Plán uložen ✔'); return;
+    planEdit = null; derive(); renderPlans(); toast(_t('Plán uložen ✔')); return;
   }
-  if (d.pdel) { if (confirm('Smazat plán „' + planEdit.name + '“?')) { enqueue({ type: 'delPlan', id: planEdit.id }); planEdit = null; derive(); renderPlans(); } return; }
+  if (d.pdel) { if (confirm(_t('Smazat plán „') + planEdit.name + _t('“?'))) { enqueue({ type: 'delPlan', id: planEdit.id }); planEdit = null; derive(); renderPlans(); } return; }
   if (d.pcancel) { planEdit = null; renderPlans(); return; }
   if (d.pprev) { gotoStep(run.idx - 1); return; }
   if (d.pskip) { gotoStep(run.idx + 1); return; }
   if (d.pstop) {
-    openModal('<h2>Ukončit plán?</h2><div class="mut">Uložené sety zůstanou.</div><div class="mbtns">' +
-      '<button class="save" data-pq="end">Ukončit workout a ukázat souhrn</button><button class="btn2" data-pq="leave">Jen opustit plán</button>' +
-      '<button class="btn2" data-close="1">Pokračovat v plánu</button></div>');
+    openModal(_t('<h2>Ukončit plán?</h2><div class="mut">Uložené sety zůstanou.</div><div class="mbtns">') +
+      _t('<button class="save" data-pq="end">Ukončit workout a ukázat souhrn</button><button class="btn2" data-pq="leave">Jen opustit plán</button>') +
+      _t('<button class="btn2" data-close="1">Pokračovat v plánu</button></div>'));
     return;
   }
   /* --- trénink --- */
   if (d.wend) { endWorkout(); return; }
   if (d.band !== undefined) { curBand = d.band; renderBands(); return; }
-  if (d.bandnew) { var bn = prompt('Název gumy (např. červená, 25 kg):'); if (bn && bn.trim()) { curBand = bn.trim(); renderBands(); } return; }
+  if (d.bandnew) { var bn = prompt(_t('Název gumy (např. červená, 25 kg):')); if (bn && bn.trim()) { curBand = bn.trim(); renderBands(); } return; }
   if (d.exmeta) { openExMeta(); return; }
   if (d.warm) { // rozcvička bývá bez závaží → váhu dočasně schovej
     curWarm = !curWarm;
@@ -2146,7 +2183,7 @@ document.addEventListener('click', function (ev) {
   if (d.r) { $('reps').value = Math.max(1, (parseInt($('reps').value, 10) || 0) + parseInt(d.r, 10)); return; }
   if (d.w) { var x = parseW() + parseFloat(d.w); $('w').value = x > 0 ? fmtW(x) : ''; return; }
   if (b.id === 'save') { save(); return; }
-  if (d.del) { if (confirm('Smazat tento set?')) { removeOrQueue(d.del, { type: 'delSet', id: d.del }); derive(); render(); } return; }
+  if (d.del) { if (confirm(_t('Smazat tento set?'))) { removeOrQueue(d.del, { type: 'delSet', id: d.del }); derive(); render(); } return; }
   if (d.tg) { target = +d.tg; store('target', target); beeped = !lastSetAt || (Date.now() + off - lastSetAt) / 1000 >= target; renderTargets(); if (run) renderPlanRun(); else if (plansView && !planEdit) renderPlans(); return; }
 });
 /* smazání: neodeslaný záznam jen vyřadíme z fronty, uložený smažeme na serveru */
@@ -2154,7 +2191,7 @@ function removeOrQueue(id, delItem) {
   var i = OB.findIndex ? OB.findIndex(function (x) { return x.qid === id && (x.type === 'set' || x.type === 'daily'); }) : -1;
   if (i > 0 || (i === 0 && !syncing)) { OB.splice(i, 1); saveOB(); }
   else enqueue(delItem);
-  toast('Smazáno');
+  toast(_t('Smazáno'));
 }
 function refreshAll() {
   if (navigator.onLine === false) return;
@@ -2193,7 +2230,7 @@ OB.forEach(function (x) { x.err = ''; });
   try { var x = load('S'); if (x) setState(JSON.parse(x), false); } catch (e) {}
 })();
 google.script.run.withSuccessHandler(function (st) { setState(st, true); }).withFailureHandler(function () {
-  if (!Sbase) $('exs').innerHTML = '<div class="mut">Bez připojení a zatím bez uložené kopie. Otevři aplikaci jednou online.</div>';
+  if (!Sbase) $('exs').innerHTML = _t('<div class="mut">Bez připojení a zatím bez uložené kopie. Otevři aplikaci jednou online.</div>');
   renderSync();
 }).getAppState();
 call('getDailyState', [], function (r) { setDS(r, true); if (mode !== 'TR') renderDaily(); }, true);
@@ -2203,18 +2240,18 @@ flush();
 /* herní systém je v souboru game.js */
 /* ---------- první spuštění: propojení se serverem ---------- */
 function openSetup() {
-  openModal('<h2>Propojení se serverem</h2><div class="mut">Nejjednodušší je otevřít <b>instalační odkaz</b> z listu „Nastavení“ v tabulce (buňka A10). ' +
-    'Případně vlož údaje ručně:</div>' +
-    '<input class="noteIn" id="cfgU" placeholder="Adresa serveru (končí /exec)" value="' + esc(FL_CFG.u || '') + '">' +
-    '<input class="noteIn" id="cfgK" placeholder="Klíč" value="' + esc(FL_CFG.k || '') + '">' +
-    '<div class="mbtns"><button class="save" data-cfgsave="1">Uložit a připojit</button>' + (FL_CFG.u ? '<button class="btn2" data-close="1">Zavřít</button>' : '') + '</div>');
+  openModal(_t('<h2>Propojení se serverem</h2><div class="mut">Nejjednodušší je otevřít <b>instalační odkaz</b> z listu „Nastavení“ v tabulce (buňka A10). ') +
+    _t('Případně vlož údaje ručně:</div>') +
+    _t('<input class="noteIn" id="cfgU" placeholder="Adresa serveru (končí /exec)" value="') + esc(FL_CFG.u || '') + '">' +
+    _t('<input class="noteIn" id="cfgK" placeholder="Klíč" value="') + esc(FL_CFG.k || '') + '">' +
+    _t('<div class="mbtns"><button class="save" data-cfgsave="1">Uložit a připojit</button>') + (FL_CFG.u ? _t('<button class="btn2" data-close="1">Zavřít</button>') : '') + '</div>');
 }
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-cfgsave],[data-cfgopen]');
   if (!b) return;
   if (b.dataset.cfgopen) { openSetup(); return; }
   var u = ($('cfgU').value || '').trim(), k = ($('cfgK').value || '').trim();
-  if (!/^https:[/][/]script[.]google[.]com[/]/.test(u) || !k) { toast('Vyplň adresu serveru i klíč', true); return; }
+  if (!/^https:[/][/]script[.]google[.]com[/]/.test(u) || !k) { toast(_t('Vyplň adresu serveru i klíč'), true); return; }
   try { localStorage.setItem('fl_cfg', JSON.stringify({ u: u, k: k })); } catch (e) {}
   location.reload();
 });
