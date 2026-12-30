@@ -1394,7 +1394,7 @@ function zlGo(v) {
 function zlSkinChanged() {
   if (zlOn()) gView = 'vyp'; // přepínač vzhledu je tady na Výpravě
   $('v-ov').innerHTML = ''; // ať v dokumentu nezůstane druhý graf g-tot
-  zlMark();
+  zlMark(); zlEmo(document.body);
   window.scrollTo(0, 0);
 }
 /* Přehled: Pohyb celkem se stěhuje sem z Výzev */
@@ -1408,6 +1408,35 @@ function zlI(k) { return '<span class="zli z-' + k + '"></span>'; }
 /* malované ikony (art/icons.webp) místo emoji v hlavičkách karet; ostatní emoji zůstávají */
 var ZL_ICONS = [[/📜 (?=Denní výzva<)/, 'mece'], [/(<span>)[^<]* (?=Výzva aktu<)/, 'hory', 1], [/🎯 (?=Cíle a závazky<)/, 'terc'], [/📚 (?=Historie cílů<)/, 'svitek'], [/🧬 (?=Postava<)/, 'kompas'],
   [/⚖️ (?=Deník rozhodnutí<)/, 'vahy'], [/🏅 (?=Odznaky<)/, 'medaile'], [/(<summary class="rh"><span>)🎒 /, 'batoh', 1], [/🎨 (?=Vzhled a titul<)/, 'svitek'], [/📚 (?=Kapitoly aktu)/, 'kniha'], [/🔢 (?=Pohyb celkem<)/, 'graf']];
+/* emoji → malovaná ikona. Hlídá celou stránku, takže platí i pro dialogy a hlášky. Emoji bez ikony (kapitoly, předměty) zůstanou. */
+var ZL_EMO = {}, ZL_RX;
+(function (m) {
+  Object.keys(m).forEach(function (k) { Array.from(m[k]).forEach(function (e) { ZL_EMO[e] = k; }); });
+  ZL_RX = new RegExp('(' + Object.keys(ZL_EMO).join('|') + ')\\uFE0F?(?:\\u200D[♂♀]\\uFE0F?)?(?!\\u200D)', 'gu');
+})({ blesk: '⚡', ohen: '🔥', stopky: '⏱', terc: '🎯', kniha: '📖📚ℹ', vahy: '⚖', svitek: '📜🎨', batoh: '🎒🏺', paze: '💪', hodiny: '⏳⌛', caj: '⏸🤒🍵', okridlena: '🏃', pohar: '🏆', brk: '📋', vlajka: '🏁', amulet: '🧿', zvon: '⚠', medaile: '🏅', sipka: '⬆📈', hul: '✨', kompas: '🧬👉', stopy: '👣🗺', pecet: '✅', kriz: '❌', zamek: '🔒❓', hvezda: '🎉⭐🌟', stit: '🛡', kettlebell: '🏋', graf: '🔢📊', dopis: '⬇', ruce: '🤝', kolo: '⚙📱', bota: '🚶👟', cesta: '🛣', mece: '⚔', svicka: '🕯🌙', led: '🧊❄', dzban: '🥛', kalendar: '📅🗓📆', slunce: '⏰🔁', kameny: '🧱', luk: '🏹', plast: '🌒', hlava: '🧠', loutna: '🗣', bila: '🏳', hory: '🏔⛰' });
+function zlEmo(root) {
+  if (!zlOn() || !root) return;
+  var list = [], w, n;
+  if (root.nodeType === 3) list.push(root);
+  else if (root.nodeType === 1) { w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while ((n = w.nextNode())) list.push(n); }
+  list.forEach(function (t) {
+    ZL_RX.lastIndex = 0;
+    if (!ZL_RX.test(t.data) || !t.parentElement || t.parentElement.closest('.zle,.bdg,.confetti,svg,textarea,option,script,style')) return;
+    var f = document.createDocumentFragment(), at = 0;
+    t.data.replace(ZL_RX, function (m, e, i) {
+      f.appendChild(document.createTextNode(t.data.slice(at, i)));
+      var s = document.createElement('span'); s.className = 'zli zle z-' + ZL_EMO[e]; s.textContent = m; f.appendChild(s);
+      at = i + m.length;
+    });
+    f.appendChild(document.createTextNode(t.data.slice(at)));
+    t.parentNode.replaceChild(f, t);
+  });
+}
+new MutationObserver(function (ms) {
+  if (!zlOn()) return;
+  ms.forEach(function (m) { if (m.type === 'characterData') zlEmo(m.target); else m.addedNodes.forEach(zlEmo); });
+}).observe(document.body, { childList: true, characterData: true, subtree: true });
+zlEmo(document.body);
 function zlIcons(h) {
   ZL_ICONS.forEach(function (r) { h = h.replace(r[0], (r[2] ? '$1' : '') + zlI(r[1])); });
   return h.split(/(?=<div class="card gside)/).map(function (c) { // týdenní úkol: chůze a běh stopy, jinak meče
