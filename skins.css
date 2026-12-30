@@ -163,6 +163,7 @@ html.sk-zlata .zlfr,html.sk-zlata #form{border:24px solid transparent;border-ima
 html.sk-zlata .zlfr>.save,html.sk-zlata #form>.save{margin-left:-8px;margin-right:-8px;width:calc(100% + 16px)}
 html.sk-zlata .zlfr>.ln:first-child{margin-top:0!important}
 html.sk-zlata .zlfr>.glegend{border-top:0;font-size:15px}
+html.sk-zlata .gleg td:nth-child(2){text-align:left}
 html.sk-zlata .gquest,html.sk-zlata .gside{border:22px solid transparent;border-image:url(art/parchment.webp) 62 fill/22px stretch;background:none;box-shadow:none;color:var(--k-pink);padding:0 2px;margin:0 0 10px;opacity:1}
 html.sk-zlata .gquest .rh,html.sk-zlata .gside .rh{color:var(--k-pmut);text-shadow:none;font:700 15px var(--k-body)}
 html.sk-zlata .gquest .rh>span:first-child,html.sk-zlata .gside .rh>span:first-child{font-size:15px}
@@ -208,7 +209,7 @@ html.sk-zlata .zlember .zli{margin-top:-6px}
 html.sk-zlata .gquest .zli,html.sk-zlata .gside .zli{--i:30px;filter:brightness(.72) contrast(1.15)}
 /* emoji v textu → ikona (zlEmo v game.js); emoji zůstává uvnitř, aby se po přepnutí na jiný skin zase ukázalo */
 .zli.zle{display:inline}
-html.sk-zlata .zli.zle{--i:1.32em;display:inline-block;margin:-.2em 0;vertical-align:-.28em;overflow:hidden;white-space:nowrap;text-indent:-9em;line-height:1}
+html.sk-zlata .zli.zle{--i:1.32em;display:inline-block;margin:-.2em 0;vertical-align:-.28em;overflow:hidden;white-space:nowrap;text-indent:-9em;text-align:left;line-height:1}
 html.sk-zlata .save .zle,html.sk-zlata .chip.on .zle{filter:brightness(.62) contrast(1.2)}
 html.sk-zlata .save.read .zle{filter:none}
 /* druhý arch: art/icons2.webp, 8 × 8 políček (dávka 7); nevyužité ikony jsou do zásoby */
