@@ -1413,7 +1413,8 @@ var ZL_EMO = {}, ZL_RX;
 (function (m) {
   Object.keys(m).forEach(function (k) { Array.from(m[k]).forEach(function (e) { ZL_EMO[e] = k; }); });
   ZL_RX = new RegExp('(' + Object.keys(ZL_EMO).join('|') + ')\\uFE0F?(?:\\u200D[♂♀]\\uFE0F?)?(?!\\u200D)', 'gu');
-})({ blesk: '⚡', ohen: '🔥', stopky: '⏱', terc: '🎯', kniha: '📖📚ℹ', vahy: '⚖', svitek: '📜🎨', batoh: '🎒🏺', paze: '💪', hodiny: '⏳⌛', caj: '⏸🤒🍵', okridlena: '🏃', pohar: '🏆', brk: '📋', vlajka: '🏁', amulet: '🧿', zvon: '⚠', medaile: '🏅', sipka: '⬆📈', hul: '✨', kompas: '🧬👉', stopy: '👣🗺', pecet: '✅', kriz: '❌', zamek: '🔒❓', hvezda: '🎉⭐🌟', stit: '🛡', kettlebell: '🏋', graf: '🔢📊', dopis: '⬇', ruce: '🤝', kolo: '⚙📱', bota: '🚶👟', cesta: '🛣', mece: '⚔', svicka: '🕯🌙', led: '🧊❄', dzban: '🥛', kalendar: '📅🗓📆', slunce: '⏰🔁', kameny: '🧱', luk: '🏹', plast: '🌒', hlava: '🧠', loutna: '🗣', bila: '🏳', hory: '🏔⛰' });
+})({ blesk: '⚡', ohen: '🔥', stopky: '⏱', terc: '🎯', kniha: '📖📚ℹ', vahy: '⚖', svitek: '📜🎨', batoh: '🎒🏺', paze: '💪', hodiny: '⏳⌛', caj: '⏸🤒🍵', okridlena: '🏃', pohar: '🏆', brk: '📋', vlajka: '🏁', amulet: '🧿', zvon: '⚠🔔', medaile: '🏅', sipka: '⬆📈', hul: '✨', kompas: '🧬👉', stopy: '👣🗺', pecet: '✅', kriz: '❌', zamek: '🔒❓', hvezda: '🎉⭐🌟', stit: '🛡', kettlebell: '🏋', graf: '🔢📊', dopis: '⬇', ruce: '🤝', kolo: '⚙📱', bota: '🚶👟🥿🥾', cesta: '🛣', mece: '⚔', svicka: '🕯', led: '🧊', dzban: '🥛', kalendar: '📅🗓📆', slunce: '⏰🔁🌅', kameny: '🧱', luk: '🏹', plast: '🌒', hlava: '🧠', loutna: '🗣', bila: '🏳', hory: '🏔⛰',
+  mesec: '🎁', mec: '🗡', dyka: '🔪', hrad: '🏰', postel: '🛏', kmen: '🪵', maso: '🥓', obvaz: '🩹🤕', lano: '🪢', pivo: '🍺', dest: '🌧', pest: '🥊', krev: '🩸', bylina: '🌿', mesic: '🌌🌙', pes: '🐕', tlapa: '🐾', balvan: '🪨', dalekohled: '🔭', bublina: '😶', vlna: '🌊', srdce: '💋', most: '🌉', zricenina: '🏚', lezec: '🧗', strom: '🌳', tunika: '🥋', kozesina: '🧥', koule: '🔮', kost: '🦴', rukavice: '🧤', broz: '🎗', prilba: '⛑', vlk: '🐺', retez: '⛓', prsten: '💍', roh: '📯', noha: '🦵', les: '🌲', vlocka: '❄', maska: '🎭', lod: '⛵', stan: '⛺', klic: '🔑🗝', lektvar: '🧪', kun: '🐎', medved: '🐻', sekera: '🪓', chleba: '🍞', chalupa: '🏡', polstar: '😴' });
 function zlEmo(root) {
   if (!zlOn() || !root) return;
   var list = [], w, n;
@@ -1421,7 +1422,7 @@ function zlEmo(root) {
   else if (root.nodeType === 1) { w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while ((n = w.nextNode())) list.push(n); }
   list.forEach(function (t) {
     ZL_RX.lastIndex = 0;
-    if (!ZL_RX.test(t.data) || !t.parentElement || t.parentElement.closest('.zle,.bdg,.confetti,svg,textarea,option,script,style')) return;
+    if (!ZL_RX.test(t.data) || !t.parentElement || t.parentElement.closest('.zle,.bdg:not([data-relic]),.confetti,svg,textarea,option,script,style')) return;
     var f = document.createDocumentFragment(), at = 0;
     t.data.replace(ZL_RX, function (m, e, i) {
       f.appendChild(document.createTextNode(t.data.slice(at, i)));
