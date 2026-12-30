@@ -200,9 +200,14 @@ html.sk-zlata .zlchap{color:#cbbd9c;text-shadow:0 1px 4px #000}
 html.sk-zlata .tabs button.on{font-weight:700;color:var(--k-on)}
 html.sk-zlata #form .step{gap:6px}html.sk-zlata #form .step button{width:50px}html.sk-zlata #form .step input{width:78px}
 @media(max-width:345px){html.sk-zlata #form .step button{width:42px}html.sk-zlata #form .step input{width:64px}}
-/* malované ikony: art/icons.webp, 8 × 2 políčka */
+/* malované ikony: art/icons.webp, 8 × 6 políček */
 html.sk-zlata .zli{--i:28px;display:inline-block;flex:none;width:var(--i);height:var(--i);margin:-4px 7px -4px 0;vertical-align:middle;background:url(art/icons.webp) calc(var(--x)*-1*var(--i)) calc(var(--y)*-1*var(--i))/calc(8*var(--i)) auto no-repeat;filter:drop-shadow(0 1px 1px #0008)}
-.z-kompas{--x:0;--y:0}.z-svitek{--x:1;--y:0}.z-hory{--x:2;--y:0}.z-graf{--x:3;--y:0}.z-mece{--x:4;--y:0}.z-stopy{--x:5;--y:0}.z-kniha{--x:6;--y:0}.z-batoh{--x:7;--y:0}.z-blesk{--x:0;--y:1}.z-kalendar{--x:1;--y:1}.z-amulet{--x:2;--y:1}.z-hodiny{--x:3;--y:1}.z-medaile{--x:4;--y:1}.z-terc{--x:5;--y:1}.z-vahy{--x:6;--y:1}.z-list{--x:7;--y:1}
+.z-kompas{--x:0;--y:0}.z-svitek{--x:1;--y:0}.z-hory{--x:2;--y:0}.z-graf{--x:3;--y:0}.z-mece{--x:4;--y:0}.z-stopy{--x:5;--y:0}.z-kniha{--x:6;--y:0}.z-batoh{--x:7;--y:0}.z-blesk{--x:0;--y:1}.z-kalendar{--x:1;--y:1}.z-amulet{--x:2;--y:1}.z-hodiny{--x:3;--y:1}.z-medaile{--x:4;--y:1}.z-terc{--x:5;--y:1}.z-vahy{--x:6;--y:1}.z-list{--x:7;--y:1}.z-ohen{--x:0;--y:2}.z-stopky{--x:1;--y:2}.z-pohar{--x:2;--y:2}.z-zamek{--x:3;--y:2}.z-brk{--x:4;--y:2}.z-vlajka{--x:5;--y:2}.z-bila{--x:6;--y:2}.z-slunce{--x:7;--y:2}.z-pecet{--x:0;--y:3}.z-kriz{--x:1;--y:3}.z-zvon{--x:2;--y:3}.z-kolo{--x:3;--y:3}.z-ruce{--x:4;--y:3}.z-dopis{--x:5;--y:3}.z-svicka{--x:6;--y:3}.z-caj{--x:7;--y:3}.z-paze{--x:0;--y:4}.z-stit{--x:1;--y:4}.z-okridlena{--x:2;--y:4}.z-luk{--x:3;--y:4}.z-kettlebell{--x:4;--y:4}.z-dzban{--x:5;--y:4}.z-led{--x:6;--y:4}.z-bota{--x:7;--y:4}.z-plast{--x:0;--y:5}.z-hlava{--x:1;--y:5}.z-loutna{--x:2;--y:5}.z-hul{--x:3;--y:5}.z-cesta{--x:4;--y:5}.z-sipka{--x:5;--y:5}.z-hvezda{--x:6;--y:5}.z-kameny{--x:7;--y:5}
 html.sk-zlata .timer .zli{margin:0}
 html.sk-zlata .zlember .zli{margin-top:-6px}
 html.sk-zlata .gquest .zli,html.sk-zlata .gside .zli{--i:30px;filter:brightness(.72) contrast(1.15)}
+/* emoji v textu → ikona (zlEmo v game.js); emoji zůstává uvnitř, aby se po přepnutí na jiný skin zase ukázalo */
+.zli.zle{display:inline}
+html.sk-zlata .zli.zle{--i:1.32em;display:inline-block;margin:-.2em 0;vertical-align:-.28em;overflow:hidden;white-space:nowrap;text-indent:-9em;line-height:1}
+html.sk-zlata .save .zle,html.sk-zlata .chip.on .zle{filter:brightness(.62) contrast(1.2)}
+html.sk-zlata .save.read .zle{filter:none}
