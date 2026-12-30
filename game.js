@@ -1486,7 +1486,7 @@ function relicName(id) { var r = allRelics().filter(function (x) { return x.id =
 /* ---------- pauza – nemoc: dlaždice v kartě hrdiny, zahájení a ukončení ---------- */
 function pauseHtml(A) {
   var p = A.pause;
-  if (!p) return _t('<div style="text-align:right;margin-top:6px"><button class="chip sm" data-pstart="1" style="font-size:13px;padding:6px 10px">🤒 Pauza – nemoc</button></div>');
+  if (!p) return _t('<div style="text-align:right;margin-top:6px"><button class="chip sm" data-psick="1" style="font-size:13px;padding:6px 10px">🤒 Pauza – nemoc</button></div>');
   return _t('<div class="gpause"><div><b>⏸ Pauza – nemoc</b> od ') + kLbl(p.s) + ' (' + pl(pauseDays(p), _t('den'), _t('dny'), _t('dní')) + ')</div>' +
     _t('<div class="mut">Série, cíle i týdenní úkoly stojí. Uzdrav se. 🍵</div>') +
     _t('<button class="chip sm on" data-pend="1" style="margin-top:6px">✓ Jsem zdravý</button></div>');
@@ -1999,7 +1999,7 @@ document.addEventListener('click', function (ev) {
   if (d.badge) { openBadge(d.badge); return; }
   if (d.relic) { openLore(allRelics().filter(function (r) { return r.id === d.relic; })[0], 'relic'); return; }
   if (d.find) { openLore(FINDS.filter(function (f) { return f.id === d.find; })[0], 'find'); return; }
-  if (d.pstart) { openPauseStart(); return; }
+  if (d.psick) { openPauseStart(); return; }
   if (d.pfrom) { GTAB.pauseFrom = +d.pfrom; b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); return; }
   if (d.pgo) { startPause(GTAB.pauseFrom || 0); return; }
   if (d.pend) { endPause(); return; }
