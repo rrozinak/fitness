@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="skins.css">
 <script>/* skin (design) – zapnout hned, ať aplikace neproblikne klasickým vzhledem; písma jen pro skiny */
-var SKIN_FONTS = 'https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap';
+var SKIN_FONTS = 'https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Alegreya+Sans:wght@400;500;700;800&display=swap';
 function skinFonts() { if (document.getElementById('skinFonts')) return; var l = document.createElement('link'); l.id = 'skinFonts'; l.rel = 'stylesheet'; l.href = SKIN_FONTS; document.head.appendChild(l); }
 (function () { try { var k = localStorage.getItem('fl_skin'); if (k && k !== 'classic') { document.documentElement.className += ' kr sk-' + k; skinFonts(); } } catch (e) {} })();
 </script>
@@ -211,8 +211,10 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
 .confetti span{position:absolute;top:-40px;animation:fall 2.2s ease-in forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+#zlHead,#zlNav,#exPic{display:none}
 </style></head><body>
 <div class="toast" id="toast"></div>
+<div id="zlHead"><span id="zlTitle"></span></div>
 <div class="tabs"><button data-tab="log" class="on">Zápis</button><button data-tab="gm">🏆 Výzvy</button><button data-tab="ov">Přehled</button><button data-tab="ex">Cviky</button><button data-tab="bd">Měření</button><button data-tab="rn">Běh</button><button data-tab="di">Deník</button></div>
 
 <div class="sync" id="sync"></div>
@@ -224,6 +226,7 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
   <div id="planBox"></div>
   <div class="grid" id="exs"><div class="mut">Načítám…</div></div>
   <div class="card" id="form" style="display:none">
+    <div id="exPic"></div>
     <div class="rh"><h2 id="exName" style="margin:0"></h2><button class="icon" data-exmeta="1" title="Nastavení cviku">⚙</button></div>
     <div class="hist" id="hist"></div>
     <div class="row" id="rowReps"><span class="lbl">Opakování</span><div class="step"><button data-r="-1">−</button><input id="reps" inputmode="numeric"><button data-r="1">+</button></div></div>
@@ -247,6 +250,7 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 <div id="v-di" style="display:none"></div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<nav id="zlNav"><button data-nav="dnes"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="10"/><path fill="currentColor" d="m16 2 3 11 11 3-11 3-3 11-3-11-11-3 11-3z" stroke="none"/></svg>Dnes</button><button data-nav="log"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 5h17c-3 0-3 4-3 6v13c0 3-2 4-4 4H6c3 0 3-3 3-5zM9 5C6 5 5 7 5 10h4M13 12h7M13 17h7M13 22h5"/></svg>Zápis</button><button data-nav="vyp"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m2 26 9-15 5 7 5-11 9 19zM8 17l3 2 2-3M18 14l3 2 3-2"/></svg>Výprava</button><button data-nav="ov"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M4 20h5v8H4zM11 15h5v13h-5zM18 10h5v18h-5zM25 4h4v24h-4z"/></svg>Přehled</button></nav>
 <div class="timer"><span class="mut">Pauza</span><span class="t" id="t">–</span><span style="flex:1"></span><span id="targets"></span></div>
 <script>
 /* ---------- propojení se serverem (Apps Script API) ----------
@@ -685,6 +689,7 @@ function renderForm() {
   if (!ex || (plansView && !run)) { $('form').style.display = 'none'; return; }
   $('form').style.display = 'block';
   $('exName').textContent = ex + (isTimed(ex) ? ' ⏱' : '');
+  if (typeof zlExPic === 'function') zlExPic(ex);
   var inf = S.info[ex], timed = isTimed(ex);
   $('hist').innerHTML = inf
     ? (inf.today ? histLine('Dnes', '', inf.today.txt, inf.today.notes) : '') +
@@ -1366,6 +1371,7 @@ function showTab(t) {
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.className = b.getAttribute('data-tab') === t ? 'on' : ''; });
   ['log', 'gm', 'ov', 'ex', 'bd', 'rn', 'di'].forEach(function (x) { $('v-' + x).style.display = x === t ? 'block' : 'none'; });
   document.querySelector('.timer').style.display = t === 'log' && mode === 'TR' ? 'flex' : 'none';
+  if (typeof zlMark === 'function') zlMark();
   window.scrollTo(0, 0);
   if (t === 'log') return;
   if (ST) renderTab(); else $('v-' + t).innerHTML = '<div class="mut" style="padding:16px 0">Načítám statistiky…</div>';
@@ -1373,7 +1379,7 @@ function showTab(t) {
 }
 function renderTab() {
   if (!ST) return;
-  if (tab === 'ov') renderOv();
+  if (tab === 'ov') { renderOv(); if (typeof zlOv === 'function') zlOv(); }
   if (tab === 'ex') renderEx();
   if (tab === 'bd') renderBd();
   if (tab === 'rn') renderRn();

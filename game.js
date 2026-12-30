@@ -49,6 +49,7 @@ var THEMES = [
 var SKINS = [
   { id: 'classic', name: 'Klasický', icon: '📱' },
   { id: 'kronika', name: 'Kronika výprav', icon: '📜' },
+  { id: 'zlata', name: 'Zlatá kronika', icon: '🛡️' }, // malovaný design s obrázky z art/ a spodní lištou (oddíl ZLATÁ KRONIKA níže)
   { id: 'hlidka', name: 'Zimní hlídka', icon: '❄️', act: 2 },
   { id: 'vyhen', name: 'Žhnoucí výheň', icon: '🔥', act: 3 },
 ];
@@ -911,16 +912,17 @@ function freezeActChallenge(c, A, p) {
     r.d = A.today; r.m = x.level; r.v = x.v; r.ann = Math.max(r.ann || 0, x.level);
   });
 }
-function sideQuestCards(A) {
+function sideQuestCards(A, only) {
   var h = '', recent = addDays(A.today, -3);
   (A.sq || []).forEach(function (x) {
     var q = x.q, r = x.rec, unit = x.g.m.unit, f = function (v) { return fmtN(v, x.g.m.dec && v % 1 ? 1 : 0); };
+    if (only && (q.type === 'w' ? 'w' : 'a') !== only) return;
     if (q.type === 'w') {
       var endK = r.done || r.fail;
       if (x.state !== 'active' && endK && endK < recent) return;
       h += '<div class="card gside' + (x.state === 'done' ? ' gquest done' : '') + '"><div class="rh"><span>' + (q.icon || '🗺️') + ' Týdenní úkol</span><span class="mut">' +
         (x.state === 'active' ? 'do ' + fmtDateK(x.end) : x.state === 'done' ? '✅ splněno' : 'nesplněno') + '</span></div>' +
-        '<div class="ln"><b>' + esc(q.name) + '</b></div>' + (q.intro ? '<div class="story" style="margin:6px 0">' + esc(q.intro) + '</div>' : '') +
+        '<div class="ln"><b>' + esc(q.name) + '</b></div>' + questIntro(q) +
         bar(x.v / x.target) + '<div class="mut">' + f(Math.min(x.v, x.target)) + ' / ' + f(x.target) + unit + ' · ' + esc(x.g.m.name) + '</div>';
       if (x.state === 'done') h += '<div id="ilu-q-' + esc(q.id) + '" data-id="q-' + esc(q.id) + '" style="display:none;margin-top:10px"></div>' +
         (q.done ? '<div class="story" style="margin-top:8px">' + esc(q.done) + '</div>' : '') +
@@ -931,7 +933,7 @@ function sideQuestCards(A) {
       if (x.state === 'closed' && r.d < recent) return;
       var N = x.g.n.length, end = Math.max(x.level, 1); // 0 i 1 milník = 1. konec
       h += '<div class="card"><div class="rh"><span>' + (q.icon || '🏁') + ' Výzva aktu</span><span class="mut">konec ' + end + ' / ' + N + '</span></div>' +
-        '<div class="ln"><b>' + esc(q.name) + '</b></div>' + (q.intro ? '<div class="story" style="margin:6px 0">' + esc(q.intro) + '</div>' : '') +
+        '<div class="ln"><b>' + esc(q.name) + '</b></div>' + questIntro(q) +
         actAxis(x.g.n, x.v, f) +
         '<div class="mut"><b>' + f(x.v) + unit + '</b>' + (unit === '×' ? ' ' + esc(x.g.m.name) : '') + (x.state === 'closed' ? '' : end < N ? ' · do ' + (end + 1) + '. konce chybí ' + f(x.g.n[end] - x.v) + unit : ' · nejvyšší konec dosažen') + '</div>' +
         x.lines.slice(0, x.level).map(function (l, i) { return '<div class="ln">' + (i + 1) + '. ' + esc(l) + '</div>'; }).join('') +
@@ -939,6 +941,11 @@ function sideQuestCards(A) {
     }
   });
   return h;
+}
+function questIntro(q) {
+  if (!q.intro) return '';
+  var t = '<div class="story" style="margin:6px 0">' + esc(q.intro) + '</div>';
+  return zlOn() ? '<details class="zlintro"' + (gFold['qi-' + q.id] ? ' open' : '') + ' ontoggle="foldToggle(\'qi-' + esc(q.id) + '\', this.open)"><summary>O co jde</summary>' + t + '</details>' : t;
 }
 function fmtDateK(k) { var p = String(k).split('-'); return p.length === 3 ? (+p[2]) + '. ' + (+p[1]) + '.' : k; }
 
@@ -1145,6 +1152,7 @@ function setSkin(id) {
   h.className = h.className.replace(/\s*\b(kr|sk-[\w-]+)\b/g, '');
   if (id !== 'classic') { h.className += ' kr sk-' + id; if (typeof skinFonts === 'function') skinFonts(); }
   applyTheme();
+  zlSkinChanged();
 }
 
 /* ============================== UI ============================== */
@@ -1216,7 +1224,7 @@ function renderGame() {
   var A = buildAgg();
   if (checkGoals(A) | checkQuest(A) | checkSideQuests(A)) A = buildAgg();
   var L = levelInfo(A), prof = gameProfile(), title = prof.title || L.title;
-  var h = '';
+  var h = '', P = {}, cut = 0, part = function (k) { P[k] = h.slice(cut); cut = h.length; }; // P = části pro malovaný design (zlGame)
 
   // 1) hrdina
   h += '<div class="card"><div class="ghero">' + ring(L.pct, L.lvl, 'úroveň') + '<div style="flex:1">' +
@@ -1227,9 +1235,11 @@ function renderGame() {
     (A.held ? '<div class="mut">⏳ +' + fmtN(A.held) + ' ⚡ za probíhající workout se připíše po jeho ukončení</div>' : '') +
     '</div></div>' + energyLegend(L) + '</div>';
 
+  part('hero');
   // 1b) postava
   h += attrCardHtml(A);
 
+  part('attr');
   // 2) denní výzva
   var q = dailyQuest(A);
   if (q) {
@@ -1245,9 +1255,11 @@ function renderGame() {
     h += '<div class="mut" style="margin-top:8px;border-top:1px solid #2a2f3a;padding-top:8px">Zítřejší výzva: ' + (qt ? (qt.by ? '<b>' + esc(questLabel(qt)) + '</b>' : esc(qt.text)) : '–') + '</div></div>';
   }
 
+  part('day');
   // 2b) týdenní úkol a výzva aktu
   h += sideQuestCards(A);
 
+  part('side');
   // 3) cíle
   var goals = gameGoals(), active = goals.filter(function (g) { return g.status === 'active'; });
   var gh = '';
@@ -1256,6 +1268,7 @@ function renderGame() {
   gh += '<div class="gbtns"><button class="btn2" data-gnew="1">＋ Nový cíl</button><button class="btn2" data-gexport="1">📋 Pro Clauda</button><button class="btn2" data-gimport="1">⬇ Import</button></div>';
   h += foldCard('goals', '🎯 Cíle a závazky', pl(active.length, 'aktivní', 'aktivní', 'aktivních'), gh);
 
+  part('goals');
   // 4) příběh
   var S = A.st;
   if (!prof.sStart && ST.story) { var p0 = JSON.parse(JSON.stringify(prof)); p0.sStart = A.today; p0.sDone = p0.sDone || 0; saveGameProfile(p0); }
@@ -1264,12 +1277,14 @@ function renderGame() {
     var focus = S.list[Math.min(S.done, S.list.length - 1)], actName = focus.act, inAct = S.list.filter(function (c) { return c.act === actName; });
     var doneIn = inAct.filter(function (c) { return c.idx < S.done; }).length;
     h += '<div class="card"><div class="rh"><span>📖 ' + esc(actName || LABELS.story) + '</span><span class="mut">' + doneIn + ' / ' + inAct.length + '</span></div>';
+    var stAt0 = h.length;
     if (!S.ready && !S.pending) h += '<div class="ln" style="margin-top:8px">' + esc(storyHint(S)) + '</div>';
     if (S.cur) h += storyEnergyAxis(S);
     var last = S.done > 0 ? S.list[S.done - 1] : null;
     if (S.pending) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.pending.id) + '">⚖️ Čeká rozhodnutí: ' + esc(S.pending.c.name) + '</button>';
     else if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + S.cur.c.icon + ' Číst: ' + esc(S.cur.c.name) + '</button>';
     else if (last) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(last.id) + '">' + last.c.icon + ' Aktuální kapitola: ' + esc(last.c.name) + '</button>';
+    P.stNow = h.slice(stAt0); P.act = actName; P.doneIn = doneIn; P.inAct = inAct.length;
     /* přepínač aktů: odemčené akty (do aktuální kapitoly), výchozí = aktuální */
     var acts = [];
     S.list.forEach(function (c) { if (c.idx <= S.done && acts.indexOf(c.act) < 0) acts.push(c.act); });
@@ -1278,21 +1293,26 @@ function renderGame() {
     var actSw = acts.length > 1 ? '<div class="actsw">' + acts.map(function (a, i) {
       return '<button class="btn2' + (i === vi ? ' on' : '') + '" onclick="gShowAct(' + i + ')">' + esc(String(a || '').split('·')[0].trim() || ('Akt ' + (i + 1))) + '</button>';
     }).join('') + '</div>' : '';
+    var chAt = h.length;
     h += '<details class="glegend"' + (gChapOpen ? ' open' : '') + ' ontoggle="gChapOpen=this.open"><summary>📚 Kapitoly aktu (' + doneIn + ' / ' + inAct.length + ')</summary>' + actSw +
       '<div class="chlist">' + inView.map(function (c) {
         var open = c.idx < S.done || (c.idx === S.done && S.ready);
         return '<button class="chb' + (open ? '' : ' locked') + '" ' + (open ? 'data-chap="' + esc(c.id) + '"' : '') + '><span>' + (open ? c.c.icon : '🔒') + '</span>' +
           '<span>' + (open ? esc(c.c.name) + (c.idx === S.done ? ' ⚔️' : '') + (S.pending === c ? ' ⚖️' : '') : 'Kapitola ' + (c.idx + 1)) + '</span></button>';
       }).join('') + '</div></details></div>';
+    P.chaps = h.slice(chAt, -6); var volAt = h.length;
     var made = S.list.filter(function (c) { return S.choices[c.id] && parseVol(c.c.vol); });
     if (made.length) h += foldCard('vol', '⚖️ Deník rozhodnutí', made.length,
       '<div class="chlist">' + made.map(function (c) { return '<button class="chb" data-chap="' + esc(c.id) + '"><span>' + c.c.icon + '</span><span><b>' + esc(c.c.name) + ':</b> ' + esc(S.choices[c.id].l) + '</span></button>'; }).join('') + '</div>' +
       '<div class="mut">Tvé volby se projeví v dalších aktech.</div>');
+    P.vol = h.slice(volAt);
   }
 
+  part('story');
   // 5) pohyb celkem (vč. rozcviček)
-  h += foldCard('tot', '🔢 Pohyb celkem', '', '<div class="mut" style="margin-bottom:6px">vč. rozcviček</div>' + totalsHtml(A) + chartBox('g-tot', 'Opakování za den (posledních 30 dní)'));
+  h += totCard(A);
 
+  part('tot');
   // 6) odznaky
   var bl = badgeList(A), gotN = bl.filter(function (x) { return x.got; }).length;
   h += foldCard('bdg', '🏅 Odznaky', gotN + ' / ' + bl.length, '<div class="bgrid">' +
@@ -1302,6 +1322,7 @@ function renderGame() {
         (!x.got && !hid && x.prog > 0 ? '<span class="bp"><i style="width:' + Math.round(x.prog * 100) + '%"></i></span>' : '') + '</button>';
     }).join('') + '</div>');
 
+  part('bdg');
   // 7) sbírka
   var rel = allRelics(), owned = A.relics, fcount = {};
   A.finds.forEach(function (f) { fcount[f.id] = (fcount[f.id] || 0) + 1; });
@@ -1316,6 +1337,7 @@ function renderGame() {
     Array.apply(null, Array(empty)).map(function () { return '<button class="bdg"><span class="bi">❔</span><span class="bn"></span></button>'; }).join('') + '</div>' +
     (usedItems.length ? '<div class="mut" style="margin:10px 0 6px">🕯️ Vzpomínky – věci, které jsi v příběhu použil</div><div class="bgrid">' + usedItems.map(function (r) { return relBtn(r, true); }).join('') + '</div>' : ''));
 
+  part('rel');
   // 8) vzhled a titul
   var titles = LEVEL_TITLES.filter(function (t) { return t[0] <= L.lvl; }).map(function (t) { return t[1]; });
   bl.forEach(function (x) { if (x.got && x.b.title) titles.push(x.b.title); });
@@ -1331,6 +1353,7 @@ function renderGame() {
     }).join('') + '</div>') + '<div class="mut" style="margin:10px 0 6px">Titul</div><div class="chips" style="flex-wrap:wrap">' +
     titles.map(function (t) { return '<button class="chip sm' + (t === title ? ' on' : '') + '" data-gtitle="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div></div>';
 
+  part('look');
   // 9) historie cílů
   var past = goals.filter(function (g) { return g.status !== 'active'; }).sort(function (a, b) { return (b.doneAt || b.endedAt || '') < (a.doneAt || a.endedAt || '') ? -1 : 1; });
   if (past.length) {
@@ -1341,14 +1364,73 @@ function renderGame() {
           (g.status === 'done' ? ' · +' + fmtN(g.xp) + ' ⚡' + (g.relic ? ' · ' + relicName(g.relic) : '') : '') + '</div></div></div>';
       }).join('') + '</div>';
   }
+  part('hist');
   h += '<div class="mut" style="margin:6px 0 24px">⚡ energie: 1 opakování = ' + ENERGY.rep + ', 1 s výdrže = ' + ENERGY.sec + ', 1 000 kroků = ' + fmtN(ENERGY.steps100 * 10) + ', 1 km běhu = ' + ENERGY.km + ', workout = ' + ENERGY.workout +
     Object.keys(HABITS).map(function (f) { var c = HABITS[f]; return c.cal ? ', ' + c.btn.toLowerCase() + ' = ' + c.e + ' (jednou denně)' : ', ' + c.btn.toLowerCase() + ' (' + fmtN(c.step) + ' ' + unitOf(f) + ') = ' + fmtN(c.e, 1) + ' (do ' + fmtN(c.max) + ' ' + unitOf(f) + ' denně)'; }).join('') + '.</div>';
 
-  $('v-gm').innerHTML = h;
+  $('v-gm').innerHTML = zlOn() ? zlGame(P, A, L, title) : h;
   gameLastA = A;
   (A.sq || []).forEach(function (x) { if (x.q.type === 'w' && x.state === 'done' && document.getElementById('ilu-q-' + x.q.id)) showIllustration('q-' + x.q.id, 'ilu-q-' + x.q.id); });
-  drawTotals(A);
+  if (!zlOn()) drawTotals(A);
   showUnlocks(A, true);
+}
+function totCard(A) { return foldCard('tot', '🔢 Pohyb celkem', '', '<div class="mut" style="margin-bottom:6px">vč. rozcviček</div>' + totalsHtml(A) + chartBox('g-tot', 'Opakování za den (posledních 30 dní)')); }
+
+/* ---------- ZLATÁ KRONIKA (RR 2026-12-30): malovaný skin s vlastním rozložením ----------
+   Spodní lišta Dnes / Zápis / Výprava / Přehled. Dnes a Výprava jsou obě záložka gm (gView říká, která část),
+   Cviky, Měření, Běh a Deník jsou pod Přehledem (horní .tabs). Styly: html.sk-zlata ve skins.css, obrázky art/. */
+var gView = 'dnes';
+var EX_ART = { 'Push-up': 'ex-push-up' }; // obrázky cviků v kartě zápisu; nový přidat i do FILES v sw.js
+function zlOn() { return curSkin() === 'zlata'; }
+function zlMark() {
+  var cur = tab === 'gm' ? gView : tab === 'log' ? 'log' : 'ov';
+  document.body.setAttribute('data-cur', cur);
+  document.querySelectorAll('#zlNav button').forEach(function (b) { b.classList.toggle('on', b.dataset.nav === cur); });
+  $('zlTitle').textContent = { dnes: 'Dnes', log: 'Zápis', vyp: 'Výprava', ov: 'Přehled' }[cur];
+}
+function zlGo(v) {
+  if (v === 'dnes' || v === 'vyp') { gView = v; showTab('gm'); } else showTab(v);
+}
+function zlSkinChanged() {
+  if (zlOn()) gView = 'vyp'; // přepínač vzhledu je tady na Výpravě
+  $('v-ov').innerHTML = ''; // ať v dokumentu nezůstane druhý graf g-tot
+  zlMark();
+  if (typeof ex !== 'undefined' && ex) zlExPic(ex);
+  window.scrollTo(0, 0);
+}
+function zlExPic(name) {
+  var a = zlOn() && EX_ART[name], e = $('exPic');
+  e.className = a ? 'on' : '';
+  e.style.backgroundImage = a ? 'url(art/' + a + '.webp)' : '';
+}
+/* Přehled: Pohyb celkem se stěhuje sem z Výzev */
+function zlOv() {
+  if (!zlOn() || !ST.act) return;
+  gameLastA = buildAgg();
+  $('v-ov').querySelector('[data-cfgopen]').insertAdjacentHTML('beforebegin', totCard(gameLastA));
+  drawTotals(gameLastA);
+}
+function zlGame(P, A, L, title) {
+  var ic = { e: '<path fill="#f5c542" d="M14 1 4 14h6l-2 9 11-14h-7z"/>', s: '<path fill="#ef8a3a" d="M12 1c1 5 6 7 6 13a6 6 0 0 1-12 1c0-3 2-4 2-7 2 1 3 2 3 4 2-3 2-7 1-11z"/>', a: '<path fill="#4fae7c" stroke="#e2b04a" stroke-width="2" d="m12 3 8 7-8 12L4 10z"/>' };
+  var st = function (k, n, w) { return '<div class="zlst"><svg width="20" height="20" viewBox="0 0 24 24">' + ic[k] + '</svg><span><b>' + n + '</b> ' + w + '</span></div>'; };
+  var num = function (n, a, b, c) { return pl(n, a, b, c).replace(/^\S+\s/, ''); }, am = Math.max(0, A.amulets);
+  if (gView === 'vyp') {
+    var an = String(P.act || LABELS.story).split('·'), sub = an.length > 1 ? an.slice(1).join('·').trim() : '';
+    return '<div class="zl zl-vyp"><div class="zlact">' + (sub ? '<span class="zlplq">' + esc(an[0].trim()) + '</span>' : '') + '<h1>' + esc(sub || an[0].trim()) + '</h1>' +
+      (P.inAct ? '<div class="zlchap">Přečteno ' + P.doneIn + ' z ' + P.inAct + ' kapitol</div>' : '') + '</div>' +
+      (P.stNow ? '<div class="card zlfr">' + P.stNow + P.chaps + '</div>' : P.story) +
+      sideQuestCards(A, 'a') + P.attr + P.rel + (P.vol || '') + P.bdg + P.look + '</div>';
+  }
+  var pz = A.pause;
+  return '<div class="zl zl-dnes"><div class="zlhero"><img src="art/hero.webp" alt="" width="520" height="656"><div class="zlinfo">' +
+    '<div class="zlrib' + (title.length > 16 ? ' xs' : title.length > 10 ? ' s' : '') + '"><span>' + esc(title) + '</span></div>' +
+    '<div class="zllvl">Úroveň <b>' + L.lvl + '</b></div>' + bar(L.pct) + '<div class="zlnx">další za ' + fmtN(L.to - A.energy) + ' ⚡</div>' +
+    st('e', fmtN(A.energy), 'energie') + st('s', A.streak, num(A.streak, 'den', 'dny', 'dní') + ' v řadě') + st('a', am, num(am, 'amulet', 'amulety', 'amuletů')) + '</div></div>' +
+    (pz ? '<div class="zlember"><span>Regenerace · ' + pauseDays(pz) + '. den</span></div><div class="zlpz"><button class="chip sm" data-pend="1">✓ Jsem zdravý</button></div>' : '') +
+    '<div class="zltoday">Dnes <b>+' + fmtN(A.energyToday) + ' ⚡</b>' + (A.held ? ' · po ukončení workoutu dalších +' + fmtN(A.held) + ' ⚡' : '') + '</div>' +
+    '<h2 class="zlh">Kniha úkolů</h2>' + P.day + sideQuestCards(A, 'w') +
+    '<h2 class="zlh">Příběh</h2>' + (P.stNow ? '<div class="card zlfr">' + P.stNow + '</div>' : P.story) +
+    P.goals + P.hist + '<div class="card">' + energyLegend(L).replace('class="glegend"', 'class="glegend zl0"') + (pz ? '' : pauseHtml(A)) + '</div></div>';
 }
 function relicName(id) { var r = allRelics().filter(function (x) { return x.id === id; })[0]; return r ? r.icon + ' ' + r.name : ''; }
 
@@ -1495,7 +1577,7 @@ function showUnlocks(A, modal) {
     '<div class="mbtns"><button class="save" data-close="1">Paráda</button></div>');
   confetti();
 }
-function setTabDot(on) { var b = document.querySelector('[data-tab="gm"]'); if (b) b.classList.toggle('dot', !!on); }
+function setTabDot(on) { document.querySelectorAll('[data-tab="gm"],[data-nav="dnes"]').forEach(function (b) { b.classList.toggle('dot', !!on); }); }
 /* volá se po uložení setu nebo denního záznamu (mimo záložku Výzvy) */
 function gameAfterSave() {
   if (!ST || !ST.act) return;
@@ -1505,7 +1587,7 @@ function gameAfterSave() {
     var before = gameGoals().filter(function (g) { return g.status === 'active'; }).length;
     checkGoals(A);
     var after = gameGoals().filter(function (g) { return g.status === 'active'; }).length;
-    if (after < before) toast('🎯 Cíl vyhodnocen – mrkni do Výzev!');
+    if (after < before) toast('🎯 Cíl vyhodnocen – mrkni ' + (zlOn() ? 'na Dnes' : 'do Výzev') + '!');
     checkSideQuests(A);
     showUnlocks(buildAgg(), false);
   }, 50);
@@ -1859,6 +1941,7 @@ document.addEventListener('click', function (ev) {
   var b = ev.target.closest('button');
   if (!b) return;
   var d = b.dataset;
+  if (d.nav) { zlGo(d.nav); return; }
   if (d.chap) { openChapter(d.chap); return; }
   if (d.chtimer) { var pt = d.chtimer.split('|'); startChapterTimer(+pt[0], +pt[1]); return; }
   if (d.chdone) { var pr = d.chdone.split('|'); if (TF) closeModal(); completeChapter(+pr[0], +pr[1]); return; }

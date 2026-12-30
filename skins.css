@@ -100,3 +100,86 @@ html.kr .toast{background:var(--k-panel1);color:var(--k-txt);border:1px solid va
 html.kr .mbox{border-radius:12px 12px 0 0}
 html.kr .gl{stroke:var(--k-line)}html.kr .ax{fill:var(--k-mut)}
 html.kr .sd{background:var(--k-panel2);border-radius:4px}
+
+/* ---------- 3) ZLATÁ KRONIKA (RR 2026-12-30): malovaný skin s vlastním rozložením (zlGame v game.js, obrázky art/) ---------- */
+html.sk-zlata{
+  --k-bg:#0a0f11; --k-glow:#0a0f11; --k-panel1:#141d20; --k-panel2:#0d1416; --k-inset:#080d0f;
+  --k-frame:#7d6334; --k-frame-in:#3b3120; --k-line:#33291a;
+  --k-hi:#f6df9a; --k-gold:#e9c878; --k-mid:#c98a22; --k-lo:#97661c; --k-on:#2a1b06; --k-edge:#4d3812;
+  --k-txt:#ecdfc2; --k-mut:#b3a587;
+  --k-p1:#f1e4c0; --k-p2:#dcc898; --k-p3:#c4aa72; --k-pink:#2b1f10; --k-pmut:#5b421f; --k-pframe:#8a6d3b;
+  --k-ok1:#a3dc7f; --k-ok2:#3f8428; --k-ember:#f0a040; --k-ember-bg:#5a300c;
+  --k-mount1:#182224; --k-mount2:#111819;
+  --k-head:Alegreya,Georgia,serif; --k-body:'Alegreya Sans',Roboto,system-ui,sans-serif; --k-r:8px; --zl-nav:calc(66px + env(safe-area-inset-bottom));
+}
+/* pozadí obrazovek */
+html.sk-zlata body{padding-bottom:calc(var(--zl-nav) + 24px);background:var(--k-bg) url(art/bg-dnes.webp) center top/max(100%,390px) auto no-repeat;background-attachment:scroll}
+html.sk-zlata body[data-cur=log]{padding-bottom:calc(var(--zl-nav) + 84px);background-image:linear-gradient(#0a0f1100 110px,#0a0f11 215px),url(art/bg-zapis.webp);background-size:auto,auto 230px}
+html.sk-zlata body[data-cur=ov]{background-image:linear-gradient(#0a0f1100 110px,#0a0f11 215px),url(art/bg-prehled.webp);background-size:auto,auto 230px}
+html.sk-zlata body[data-cur=vyp]{background-image:url(art/bg-vyprava.webp);background-size:max(118%,460px) auto;background-position:20% top}
+/* hlavička obrazovky */
+html.sk-zlata #zlHead{display:flex;justify-content:center;padding:14px 0 12px}
+html.sk-zlata #zlHead span,html.sk-zlata .zlplq{min-width:172px;height:46px;line-height:44px;padding:0 6px;text-align:center;border:0 solid transparent;border-width:0 27px;border-image:url(art/title.webp) 0 78 fill/0 27px stretch;font:700 25px/43px var(--k-head);color:#f3d791;text-shadow:0 1px 4px #000}
+/* spodní lišta; horní záložky jen uvnitř Přehledu */
+html.sk-zlata #zlNav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;height:var(--zl-nav);padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(#111a1d,#070b0d);border-top:1px solid var(--k-frame);box-shadow:0 -6px 18px #000a}
+html.sk-zlata #zlNav button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:#a3967a;font:500 14px/1 var(--k-body)}
+html.sk-zlata #zlNav svg{width:30px;height:30px}
+html.sk-zlata #zlNav button.on{color:#ffd76a;font-weight:700;text-shadow:0 0 12px #f0a04099}
+html.sk-zlata #zlNav button.on svg{filter:drop-shadow(0 0 7px #f0a040aa)}
+html.sk-zlata #zlNav button.dot::after{content:'';position:absolute;top:8px;left:calc(50% + 13px);width:9px;height:9px;border-radius:5px;background:#f43f5e}
+html.sk-zlata .tabs{display:none}
+html.sk-zlata body[data-cur=ov] .tabs{display:flex;background:#0a0f11ee;border:1px solid var(--k-frame);border-radius:var(--k-r);padding:4px;box-shadow:0 4px 14px #000a}
+html.sk-zlata .tabs button{font:500 15px var(--k-body);padding:9px 6px}
+html.sk-zlata .tabs button[data-tab=log],html.sk-zlata .tabs button[data-tab=gm]{display:none}
+html.sk-zlata .timer{bottom:var(--zl-nav);z-index:5}
+/* nadpisy a tlačítka */
+html.sk-zlata .rh>span:first-child{font-size:19px}
+html.sk-zlata .rh .mut{font-weight:500}
+html.sk-zlata .seg button,html.sk-zlata .btn2{font-family:var(--k-body);font-weight:500;letter-spacing:0}
+html.sk-zlata .seg button.on{font-weight:700}
+html.sk-zlata .save{height:auto;min-height:58px;padding:9px 2px;border:solid transparent;border-width:0 38px;border-radius:0;background:none;box-shadow:none;border-image:url(art/btn-gold.webp) 0 130 fill/0 38px stretch;font-size:20px;line-height:1.15;text-shadow:0 1px 0 #fff5}
+html.sk-zlata .save:active{filter:brightness(.88)}
+/* karty: ozdobný rám a pergamen */
+html.sk-zlata .zlfr,html.sk-zlata #form{border:24px solid transparent;border-image:url(art/frame.webp) 76/24px stretch;border-radius:0;background:linear-gradient(#131c1f,#0b1113) border-box;padding:0;box-shadow:none}
+html.sk-zlata .zlfr>.save,html.sk-zlata #form>.save{margin-left:-8px;margin-right:-8px;width:calc(100% + 16px)}
+html.sk-zlata .zlfr>.ln:first-child{margin-top:0!important}
+html.sk-zlata .zlfr>.glegend{border-top:0;font-size:15px}
+html.sk-zlata .gquest,html.sk-zlata .gside{border:22px solid transparent;border-image:url(art/parchment.webp) 62 fill/22px stretch;background:none;box-shadow:none;color:var(--k-pink);padding:0 2px;margin:0 0 10px;opacity:1}
+html.sk-zlata .gquest .rh,html.sk-zlata .gside .rh{color:var(--k-pmut);text-shadow:none;font:700 15px var(--k-body)}
+html.sk-zlata .gquest .rh>span:first-child,html.sk-zlata .gside .rh>span:first-child{font-size:15px}
+html.sk-zlata .gquest .mut,html.sk-zlata .gside .mut,html.sk-zlata .gside .story,html.sk-zlata .gside .zlintro summary{color:var(--k-pmut);font-size:15px}
+html.sk-zlata .gquest .mut,html.sk-zlata .gside .mut{font-weight:500}
+html.sk-zlata .gquest .ln,html.sk-zlata .gside .ln{color:var(--k-pink)}
+html.sk-zlata .gquest .ln b,html.sk-zlata .gside .ln b{color:var(--k-pink);font:700 21px/1.2 var(--k-head)}
+html.sk-zlata .gquest .mut b{color:var(--k-pink)}
+html.sk-zlata .gquest .mut[style*=border-top]{border-top-color:#a98d5a!important}
+html.sk-zlata .gbar{height:11px;border-radius:6px;padding:2px;background:#33291a;box-shadow:inset 0 1px 3px #000a}
+html.sk-zlata .gside .gbar i,html.sk-zlata .gquest.done .gbar i{background:linear-gradient(#a3dc7f,#3f8428)}
+html.sk-zlata .zlintro summary{cursor:pointer;color:var(--k-mut);font-size:15px;padding:4px 0}
+/* Dnes: hrdina */
+html.sk-zlata .zlhero{display:flex;gap:12px;align-items:center;margin:2px 0 6px}
+html.sk-zlata .zlhero img{flex:none;width:47%;max-width:230px;height:auto;filter:drop-shadow(0 6px 14px #000c)}
+html.sk-zlata .zlinfo{flex:1;min-width:0;max-width:240px}
+html.sk-zlata .zlrib{aspect-ratio:640/153;background:url(art/ribbon.webp) center/100% 100% no-repeat;display:flex;align-items:center;justify-content:center;font:700 21px/1 var(--k-head);color:var(--k-pink);padding:0 15% 3%;text-align:center}
+html.sk-zlata .zlrib.s{font-size:16px}html.sk-zlata .zlrib.xs{font-size:12.5px}
+html.sk-zlata .zllvl{text-align:center;font:700 18px/1.2 var(--k-head);color:#f3d791;text-shadow:0 1px 4px #000;margin-top:4px}html.sk-zlata .zllvl b{font-size:26px}
+html.sk-zlata .zlinfo .gbar{margin:4px 0 3px}
+html.sk-zlata .zlnx{text-align:center;font-size:14px;color:#cbbd9c;text-shadow:0 1px 3px #000;margin-bottom:6px}
+html.sk-zlata .zlst{display:flex;align-items:center;gap:8px;margin-top:5px;padding:5px 9px;border:1px solid #7d633499;border-radius:8px;background:#0b1214cc;font-size:16px;white-space:nowrap}
+html.sk-zlata .zlst svg{flex:none}
+html.sk-zlata .zlember{display:flex;justify-content:center;margin-top:10px}
+html.sk-zlata .zlember span{height:50px;min-width:250px;text-align:center;border:0 solid transparent;border-width:0 29px;border-image:url(art/ember.webp) 0 78 fill/0 29px stretch;font:700 20px/47px var(--k-head);color:#ffd9a0;filter:drop-shadow(0 0 9px #f0903077)}
+html.sk-zlata .zlpz{text-align:center;margin-top:8px}
+html.sk-zlata .zltoday{text-align:center;color:#cbbd9c;margin-top:10px}html.sk-zlata .zltoday b{color:#f3d791}
+html.sk-zlata .zlh{font-size:25px;margin:18px 2px 8px;text-align:center}
+html.sk-zlata .zl0{border:0;margin:0;padding:0}
+/* Výprava: úvod aktu */
+html.sk-zlata .zlact{text-align:center;padding-top:min(48vw,240px)}
+html.sk-zlata .zlplq{display:inline-block;min-width:130px;height:38px;font-size:20px;line-height:35px;border-width:0 23px;border-image-width:0 23px}
+html.sk-zlata .zlact h1{font:700 34px/1.1 var(--k-head);color:#f8e8b8;text-shadow:0 2px 8px #000,0 0 22px #000;margin:6px 0 2px}
+html.sk-zlata .zlchap{color:#cbbd9c;text-shadow:0 1px 4px #000}
+/* Zápis: obrázek cviku */
+html.sk-zlata #exPic.on{display:block;height:130px;margin:-14px -14px 10px;background:center 30%/cover no-repeat;-webkit-mask:linear-gradient(#000 70%,#0000);mask:linear-gradient(#000 70%,#0000)}
+html.sk-zlata .tabs button.on{font-weight:700;color:var(--k-on)}
+html.sk-zlata #form .step{gap:6px}html.sk-zlata #form .step button{width:50px}html.sk-zlata #form .step input{width:78px}
+@media(max-width:345px){html.sk-zlata #form .step button{width:42px}html.sk-zlata #form .step input{width:64px}}
