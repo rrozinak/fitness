@@ -1318,7 +1318,7 @@ function renderGame() {
   h += foldCard('bdg', '🏅 Odznaky', gotN + ' / ' + bl.length, '<div class="bgrid">' +
     bl.map(function (x) {
       var hid = x.b.hidden && !x.got;
-      return '<button class="bdg' + (x.got ? ' got' : '') + '" data-badge="' + esc(x.b.id) + '"><span class="bi">' + (hid ? '❓' : x.b.icon) + '</span><span class="bn">' + (hid ? 'Skrytý' : esc(x.b.name)) + '</span>' +
+      return '<button class="bdg' + (x.got ? ' got' : '') + '" data-badge="' + esc(x.b.id) + '"><span class="bi">' + (hid ? '❓' : bIco(x.b)) + '</span><span class="bn">' + (hid ? 'Skrytý' : esc(x.b.name)) + '</span>' +
         (!x.got && !hid && x.prog > 0 ? '<span class="bp"><i style="width:' + Math.round(x.prog * 100) + '%"></i></span>' : '') + '</button>';
     }).join('') + '</div>');
 
@@ -1408,12 +1408,16 @@ function zlI(k) { return '<span class="zli z-' + k + '"></span>'; }
 /* malované ikony (art/icons.webp) místo emoji v hlavičkách karet; ostatní emoji zůstávají */
 var ZL_ICONS = [[/📜 (?=Denní výzva<)/, 'mece'], [/(<span>)[^<]* (?=Výzva aktu<)/, 'hory', 1], [/🎯 (?=Cíle a závazky<)/, 'terc'], [/📚 (?=Historie cílů<)/, 'svitek'], [/🧬 (?=Postava<)/, 'kompas'],
   [/⚖️ (?=Deník rozhodnutí<)/, 'vahy'], [/🏅 (?=Odznaky<)/, 'medaile'], [/(<summary class="rh"><span>)🎒 /, 'batoh', 1], [/🎨 (?=Vzhled a titul<)/, 'svitek'], [/📚 (?=Kapitoly aktu)/, 'kniha'], [/🔢 (?=Pohyb celkem<)/, 'graf']];
+/* odznaky mají ikonu podle id (stejné emoji jinde znamená něco jiného); odznaky za cviky podle stupně */
+var ZL_BADGE = { first: 'stopy', warm10: 'ohen', warm50: 'sopka', s3: 'kalendar', s7: 'hvezda', s30: 'medaile', s100: 'diamant', w10: 'kettlebell', w50: 'pancir', w150: 'sloup', reps1k: 'pocitadlo', reps10k: 'truhla', reps100k: 'hvezdna', cent: 'venec', day500: 'blesk', early: 'slunce', night: 'sova', weekend: 'rytir', triple: 'trojzubec', st10k: 'bota', st20k: 'kompas', run10: 'bezec', run21: 'okridlena', km100: 'cesta', km500: 'globus', pr1: 'sipka', pr25: 'pretrzeny', hold120: 'oblazky', variety: 'zbrane', comeback: 'fenix', weigh30: 'vaha', g1: 'terc', g10: 'pohar', g5star: 'kometa', q7: 'svitek', q50: 'svitky', relics5: 'amfora', summit: 'hory',
+  '🥉': 'bronz', '🥈': 'stribro', '🥇': 'zlato', '👑': 'koruna' };
+function bIco(b) { var k = zlOn() && (ZL_BADGE[b.id] || ZL_BADGE[b.icon]); return k ? '<span class="zli zle z-' + k + '">' + b.icon + '</span>' : b.icon; }
 /* emoji → malovaná ikona. Hlídá celou stránku, takže platí i pro dialogy a hlášky. Emoji bez ikony (kapitoly, předměty) zůstanou. */
 var ZL_EMO = {}, ZL_RX;
 (function (m) {
   Object.keys(m).forEach(function (k) { Array.from(m[k]).forEach(function (e) { ZL_EMO[e] = k; }); });
   ZL_RX = new RegExp('(' + Object.keys(ZL_EMO).join('|') + ')\\uFE0F?(?:\\u200D[♂♀]\\uFE0F?)?(?!\\u200D)', 'gu');
-})({ blesk: '⚡', ohen: '🔥', stopky: '⏱', terc: '🎯', kniha: '📖📚ℹ', vahy: '⚖', svitek: '📜🎨', batoh: '🎒🏺', paze: '💪', hodiny: '⏳⌛', caj: '⏸🤒🍵', okridlena: '🏃', pohar: '🏆', brk: '📋', vlajka: '🏁', amulet: '🧿', zvon: '⚠🔔', medaile: '🏅', sipka: '⬆📈', hul: '✨', kompas: '🧬👉', stopy: '👣🗺', pecet: '✅', kriz: '❌', zamek: '🔒❓', hvezda: '🎉⭐🌟', stit: '🛡', kettlebell: '🏋', graf: '🔢📊', dopis: '⬇', ruce: '🤝', kolo: '⚙📱', bota: '🚶👟🥿🥾', cesta: '🛣', mece: '⚔', svicka: '🕯', led: '🧊', dzban: '🥛', kalendar: '📅🗓📆', slunce: '⏰🔁🌅', kameny: '🧱', luk: '🏹', plast: '🌒', hlava: '🧠', loutna: '🗣', bila: '🏳', hory: '🏔⛰',
+})({ blesk: '⚡', ohen: '🔥', stopky: '⏱', terc: '🎯', kniha: '📖📚ℹ', vahy: '⚖', svitek: '📜🎨', batoh: '🎒🏺', paze: '💪', hodiny: '⏳⌛', caj: '⏸🤒🍵', okridlena: '🏃', pohar: '🏆', brk: '📋', vlajka: '🏁', amulet: '🧿', zvon: '⚠🔔', medaile: '🏅', sipka: '⬆📈', hul: '✨', kompas: '🧬👉', stopy: '👣🗺', pecet: '✅', kriz: '❌', zamek: '🔒❓', hvezda: '🎉⭐🌟', diamant: '💎', koruna: '👑', sova: '🦉', sopka: '🌋', globus: '🌍', trojzubec: '🔱', stit: '🛡', kettlebell: '🏋', graf: '🔢📊', dopis: '⬇', ruce: '🤝', kolo: '⚙📱', bota: '🚶👟🥿🥾', cesta: '🛣', mece: '⚔', svicka: '🕯', led: '🧊', dzban: '🥛', kalendar: '📅🗓📆', slunce: '⏰🔁🌅', kameny: '🧱', luk: '🏹', plast: '🌒', hlava: '🧠', loutna: '🗣', bila: '🏳', hory: '🏔⛰',
   mesec: '🎁', mec: '🗡', dyka: '🔪', hrad: '🏰', postel: '🛏', kmen: '🪵', maso: '🥓', obvaz: '🩹🤕', lano: '🪢', pivo: '🍺', dest: '🌧', pest: '🥊', krev: '🩸', bylina: '🌿', mesic: '🌌🌙', pes: '🐕', tlapa: '🐾', balvan: '🪨', dalekohled: '🔭', bublina: '😶', vlna: '🌊', srdce: '💋', most: '🌉', zricenina: '🏚', lezec: '🧗', strom: '🌳', tunika: '🥋', kozesina: '🧥', koule: '🔮', kost: '🦴', rukavice: '🧤', broz: '🎗', prilba: '⛑', vlk: '🐺', retez: '⛓', prsten: '💍', roh: '📯', noha: '🦵', les: '🌲', vlocka: '❄', maska: '🎭', lod: '⛵', stan: '⛺', klic: '🔑🗝', lektvar: '🧪', kun: '🐎', medved: '🐻', sekera: '🪓', chleba: '🍞', chalupa: '🏡', polstar: '😴' });
 function zlEmo(root) {
   if (!zlOn() || !root) return;
@@ -1422,7 +1426,7 @@ function zlEmo(root) {
   else if (root.nodeType === 1) { w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while ((n = w.nextNode())) list.push(n); }
   list.forEach(function (t) {
     ZL_RX.lastIndex = 0;
-    if (!ZL_RX.test(t.data) || !t.parentElement || t.parentElement.closest('.zle,.bdg:not([data-relic]),.confetti,svg,textarea,option,script,style')) return;
+    if (!ZL_RX.test(t.data) || !t.parentElement || t.parentElement.closest('.zle,.confetti,svg,textarea,option,script,style')) return;
     var f = document.createDocumentFragment(), at = 0;
     t.data.replace(ZL_RX, function (m, e, i) {
       f.appendChild(document.createTextNode(t.data.slice(at, i)));
@@ -1570,7 +1574,7 @@ function confetti() {
 }
 function unlockLine(u) {
   if (u.kind === 'level') return '⬆️ <b>Úroveň ' + u.lvl + '</b>';
-  if (u.kind === 'badge') return u.b.icon + ' Odznak <b>' + esc(u.b.name) + '</b>' + (u.b.title ? ' · titul „' + esc(u.b.title) + '“' : '');
+  if (u.kind === 'badge') return bIco(u.b) + ' Odznak <b>' + esc(u.b.name) + '</b>' + (u.b.title ? ' · titul „' + esc(u.b.title) + '“' : '');
   if (u.kind === 'chapter') return u.c.c.icon + ' Kapitola <b>' + esc(u.c.c.name) + '</b> <button class="chip sm" data-chap="' + u.c.id + '">📖 Číst</button>';
   if (u.kind === 'relic') return '🎒 ' + esc(LABELS.relics) + ': <b>' + esc(relicName(u.id)) + '</b>';
   if (u.kind === 'find') { var f = FINDS.filter(function (x) { return x.id === u.id; })[0]; return f ? f.icon + ' ' + esc(LABELS.finds) + ': <b>' + esc(f.name) + '</b>' : ''; }
@@ -1707,7 +1711,7 @@ function showIllustration(id, boxId) {
 function openBadge(id) {
   var x = badgeList(buildAgg()).filter(function (y) { return y.b.id === id; })[0]; if (!x) return;
   var hid = x.b.hidden && !x.got;
-  openModal('<h2>' + (hid ? '❓ Skrytý odznak' : x.b.icon + ' ' + esc(x.b.name)) + '</h2><div class="ln">' + (hid ? 'Zjisti sám, co ho odemkne. 😉' : esc(x.b.desc)) + '</div>' +
+  openModal('<h2>' + (hid ? '❓ Skrytý odznak' : bIco(x.b) + ' ' + esc(x.b.name)) + '</h2><div class="ln">' + (hid ? 'Zjisti sám, co ho odemkne. 😉' : esc(x.b.desc)) + '</div>' +
     (!hid && x.r && x.r.n ? bar(x.prog) + '<div class="mut">' + fmtN(Math.min(x.r.v, x.r.n), x.r.v % 1 ? 1 : 0) + ' / ' + fmtN(x.r.n, x.r.n % 1 ? 1 : 0) + '</div>' : '') +
     (x.b.title && !hid ? '<div class="mut" style="margin-top:6px">Odemkne titul „' + esc(x.b.title) + '“</div>' : '') +
     '<div class="mbtns"><button class="btn2" data-close="1">Zavřít</button></div>');
