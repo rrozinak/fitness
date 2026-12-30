@@ -1,7 +1,7 @@
 /* Service worker: uloží aplikaci do telefonu, aby šla otevřít i bez signálu.
    Data (tabulka) jdou vždy přímo na server – ta se tu neukládají.
    Při změně souborů zvyš číslo verze, ať se telefon aktualizuje. */
-const VERSION = 'fitness-v64';
+const VERSION = 'fitness-v65';
 const FILES = ['./', './index.html', './game.js', './en.js', './skins.css', './manifest.json', './icon-192.png', './icon-512.png',
   // malovaný skin Zlatá kronika
   './art/bg-dnes.webp', './art/bg-zapis.webp', './art/bg-vyprava.webp', './art/bg-prehled.webp', './art/hero.webp', './art/ribbon.webp', './art/title.webp', './art/ember.webp', './art/btn-gold.webp', './art/frame.webp', './art/parchment.webp', './art/icons.webp', './art/icons2.webp', './art/icons3.webp'];
