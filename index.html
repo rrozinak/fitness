@@ -211,7 +211,7 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
 .confetti span{position:absolute;top:-40px;animation:fall 2.2s ease-in forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
-#zlHead,#zlNav,#exPic,.zli{display:none}
+#zlHead,#zlNav,.zli{display:none}
 </style></head><body>
 <div class="toast" id="toast"></div>
 <div id="zlHead"><span id="zlTitle"></span></div>
@@ -226,7 +226,6 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
   <div id="planBox"></div>
   <div class="grid" id="exs"><div class="mut">Načítám…</div></div>
   <div class="card" id="form" style="display:none">
-    <div id="exPic"></div>
     <div class="rh"><h2 id="exName" style="margin:0"></h2><button class="icon" data-exmeta="1" title="Nastavení cviku">⚙</button></div>
     <div class="hist" id="hist"></div>
     <div class="row" id="rowReps"><span class="lbl">Opakování</span><div class="step"><button data-r="-1">−</button><input id="reps" inputmode="numeric"><button data-r="1">+</button></div></div>
@@ -689,7 +688,6 @@ function renderForm() {
   if (!ex || (plansView && !run)) { $('form').style.display = 'none'; return; }
   $('form').style.display = 'block';
   $('exName').textContent = ex + (isTimed(ex) ? ' ⏱' : '');
-  if (typeof zlExPic === 'function') zlExPic(ex);
   var inf = S.info[ex], timed = isTimed(ex);
   $('hist').innerHTML = inf
     ? (inf.today ? histLine('Dnes', '', inf.today.txt, inf.today.notes) : '') +

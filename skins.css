@@ -128,7 +128,7 @@ html.sk-zlata #zlNav button.on{color:#ffd76a;font-weight:700;text-shadow:0 0 12p
 html.sk-zlata #zlNav button.on .zli{filter:brightness(1.25) drop-shadow(0 0 6px #f0a040)}
 html.sk-zlata #zlNav button.dot::after{content:'';position:absolute;top:8px;left:calc(50% + 13px);width:9px;height:9px;border-radius:5px;background:#f43f5e}
 html.sk-zlata .tabs{display:none}
-html.sk-zlata body[data-cur=ov] .tabs{display:flex;background:#0a0f11ee;border:1px solid var(--k-frame);border-radius:var(--k-r);padding:4px;box-shadow:0 4px 14px #000a}
+html.sk-zlata body[data-cur=ov] .tabs{display:flex;padding:4px}
 html.sk-zlata .tabs button{font:500 15px var(--k-body);padding:9px 6px}
 html.sk-zlata .tabs button[data-tab=log],html.sk-zlata .tabs button[data-tab=gm]{display:none}
 html.sk-zlata .timer{bottom:var(--zl-nav);z-index:5}
@@ -138,7 +138,26 @@ html.sk-zlata .rh .mut{font-weight:500}
 html.sk-zlata .seg button,html.sk-zlata .btn2{font-family:var(--k-body);font-weight:500;letter-spacing:0}
 html.sk-zlata .seg button.on{font-weight:700}
 html.sk-zlata .save{height:auto;min-height:58px;padding:9px 2px;border:solid transparent;border-width:0 38px;border-radius:0;background:none;box-shadow:none;border-image:url(art/btn-gold.webp) 0 130 fill/0 38px stretch;font-size:20px;line-height:1.15;text-shadow:0 1px 0 #fff5}
+html.sk-zlata .save[style*=background]{background:none!important}
+/* přečtená kapitola: tmavá deska místo zlaté (RR 2026-12-30) */
+html.sk-zlata .save.read{border-width:0 32px;border-image:url(art/title.webp) 0 78 fill/0 32px stretch;color:#cdb98c;text-shadow:0 1px 3px #000;font-size:18px}
 html.sk-zlata .save:active{filter:brightness(.88)}
+/* zkosené rohy (RR 2026-12-30): SVG jako border-image, fill kreslí i výplň; tloušťka okraje v rozložení se nemění */
+html.sk-zlata{--z-tile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23172225'/%3E%3Cstop offset='1' stop-color='%230d1518'/%3E%3C/linearGradient%3E%3Cpath d='M9.75 0.75H30.25L39.25 9.75V30.25L30.25 39.25H9.75L0.75 30.25V9.75Z' fill='url(%23g)' stroke='%237d6334' stroke-width='1.5'/%3E%3Cpath d='M12.75 3.75H27.25L36.25 12.75V27.25L27.25 36.25H12.75L3.75 27.25V12.75Z' fill='none' stroke='%233b3120'/%3E%3C/svg%3E");--z-tile-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%232a2413'/%3E%3Cstop offset='1' stop-color='%23171307'/%3E%3C/linearGradient%3E%3Cpath d='M9.75 0.75H30.25L39.25 9.75V30.25L30.25 39.25H9.75L0.75 30.25V9.75Z' fill='url(%23g)' stroke='%23f0cd78' stroke-width='1.5'/%3E%3Cpath d='M12.75 3.75H27.25L36.25 12.75V27.25L27.25 36.25H12.75L3.75 27.25V12.75Z' fill='none' stroke='%238a6d34'/%3E%3C/svg%3E");--z-inset:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23070c0e'/%3E%3Cstop offset='1' stop-color='%230a1012'/%3E%3C/linearGradient%3E%3Cpath d='M9.75 0.75H30.25L39.25 9.75V30.25L30.25 39.25H9.75L0.75 30.25V9.75Z' fill='url(%23g)' stroke='%235c4b2b' stroke-width='1.5'/%3E%3C/svg%3E");--z-gold:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23f6df9a'/%3E%3Cstop offset='1' stop-color='%23b87a1e'/%3E%3C/linearGradient%3E%3Cpath d='M9.75 0.75H30.25L39.25 9.75V30.25L30.25 39.25H9.75L0.75 30.25V9.75Z' fill='url(%23g)' stroke='%23fbeab4' stroke-width='1.5'/%3E%3Cpath d='M12.75 3.75H27.25L36.25 12.75V27.25L27.25 36.25H12.75L3.75 27.25V12.75Z' fill='none' stroke='%237a5416'/%3E%3C/svg%3E");--z-quiet:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%2310191c'/%3E%3Cstop offset='1' stop-color='%230b1214'/%3E%3C/linearGradient%3E%3Cpath d='M9.75 0.75H30.25L39.25 9.75V30.25L30.25 39.25H9.75L0.75 30.25V9.75Z' fill='url(%23g)' stroke='%233f3522' stroke-width='1.5'/%3E%3C/svg%3E");--z-red:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%238f2323'/%3E%3Cstop offset='1' stop-color='%235a1414'/%3E%3C/linearGradient%3E%3Cpath d='M9.75 0.75H30.25L39.25 9.75V30.25L30.25 39.25H9.75L0.75 30.25V9.75Z' fill='url(%23g)' stroke='%23d06a4a' stroke-width='1.5'/%3E%3Cpath d='M12.75 3.75H27.25L36.25 12.75V27.25L27.25 36.25H12.75L3.75 27.25V12.75Z' fill='none' stroke='%237a2a20'/%3E%3C/svg%3E");--z-panel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23141d20'/%3E%3Cstop offset='1' stop-color='%230c1315'/%3E%3C/linearGradient%3E%3Cpath d='M9.75 0.75H30.25L39.25 9.75V30.25L30.25 39.25H9.75L0.75 30.25V9.75Z' fill='url(%23g)' stroke='%238a6d3b' stroke-width='1.5'/%3E%3Cpath d='M12.75 3.75H27.25L36.25 12.75V27.25L27.25 36.25H12.75L3.75 27.25V12.75Z' fill='none' stroke='%2333291a'/%3E%3C/svg%3E")}
+html.sk-zlata .card,html.sk-zlata .kpi,html.sk-zlata .tabs,html.sk-zlata .seg,html.sk-zlata .toast,html.sk-zlata .sync,html.sk-zlata .worew-in{border-radius:0;background:none;box-shadow:none;border:1px solid transparent;border-image:var(--z-panel) 13 fill/13px stretch}
+html.sk-zlata body[data-cur=ov] .tabs{border-radius:0;background:none;box-shadow:none}
+html.sk-zlata .ex,html.sk-zlata .btn2,html.sk-zlata .chip,html.sk-zlata .step button,html.sk-zlata .icon,html.sk-zlata .zlst,html.sk-zlata .gcard,html.sk-zlata .gtype,html.sk-zlata .sync button{border-radius:0;background:none;box-shadow:none;border:1px solid transparent;border-image:var(--z-tile) 13 fill/11px stretch}
+html.sk-zlata .seg button,html.sk-zlata .chb,html.sk-zlata .bdg,html.sk-zlata .warmtg{border-radius:0;background:none;box-shadow:none;border:1px solid transparent;border-image:var(--z-quiet) 13 fill/10px stretch}
+html.sk-zlata .step input,html.sk-zlata .big,html.sk-zlata .noteIn,html.sk-zlata .dates input,html.sk-zlata select.sel,html.sk-zlata .pstep input{border-radius:0;background:none;box-shadow:none;border:1px solid transparent;border-image:var(--z-inset) 13 fill/10px stretch}
+html.sk-zlata .ex.on,html.sk-zlata .card[style*="--acc"],html.sk-zlata .actsw .btn2.on,html.sk-zlata .warmtg.on{border-radius:0;background:none;box-shadow:none;border:1px solid transparent;border-image:var(--z-tile-on) 13 fill/12px stretch!important}
+html.sk-zlata .chip.on,html.sk-zlata .seg button.on,html.sk-zlata .tabs button.on{border-radius:0;background:none;box-shadow:none;border:1px solid transparent;border-image:var(--z-gold) 13 fill/10px stretch}
+html.sk-zlata .btn2.red,html.sk-zlata .stop{border-radius:0;background:none;box-shadow:none;border:1px solid transparent;border-image:var(--z-red) 13 fill/13px stretch}
+html.sk-zlata details.fold .card{border-image:none}
+html.sk-zlata .mbox{border-radius:0}
+html.sk-zlata .sync{color:#f3d48a}
+html.sk-zlata .bdg[data-relic]{border:1px solid;border-image:none;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);background:linear-gradient(135deg,var(--rc) 7.4px,#0000 8px),linear-gradient(225deg,var(--rc) 7.4px,#0000 8px),linear-gradient(45deg,var(--rc) 7.4px,#0000 8px),linear-gradient(315deg,var(--rc) 7.4px,#0000 8px),#0d1518;background-origin:border-box}
+html.sk-zlata .gbar,html.sk-zlata .gbar i,html.sk-zlata .sd{border-radius:0}
+html.sk-zlata .gbar{clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,5px 100%,0 50%)}
 /* karty: ozdobný rám a pergamen */
 html.sk-zlata .zlfr,html.sk-zlata #form{border:24px solid transparent;border-image:url(art/frame.webp) 76/24px stretch;border-radius:0;background:linear-gradient(#131c1f,#0b1113) border-box;padding:0;box-shadow:none}
 html.sk-zlata .zlfr>.save,html.sk-zlata #form>.save{margin-left:-8px;margin-right:-8px;width:calc(100% + 16px)}
@@ -165,7 +184,7 @@ html.sk-zlata .zlrib.s{font-size:16px}html.sk-zlata .zlrib.xs{font-size:12.5px}
 html.sk-zlata .zllvl{text-align:center;font:700 18px/1.2 var(--k-head);color:#f3d791;text-shadow:0 1px 4px #000;margin-top:4px}html.sk-zlata .zllvl b{font-size:26px}
 html.sk-zlata .zlinfo .gbar{margin:4px 0 3px}
 html.sk-zlata .zlnx{text-align:center;font-size:14px;color:#cbbd9c;text-shadow:0 1px 3px #000;margin-bottom:6px}
-html.sk-zlata .zlst{display:flex;align-items:center;gap:8px;margin-top:5px;padding:5px 9px;border:1px solid #7d633499;border-radius:8px;background:#0b1214cc;font-size:16px;white-space:nowrap}
+html.sk-zlata .zlst{display:flex;align-items:center;gap:8px;margin-top:5px;padding:5px 9px;font-size:16px;white-space:nowrap}
 html.sk-zlata .zlst .zli{--i:26px;margin:-3px 0}
 html.sk-zlata .zlember{display:flex;justify-content:center;margin-top:10px}
 html.sk-zlata .zlember>span{height:50px;min-width:250px;text-align:center;border:0 solid transparent;border-width:0 29px;border-image:url(art/ember.webp) 0 78 fill/0 29px stretch;font:700 20px/47px var(--k-head);color:#ffd9a0;filter:drop-shadow(0 0 9px #f0903077)}
@@ -178,8 +197,6 @@ html.sk-zlata .zlact{text-align:center;padding-top:min(48vw,240px)}
 html.sk-zlata .zlplq{display:inline-block;min-width:130px;height:38px;font-size:20px;line-height:35px;border-width:0 23px;border-image-width:0 23px}
 html.sk-zlata .zlact h1{font:700 34px/1.1 var(--k-head);color:#f8e8b8;text-shadow:0 2px 8px #000,0 0 22px #000;margin:6px 0 2px}
 html.sk-zlata .zlchap{color:#cbbd9c;text-shadow:0 1px 4px #000}
-/* Zápis: obrázek cviku */
-html.sk-zlata #exPic.on{display:block;height:130px;margin:-14px -14px 10px;background:center 30%/cover no-repeat;-webkit-mask:linear-gradient(#000 70%,#0000);mask:linear-gradient(#000 70%,#0000)}
 html.sk-zlata .tabs button.on{font-weight:700;color:var(--k-on)}
 html.sk-zlata #form .step{gap:6px}html.sk-zlata #form .step button{width:50px}html.sk-zlata #form .step input{width:78px}
 @media(max-width:345px){html.sk-zlata #form .step button{width:42px}html.sk-zlata #form .step input{width:64px}}
