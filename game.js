@@ -1281,9 +1281,9 @@ function renderGame() {
     if (!S.ready && !S.pending) h += '<div class="ln" style="margin-top:8px">' + esc(storyHint(S)) + '</div>';
     if (S.cur) h += storyEnergyAxis(S);
     var last = S.done > 0 ? S.list[S.done - 1] : null;
-    if (S.pending) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.pending.id) + '">⚖️ Čeká rozhodnutí: ' + esc(S.pending.c.name) + '</button>';
-    else if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + S.cur.c.icon + ' Číst: ' + esc(S.cur.c.name) + '</button>';
-    else if (last) h += '<button class="save read" style="margin-top:10px" data-chap="' + esc(last.id) + '">' + last.c.icon + ' Aktuální kapitola: ' + esc(last.c.name) + '</button>';
+    if (S.pending) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.pending.id) + '">' + (zlOn() ? '' : '⚖️ ') + 'Čeká rozhodnutí: ' + esc(S.pending.c.name) + '</button>';
+    else if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + (zlOn() ? chNo(S.cur) : S.cur.c.icon + ' Číst: ') + esc(S.cur.c.name) + '</button>';
+    else if (last) h += '<button class="save read" style="margin-top:10px" data-chap="' + esc(last.id) + '">' + (zlOn() ? chNo(last) : last.c.icon + ' Aktuální kapitola: ') + esc(last.c.name) + '</button>';
     P.stNow = h.slice(stAt0); P.act = actName; P.doneIn = doneIn; P.inAct = inAct.length;
     /* přepínač aktů: odemčené akty (do aktuální kapitoly), výchozí = aktuální */
     var acts = [];
@@ -1381,6 +1381,7 @@ function totCard(A) { return foldCard('tot', '🔢 Pohyb celkem', '', '<div clas
    Cviky, Měření, Běh a Deník jsou pod Přehledem (horní .tabs). Styly: html.sk-zlata ve skins.css, obrázky art/. */
 var gView = 'dnes';
 function zlOn() { return curSkin() === 'zlata'; }
+function chNo(c) { return 'Kapitola ' + (c.idx + 1) + ': '; } // tlačítko kapitoly bez emoji (RR 2026-12-30)
 function zlMark() {
   var cur = tab === 'gm' ? gView : tab === 'log' ? 'log' : 'ov';
   document.body.setAttribute('data-cur', cur);
