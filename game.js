@@ -932,8 +932,8 @@ function sideQuestCards(A) {
       var N = x.g.n.length, end = Math.max(x.level, 1); // 0 i 1 milník = 1. konec
       h += '<div class="card"><div class="rh"><span>' + (q.icon || '🏁') + ' Výzva aktu</span><span class="mut">konec ' + end + ' / ' + N + '</span></div>' +
         '<div class="ln"><b>' + esc(q.name) + '</b></div>' + (q.intro ? '<div class="story" style="margin:6px 0">' + esc(q.intro) + '</div>' : '') +
-        actAxis(x.g.n, x.v, f(x.v) + unit + (unit === '×' ? ' ' + esc(x.g.m.name) : ''), f(x.g.n[N - 1]) + unit, f) +
-        (x.state === 'closed' ? '' : '<div class="mut">' + (end < N ? 'Do ' + (end + 1) + '. konce chybí ' + f(x.g.n[end] - x.v) + unit + '.' : 'Nejvyšší konec dosažen.') + '</div>') +
+        actAxis(x.g.n, x.v, f) +
+        '<div class="mut"><b>' + f(x.v) + unit + '</b>' + (unit === '×' ? ' ' + esc(x.g.m.name) : '') + (x.state === 'closed' ? '' : end < N ? ' · do ' + (end + 1) + '. konce chybí ' + f(x.g.n[end] - x.v) + unit : ' · nejvyšší konec dosažen') + '</div>' +
         x.lines.slice(0, x.level).map(function (l, i) { return '<div class="ln">' + (i + 1) + '. ' + esc(l) + '</div>'; }).join('') +
         '<div class="mut" style="margin-top:6px">' + (x.state === 'closed' ? 'Výzva uzavřena. Konec aktu se odvinul od toho, kam jsi došel.' : 'Počítá se do dokončení poslední kapitoly aktu. Podle toho, kam na ose dojdeš, se odvine konec aktu.') + '</div></div>';
     }
@@ -1175,15 +1175,15 @@ function storyEnergyAxis(S) {
     '<span style="position:absolute;right:0">📖 2. · ' + max + '</span></div>';
 }
 /* osa výzvy aktu: celá délka = nejvyšší konec, nižší konce jsou značky (1. konec platí od nuly, proto značku nemá) */
-function actAxis(n, v, now, top, f) {
-  var max = n[n.length - 1], pct = clamp(v / max, 0, 1) * 100, last = n.length - 1;
+function actAxis(n, v, f) {
+  var max = n[n.length - 1], pct = clamp(v / max, 0, 1) * 100;
   var pos = function (i) { return (n[i] / max * 100).toFixed(1) + '%'; };
-  return '<div class="mut" style="display:flex;justify-content:space-between;font-size:12px;margin-top:10px"><span>' + now + '</span><span>📖 ' + n.length + '. konec · ' + top + '</span></div>' +
-    '<div style="position:relative;height:8px;background:#2a2f3a;border-radius:4px;margin:8px 0 6px">' +
+  // vpravo 16 px místa, aby se popis koncové značky vešel vycentrovaný pod ni
+  return '<div style="position:relative;height:8px;background:#2a2f3a;border-radius:4px;margin:14px 16px 6px 0">' +
     '<i style="position:absolute;left:0;top:0;bottom:0;width:' + pct.toFixed(1) + '%;background:var(--acc);border-radius:4px"></i>' +
-    n.map(function (x, i) { return i && i < last ? '<i style="position:absolute;left:' + pos(i) + ';top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:' + (v >= x ? '#fff' : '#fcd34d') + ';border-radius:2px"></i>' : ''; }).join('') + '</div>' +
-    '<div class="mut" style="position:relative;height:36px;font-size:12px;line-height:16px;white-space:nowrap">' +
-    n.slice(0, last).map(function (x, i) {
+    n.map(function (x, i) { return i ? '<i style="position:absolute;left:' + pos(i) + ';top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:' + (v >= x ? '#fff' : '#fcd34d') + ';border-radius:2px"></i>' : ''; }).join('') + '</div>' +
+    '<div class="mut" style="position:relative;height:36px;margin-right:16px;font-size:12px;line-height:16px;white-space:nowrap">' +
+    n.map(function (x, i) {
       var at = !i ? 'left:0' : 'left:' + pos(i) + ';transform:translateX(-50%);text-align:center';
       return '<span style="position:absolute;' + at + '">' + (i + 1) + '.' + (i ? '' : ' konec') + '<br>' + (i ? f(x) : 0) + '</span>';
     }).join('') + '</div>';
