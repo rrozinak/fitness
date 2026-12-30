@@ -1283,7 +1283,7 @@ function renderGame() {
     var last = S.done > 0 ? S.list[S.done - 1] : null;
     if (S.pending) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.pending.id) + '">⚖️ Čeká rozhodnutí: ' + esc(S.pending.c.name) + '</button>';
     else if (S.ready) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(S.cur.id) + '">' + S.cur.c.icon + ' Číst: ' + esc(S.cur.c.name) + '</button>';
-    else if (last) h += '<button class="save" style="margin-top:10px" data-chap="' + esc(last.id) + '">' + last.c.icon + ' Aktuální kapitola: ' + esc(last.c.name) + '</button>';
+    else if (last) h += '<button class="save read" style="margin-top:10px" data-chap="' + esc(last.id) + '">' + last.c.icon + ' Aktuální kapitola: ' + esc(last.c.name) + '</button>';
     P.stNow = h.slice(stAt0); P.act = actName; P.doneIn = doneIn; P.inAct = inAct.length;
     /* přepínač aktů: odemčené akty (do aktuální kapitoly), výchozí = aktuální */
     var acts = [];
@@ -1329,7 +1329,7 @@ function renderGame() {
   // inventář: nejvýš INV_MAX věcí (RR 2026-12-13), prázdná místa jen ❔, použité předměty ve vzpomínkách
   var invItems = owned.map(function (id) { return rel.filter(function (r) { return r.id === id; })[0]; }).filter(Boolean);
   var usedItems = (A.usedItems || []).map(function (id) { return rel.filter(function (r) { return r.id === id; })[0]; }).filter(Boolean);
-  var relBtn = function (r, dim) { var ra = RARITY[r.r] || RARITY.c; return '<button class="bdg got" data-relic="' + r.id + '" style="border-color:' + ra.color + (dim ? ';opacity:.55' : '') + '"><span class="bi">' + r.icon + '</span><span class="bn">' + esc(r.name) + '</span></button>'; };
+  var relBtn = function (r, dim) { var ra = RARITY[r.r] || RARITY.c; return '<button class="bdg got" data-relic="' + r.id + '" style="--rc:' + ra.color + ';border-color:' + ra.color + (dim ? ';opacity:.55' : '') + '"><span class="bi">' + r.icon + '</span><span class="bn">' + esc(r.name) + '</span></button>'; };
   var empty = Math.max(0, INV_MAX - invItems.length);
   h += foldCard('rel', '🎒 ' + esc(LABELS.relics), invItems.length + ' / ' + INV_MAX,
     '<div class="mut" style="margin-bottom:6px">' + esc(LABELS.relics) + ' – ' + esc(LABELS.relicsHint) + '. Některé věci můžeš v příběhu použít.</div><div class="bgrid">' +
@@ -1380,7 +1380,6 @@ function totCard(A) { return foldCard('tot', '🔢 Pohyb celkem', '', '<div clas
    Spodní lišta Dnes / Zápis / Výprava / Přehled. Dnes a Výprava jsou obě záložka gm (gView říká, která část),
    Cviky, Měření, Běh a Deník jsou pod Přehledem (horní .tabs). Styly: html.sk-zlata ve skins.css, obrázky art/. */
 var gView = 'dnes';
-var EX_ART = { 'Push-up': 'ex-push-up' }; // obrázky cviků v kartě zápisu; nový přidat i do FILES v sw.js
 function zlOn() { return curSkin() === 'zlata'; }
 function zlMark() {
   var cur = tab === 'gm' ? gView : tab === 'log' ? 'log' : 'ov';
@@ -1395,13 +1394,7 @@ function zlSkinChanged() {
   if (zlOn()) gView = 'vyp'; // přepínač vzhledu je tady na Výpravě
   $('v-ov').innerHTML = ''; // ať v dokumentu nezůstane druhý graf g-tot
   zlMark();
-  if (typeof ex !== 'undefined' && ex) zlExPic(ex);
   window.scrollTo(0, 0);
-}
-function zlExPic(name) {
-  var a = zlOn() && EX_ART[name], e = $('exPic');
-  e.className = a ? 'on' : '';
-  e.style.backgroundImage = a ? 'url(art/' + a + '.webp)' : '';
 }
 /* Přehled: Pohyb celkem se stěhuje sem z Výzev */
 function zlOv() {
