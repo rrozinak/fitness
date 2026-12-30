@@ -1368,7 +1368,7 @@ function renderGame() {
   h += '<div class="mut" style="margin:6px 0 24px">⚡ energie: 1 opakování = ' + ENERGY.rep + ', 1 s výdrže = ' + ENERGY.sec + ', 1 000 kroků = ' + fmtN(ENERGY.steps100 * 10) + ', 1 km běhu = ' + ENERGY.km + ', workout = ' + ENERGY.workout +
     Object.keys(HABITS).map(function (f) { var c = HABITS[f]; return c.cal ? ', ' + c.btn.toLowerCase() + ' = ' + c.e + ' (jednou denně)' : ', ' + c.btn.toLowerCase() + ' (' + fmtN(c.step) + ' ' + unitOf(f) + ') = ' + fmtN(c.e, 1) + ' (do ' + fmtN(c.max) + ' ' + unitOf(f) + ' denně)'; }).join('') + '.</div>';
 
-  $('v-gm').innerHTML = zlOn() ? zlGame(P, A, L, title) : h;
+  $('v-gm').innerHTML = zlOn() ? zlIcons(zlGame(P, A, L, title)) : h;
   gameLastA = A;
   (A.sq || []).forEach(function (x) { if (x.q.type === 'w' && x.state === 'done' && document.getElementById('ilu-q-' + x.q.id)) showIllustration('q-' + x.q.id, 'ilu-q-' + x.q.id); });
   if (!zlOn()) drawTotals(A);
@@ -1407,12 +1407,21 @@ function zlExPic(name) {
 function zlOv() {
   if (!zlOn() || !ST.act) return;
   gameLastA = buildAgg();
-  $('v-ov').querySelector('[data-cfgopen]').insertAdjacentHTML('beforebegin', totCard(gameLastA));
+  $('v-ov').querySelector('[data-cfgopen]').insertAdjacentHTML('beforebegin', zlIcons(totCard(gameLastA)));
   drawTotals(gameLastA);
 }
+function zlI(k) { return '<span class="zli z-' + k + '"></span>'; }
+/* malované ikony (art/icons.webp) místo emoji v hlavičkách karet; ostatní emoji zůstávají */
+var ZL_ICONS = [[/📜 (?=Denní výzva<)/, 'mece'], [/(<span>)[^<]* (?=Výzva aktu<)/, 'hory', 1], [/🎯 (?=Cíle a závazky<)/, 'terc'], [/📚 (?=Historie cílů<)/, 'svitek'], [/🧬 (?=Postava<)/, 'kompas'],
+  [/⚖️ (?=Deník rozhodnutí<)/, 'vahy'], [/🏅 (?=Odznaky<)/, 'medaile'], [/(<summary class="rh"><span>)🎒 /, 'batoh', 1], [/🎨 (?=Vzhled a titul<)/, 'svitek'], [/📚 (?=Kapitoly aktu)/, 'kniha'], [/🔢 (?=Pohyb celkem<)/, 'graf']];
+function zlIcons(h) {
+  ZL_ICONS.forEach(function (r) { h = h.replace(r[0], (r[2] ? '$1' : '') + zlI(r[1])); });
+  return h.split(/(?=<div class="card gside)/).map(function (c) { // týdenní úkol: chůze a běh stopy, jinak meče
+    return c.replace(/(<span>)[^<]* (?=Týdenní úkol<)/, '$1' + zlI(/ (kroků|km)( |<)/.test(c) ? 'stopy' : 'mece'));
+  }).join('');
+}
 function zlGame(P, A, L, title) {
-  var ic = { e: '<path fill="#f5c542" d="M14 1 4 14h6l-2 9 11-14h-7z"/>', s: '<path fill="#ef8a3a" d="M12 1c1 5 6 7 6 13a6 6 0 0 1-12 1c0-3 2-4 2-7 2 1 3 2 3 4 2-3 2-7 1-11z"/>', a: '<path fill="#4fae7c" stroke="#e2b04a" stroke-width="2" d="m12 3 8 7-8 12L4 10z"/>' };
-  var st = function (k, n, w) { return '<div class="zlst"><svg width="20" height="20" viewBox="0 0 24 24">' + ic[k] + '</svg><span><b>' + n + '</b> ' + w + '</span></div>'; };
+  var st = function (k, n, w) { return '<div class="zlst">' + zlI(k) + '<span><b>' + n + '</b> ' + w + '</span></div>'; };
   var num = function (n, a, b, c) { return pl(n, a, b, c).replace(/^\S+\s/, ''); }, am = Math.max(0, A.amulets);
   if (gView === 'vyp') {
     var an = String(P.act || LABELS.story).split('·'), sub = an.length > 1 ? an.slice(1).join('·').trim() : '';
@@ -1425,8 +1434,8 @@ function zlGame(P, A, L, title) {
   return '<div class="zl zl-dnes"><div class="zlhero"><img src="art/hero.webp" alt="" width="520" height="656"><div class="zlinfo">' +
     '<div class="zlrib' + (title.length > 16 ? ' xs' : title.length > 10 ? ' s' : '') + '"><span>' + esc(title) + '</span></div>' +
     '<div class="zllvl">Úroveň <b>' + L.lvl + '</b></div>' + bar(L.pct) + '<div class="zlnx">další za ' + fmtN(L.to - A.energy) + ' ⚡</div>' +
-    st('e', fmtN(A.energy), 'energie') + st('s', A.streak, num(A.streak, 'den', 'dny', 'dní') + ' v řadě') + st('a', am, num(am, 'amulet', 'amulety', 'amuletů')) + '</div></div>' +
-    (pz ? '<div class="zlember"><span>Regenerace · ' + pauseDays(pz) + '. den</span></div><div class="zlpz"><button class="chip sm" data-pend="1">✓ Jsem zdravý</button></div>' : '') +
+    st('blesk', fmtN(A.energy), 'energie') + st('kalendar', A.streak, num(A.streak, 'den', 'dny', 'dní') + ' v řadě') + st('amulet', am, num(am, 'amulet', 'amulety', 'amuletů')) + '</div></div>' +
+    (pz ? '<div class="zlember"><span>' + zlI('list') + 'Regenerace · ' + pauseDays(pz) + '. den</span></div><div class="zlpz"><button class="chip sm" data-pend="1">✓ Jsem zdravý</button></div>' : '') +
     '<div class="zltoday">Dnes <b>+' + fmtN(A.energyToday) + ' ⚡</b>' + (A.held ? ' · po ukončení workoutu dalších +' + fmtN(A.held) + ' ⚡' : '') + '</div>' +
     '<h2 class="zlh">Kniha úkolů</h2>' + P.day + sideQuestCards(A, 'w') +
     '<h2 class="zlh">Příběh</h2>' + (P.stNow ? '<div class="card zlfr">' + P.stNow + '</div>' : P.story) +
