@@ -929,14 +929,13 @@ function sideQuestCards(A) {
       h += '</div>';
     } else {
       if (x.state === 'closed' && r.d < recent) return;
-      var N = x.g.n.length, prev = x.g.n[x.level - 1] || 0, nx = x.next;
-      h += '<div class="card"><div class="rh"><span>' + (q.icon || '🏁') + ' Výzva aktu</span><span class="mut">milník ' + x.level + ' / ' + N + '</span></div>' +
+      var N = x.g.n.length, end = Math.max(x.level, 1); // 0 i 1 milník = 1. konec
+      h += '<div class="card"><div class="rh"><span>' + (q.icon || '🏁') + ' Výzva aktu</span><span class="mut">konec ' + end + ' / ' + N + '</span></div>' +
         '<div class="ln"><b>' + esc(q.name) + '</b></div>' + (q.intro ? '<div class="story" style="margin:6px 0">' + esc(q.intro) + '</div>' : '') +
-        '<div class="ln" style="letter-spacing:4px">' + x.g.n.map(function (n, i) { return i < x.level ? '●' : '○'; }).join('') + '</div>' +
-        (nx ? bar((x.v - prev) / (nx - prev)) + '<div class="mut">' + f(x.v) + unit + ' · další milník při ' + f(nx) + unit + ' (' + esc(x.g.m.name) + ')</div>'
-          : bar(1) + '<div class="mut">' + f(x.v) + unit + ' · všechny milníky splněny</div>') +
+        actAxis(x.g.n, x.v, f(x.v) + unit + (unit === '×' ? ' ' + esc(x.g.m.name) : ''), f(x.g.n[N - 1]) + unit, f) +
+        (x.state === 'closed' ? '' : '<div class="mut">' + (end < N ? 'Do ' + (end + 1) + '. konce chybí ' + f(x.g.n[end] - x.v) + unit + '.' : 'Nejvyšší konec dosažen.') + '</div>') +
         x.lines.slice(0, x.level).map(function (l, i) { return '<div class="ln">' + (i + 1) + '. ' + esc(l) + '</div>'; }).join('') +
-        '<div class="mut" style="margin-top:6px">' + (x.state === 'closed' ? 'Výzva uzavřena. Konec aktu se odvinul od toho, kam jsi došel.' : 'Počítá se do dokončení poslední kapitoly aktu. Podle dosaženého milníku se odvine konec aktu.') + '</div></div>';
+        '<div class="mut" style="margin-top:6px">' + (x.state === 'closed' ? 'Výzva uzavřena. Konec aktu se odvinul od toho, kam jsi došel.' : 'Počítá se do dokončení poslední kapitoly aktu. Podle toho, kam na ose dojdeš, se odvine konec aktu.') + '</div></div>';
     }
   });
   return h;
@@ -1174,6 +1173,20 @@ function storyEnergyAxis(S) {
     '<span style="position:absolute;left:0">dnes ' + fmtN(Math.round(e)) + ' ⚡</span>' +
     '<span style="position:absolute;left:' + p1.toFixed(1) + '%;transform:translateX(-50%)">📖 1. · ' + STORY_E[0] + '</span>' +
     '<span style="position:absolute;right:0">📖 2. · ' + max + '</span></div>';
+}
+/* osa výzvy aktu: celá délka = nejvyšší konec, nižší konce jsou značky (1. konec platí od nuly, proto značku nemá) */
+function actAxis(n, v, now, top, f) {
+  var max = n[n.length - 1], pct = clamp(v / max, 0, 1) * 100, last = n.length - 1;
+  var pos = function (i) { return (n[i] / max * 100).toFixed(1) + '%'; };
+  return '<div class="mut" style="display:flex;justify-content:space-between;font-size:12px;margin-top:10px"><span>' + now + '</span><span>📖 ' + n.length + '. konec · ' + top + '</span></div>' +
+    '<div style="position:relative;height:8px;background:#2a2f3a;border-radius:4px;margin:8px 0 6px">' +
+    '<i style="position:absolute;left:0;top:0;bottom:0;width:' + pct.toFixed(1) + '%;background:var(--acc);border-radius:4px"></i>' +
+    n.map(function (x, i) { return i && i < last ? '<i style="position:absolute;left:' + pos(i) + ';top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:' + (v >= x ? '#fff' : '#fcd34d') + ';border-radius:2px"></i>' : ''; }).join('') + '</div>' +
+    '<div class="mut" style="position:relative;height:36px;font-size:12px;line-height:16px;white-space:nowrap">' +
+    n.slice(0, last).map(function (x, i) {
+      var at = !i ? 'left:0' : 'left:' + pos(i) + ';transform:translateX(-50%);text-align:center';
+      return '<span style="position:absolute;' + at + '">' + (i + 1) + '.' + (i ? '' : ' konec') + '<br>' + (i ? f(x) : 0) + '</span>';
+    }).join('') + '</div>';
 }
 function energyLegend(L) {
   var rows = [], add = function (ic, what, e, note) { rows.push('<tr><td>' + ic + '</td><td>' + what + (note ? '<div class="mut">' + note + '</div>' : '') + '</td><td class="ge">' + e + '</td></tr>'); };
