@@ -123,9 +123,9 @@ html.sk-zlata #zlHead span,html.sk-zlata .zlplq{min-width:172px;height:46px;line
 /* spodní lišta; horní záložky jen uvnitř Přehledu */
 html.sk-zlata #zlNav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;height:var(--zl-nav);padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(#111a1d,#070b0d);border-top:1px solid var(--k-frame);box-shadow:0 -6px 18px #000a}
 html.sk-zlata #zlNav button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:#a3967a;font:500 14px/1 var(--k-body)}
-html.sk-zlata #zlNav svg{width:30px;height:30px}
+html.sk-zlata #zlNav .zli{--i:32px;margin:0;filter:grayscale(.55) brightness(.8)}
 html.sk-zlata #zlNav button.on{color:#ffd76a;font-weight:700;text-shadow:0 0 12px #f0a04099}
-html.sk-zlata #zlNav button.on svg{filter:drop-shadow(0 0 7px #f0a040aa)}
+html.sk-zlata #zlNav button.on .zli{filter:brightness(1.25) drop-shadow(0 0 6px #f0a040)}
 html.sk-zlata #zlNav button.dot::after{content:'';position:absolute;top:8px;left:calc(50% + 13px);width:9px;height:9px;border-radius:5px;background:#f43f5e}
 html.sk-zlata .tabs{display:none}
 html.sk-zlata body[data-cur=ov] .tabs{display:flex;background:#0a0f11ee;border:1px solid var(--k-frame);border-radius:var(--k-r);padding:4px;box-shadow:0 4px 14px #000a}
@@ -166,9 +166,9 @@ html.sk-zlata .zllvl{text-align:center;font:700 18px/1.2 var(--k-head);color:#f3
 html.sk-zlata .zlinfo .gbar{margin:4px 0 3px}
 html.sk-zlata .zlnx{text-align:center;font-size:14px;color:#cbbd9c;text-shadow:0 1px 3px #000;margin-bottom:6px}
 html.sk-zlata .zlst{display:flex;align-items:center;gap:8px;margin-top:5px;padding:5px 9px;border:1px solid #7d633499;border-radius:8px;background:#0b1214cc;font-size:16px;white-space:nowrap}
-html.sk-zlata .zlst svg{flex:none}
+html.sk-zlata .zlst .zli{--i:26px;margin:-3px 0}
 html.sk-zlata .zlember{display:flex;justify-content:center;margin-top:10px}
-html.sk-zlata .zlember span{height:50px;min-width:250px;text-align:center;border:0 solid transparent;border-width:0 29px;border-image:url(art/ember.webp) 0 78 fill/0 29px stretch;font:700 20px/47px var(--k-head);color:#ffd9a0;filter:drop-shadow(0 0 9px #f0903077)}
+html.sk-zlata .zlember>span{height:50px;min-width:250px;text-align:center;border:0 solid transparent;border-width:0 29px;border-image:url(art/ember.webp) 0 78 fill/0 29px stretch;font:700 20px/47px var(--k-head);color:#ffd9a0;filter:drop-shadow(0 0 9px #f0903077)}
 html.sk-zlata .zlpz{text-align:center;margin-top:8px}
 html.sk-zlata .zltoday{text-align:center;color:#cbbd9c;margin-top:10px}html.sk-zlata .zltoday b{color:#f3d791}
 html.sk-zlata .zlh{font-size:25px;margin:18px 2px 8px;text-align:center}
@@ -183,3 +183,9 @@ html.sk-zlata #exPic.on{display:block;height:130px;margin:-14px -14px 10px;backg
 html.sk-zlata .tabs button.on{font-weight:700;color:var(--k-on)}
 html.sk-zlata #form .step{gap:6px}html.sk-zlata #form .step button{width:50px}html.sk-zlata #form .step input{width:78px}
 @media(max-width:345px){html.sk-zlata #form .step button{width:42px}html.sk-zlata #form .step input{width:64px}}
+/* malované ikony: art/icons.webp, 8 × 2 políčka */
+html.sk-zlata .zli{--i:28px;display:inline-block;flex:none;width:var(--i);height:var(--i);margin:-4px 7px -4px 0;vertical-align:middle;background:url(art/icons.webp) calc(var(--x)*-1*var(--i)) calc(var(--y)*-1*var(--i))/calc(8*var(--i)) auto no-repeat;filter:drop-shadow(0 1px 1px #0008)}
+.z-kompas{--x:0;--y:0}.z-svitek{--x:1;--y:0}.z-hory{--x:2;--y:0}.z-graf{--x:3;--y:0}.z-mece{--x:4;--y:0}.z-stopy{--x:5;--y:0}.z-kniha{--x:6;--y:0}.z-batoh{--x:7;--y:0}.z-blesk{--x:0;--y:1}.z-kalendar{--x:1;--y:1}.z-amulet{--x:2;--y:1}.z-hodiny{--x:3;--y:1}.z-medaile{--x:4;--y:1}.z-terc{--x:5;--y:1}.z-vahy{--x:6;--y:1}.z-list{--x:7;--y:1}
+html.sk-zlata .timer .zli{margin:0}
+html.sk-zlata .zlember .zli{margin-top:-6px}
+html.sk-zlata .gquest .zli,html.sk-zlata .gside .zli{--i:30px;filter:brightness(.72) contrast(1.15)}

@@ -211,7 +211,7 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
 .confetti span{position:absolute;top:-40px;animation:fall 2.2s ease-in forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
-#zlHead,#zlNav,#exPic{display:none}
+#zlHead,#zlNav,#exPic,.zli{display:none}
 </style></head><body>
 <div class="toast" id="toast"></div>
 <div id="zlHead"><span id="zlTitle"></span></div>
@@ -250,8 +250,8 @@ details.fold[open]>summary{margin-bottom:8px}details.fold .card{border:0;padding
 <div id="v-di" style="display:none"></div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
-<nav id="zlNav"><button data-nav="dnes"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="10"/><path fill="currentColor" d="m16 2 3 11 11 3-11 3-3 11-3-11-11-3 11-3z" stroke="none"/></svg>Dnes</button><button data-nav="log"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 5h17c-3 0-3 4-3 6v13c0 3-2 4-4 4H6c3 0 3-3 3-5zM9 5C6 5 5 7 5 10h4M13 12h7M13 17h7M13 22h5"/></svg>Zápis</button><button data-nav="vyp"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m2 26 9-15 5 7 5-11 9 19zM8 17l3 2 2-3M18 14l3 2 3-2"/></svg>Výprava</button><button data-nav="ov"><svg viewBox="0 0 32 32" fill="currentColor"><path d="M4 20h5v8H4zM11 15h5v13h-5zM18 10h5v18h-5zM25 4h4v24h-4z"/></svg>Přehled</button></nav>
-<div class="timer"><span class="mut">Pauza</span><span class="t" id="t">–</span><span style="flex:1"></span><span id="targets"></span></div>
+<nav id="zlNav"><button data-nav="dnes"><span class="zli z-kompas"></span>Dnes</button><button data-nav="log"><span class="zli z-svitek"></span>Zápis</button><button data-nav="vyp"><span class="zli z-hory"></span>Výprava</button><button data-nav="ov"><span class="zli z-graf"></span>Přehled</button></nav>
+<div class="timer"><span class="zli z-hodiny"></span><span class="mut">Pauza</span><span class="t" id="t">–</span><span style="flex:1"></span><span id="targets"></span></div>
 <script>
 /* ---------- propojení se serverem (Apps Script API) ----------
    Napodobuje google.script.run, takže zbytek aplikace je stejný jako dřív.
