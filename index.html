@@ -771,7 +771,7 @@ function renderToday() {
       (s.id ? '<button class="del" data-del="' + esc(s.id) + '">×</button>' : '') + '</div>';
   });
   if (typeof ENERGY !== 'undefined') { // body se připíšou až po ukončení (RR 2026-12-15)
-    var we = ENERGY.workout; c.sets.forEach(function (s) { we += (+s.reps || 0) * ENERGY.rep + (+s.sec || 0) * ENERGY.sec; });
+    var we = ENERGY.workout; c.sets.forEach(function (s) { we += (+s.reps || 0) * ENERGY.rep + (+s.sec || 0) * secE(keyOf(new Date(c.end))); });
     h += _t('<div class="mut" style="margin-top:10px">⏳ Po ukončení se připíše ~') + fmtN(Math.round(we)) + ' ⚡</div>';
   }
   h += _t('<button class="btn2" data-wend="1" style="margin-top:12px">■ Ukončit workout a ukázat souhrn</button>');
