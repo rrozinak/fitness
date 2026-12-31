@@ -15,7 +15,9 @@
 /* ============================== OBSAH ============================== */
 
 /* Energie ⚡ – kolik bodů dává který pohyb (rozcvičky se počítají stejně) */
-var ENERGY = { rep: 1, sec: 0.5, steps100: 1.5, km: 50, workout: 75, weighIn: 0, quest: 40, side: 100 };
+var ENERGY = { rep: 1, sec: 0.4, steps100: 1.5, km: 50, workout: 75, weighIn: 0, quest: 40, side: 100 };
+/* 1 s výdrže: 0,5 → 0,4 ⚡ od 1. 1. 2027 (RR 2026-12-31). Starší dny se počítají postaru, aby neubyly body, úrovně ani kapitoly. */
+function secE(k) { return k < '2027-01-01' ? 0.5 : ENERGY.sec; }
 /* Příběh: energie za den ≥ STORY_E[0] → 1 kapitola, ≥ STORY_E[1] → 2 kapitoly (víc ne). Orientačně: 7 000 kroků ≈ 105 ⚡, workout ≈ 75 ⚡ + opakování */
 var STORY_E = [100, 250];
 /* Návyky v zápisu „Ostatní“ (voda, ledová sprcha…) – nastavení je jen v Apps Scriptu (HABIT_CFG ve fitness-log.gs)
@@ -367,7 +369,7 @@ function buildAgg() {
       tot.reps += x[0]; tot.warm += x[1]; tot.secs += x[2]; dr += x[0];
       (exTot[ex] = exTot[ex] || { reps: 0, warm: 0, secs: 0 }); exTot[ex].reps += x[0]; exTot[ex].warm += x[1]; exTot[ex].secs += x[2];
       A.maxDayEx = Math.max(A.maxDayEx, x[0]);
-      e += x[0] * ENERGY.rep + x[2] * ENERGY.sec;
+      e += x[0] * ENERGY.rep + x[2] * secE(k);
     }
     if (Object.keys(d.ex).some(function (q) { return d.ex[q][1] > 0; })) A.warmDays++;
     A.maxDayReps = Math.max(A.maxDayReps, dr);
@@ -455,7 +457,7 @@ function heldWorkoutEnergy(A) {
   if (!d) return;
   var sum = {}, e = (d.w || 0) > 0 ? ENERGY.workout : 0;
   c.sets.forEach(function (x) { var n = exCanon(x.ex), o = (sum[n] = sum[n] || [0, 0]); o[0] += +x.reps || 0; o[1] += +x.sec || 0; });
-  Object.keys(sum).forEach(function (n) { var t = d.ex[n]; if (t) e += Math.min(sum[n][0], t[0] || 0) * ENERGY.rep + Math.min(sum[n][1], t[2] || 0) * ENERGY.sec; });
+  Object.keys(sum).forEach(function (n) { var t = d.ex[n]; if (t) e += Math.min(sum[n][0], t[0] || 0) * ENERGY.rep + Math.min(sum[n][1], t[2] || 0) * secE(k); });
   e = Math.max(0, Math.min(Math.round(e), A.energyDay[k] || 0));
   A.energyDay[k] -= e; A.held = e;
   woHeldStore(e ? { start: c.start, e: e } : null);
@@ -1211,7 +1213,8 @@ function energyLegend(L) {
   var pe = function (v) { return '+' + fmtN(v, v % 1 ? 1 : 0) + ' ⚡'; };
   if (ENERGY.workout) add('🏋️', 'Workout', pe(ENERGY.workout), _t('za každý zapsaný workout, k tomu body za opakování; připíše se najednou po ukončení workoutu'));
   if (ENERGY.rep) add('💪', _t('1 opakování'), pe(ENERGY.rep), _t('počítá se i rozcvička'));
-  if (ENERGY.sec) add('⏱️', _t('1 s výdrže'), pe(ENERGY.sec), '1 min = ' + fmtN(ENERGY.sec * 60) + ' ⚡');
+  var se = secE(keyOf(new Date()));
+  if (se) add('⏱️', _t('1 s výdrže'), pe(se), '1 min = ' + fmtN(se * 60) + ' ⚡');
   if (ENERGY.steps100) add('👟', _t('1 000 kroků'), pe(ENERGY.steps100 * 10), _t('po každých 100 krocích +') + fmtN(ENERGY.steps100, 1) + _t(' ⚡ · 10 000 kroků = ') + fmtN(ENERGY.steps100 * 100) + ' ⚡');
   if (ENERGY.km) add('🏃', _t('1 km běhu'), pe(ENERGY.km));
   if (ENERGY.weighIn) add('⚖️', _t('Vážení'), pe(ENERGY.weighIn));
@@ -1377,7 +1380,7 @@ function renderGame() {
       }).join('') + '</div>';
   }
   part('hist');
-  h += _t('<div class="mut" style="margin:6px 0 24px">⚡ energie: 1 opakování = ') + ENERGY.rep + _t(', 1 s výdrže = ') + ENERGY.sec + _t(', 1 000 kroků = ') + fmtN(ENERGY.steps100 * 10) + _t(', 1 km běhu = ') + ENERGY.km + ', workout = ' + ENERGY.workout +
+  h += _t('<div class="mut" style="margin:6px 0 24px">⚡ energie: 1 opakování = ') + ENERGY.rep + _t(', 1 s výdrže = ') + fmtN(secE(keyOf(new Date())), 1) + _t(', 1 000 kroků = ') + fmtN(ENERGY.steps100 * 10) + _t(', 1 km běhu = ') + ENERGY.km + ', workout = ' + ENERGY.workout +
     Object.keys(HABITS).map(function (f) { var c = HABITS[f]; return c.cal ? ', ' + _t(c.btn).toLowerCase() + ' = ' + c.e + _t(' (jednou denně)') : ', ' + _t(c.btn).toLowerCase() + ' (' + fmtN(c.step) + ' ' + unitOf(f) + ') = ' + fmtN(c.e, 1) + _t(' (do ') + fmtN(c.max) + ' ' + unitOf(f) + _t(' denně)'); }).join('') + '.</div>';
 
   $('v-gm').innerHTML = zlOn() ? zlIcons(zlGame(P, A, L, title)) : h;
