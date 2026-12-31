@@ -890,7 +890,8 @@ function checkSideQuests(A) {
       else if (x.state === 'failed' && !x.rec.fail) { r = P().sq[id] = P().sq[id] || { s: x.start }; r.fail = A.today; r.v = x.v; }
     } else if (x.state === 'active' && x.level > (x.rec.ann || 0)) {
       r = P().sq[id] = P().sq[id] || { s: x.start }; r.ann = x.level;
-      msgs.push(_t('🏁 Milník ') + x.level + ' / ' + x.g.n.length + (x.lines[x.level - 1] ? ': ' + x.lines[x.level - 1] : ''));
+      var ln = x.lines[x.level - 1] || ''; // 1. milník konec nemění (1. konec platí i bez něj) → jen příběhová věta
+      msgs.push(_t('🏁 Výzva aktu: ') + (x.level > 1 ? _t('Dosáhl jsi ') + x.level + _t('. konce z ') + x.g.n.length + (ln ? '. ' + ln : '') : ln || _t('první milník splněn')));
     }
   });
   if (p) saveGameProfile(p);
