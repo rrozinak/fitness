@@ -484,7 +484,7 @@ function applySet(it) {
   } else if (isToday) S.warmToday.unshift(o); // mimo workout
   var inf = S.info[it.ex] || (S.info[it.ex] = { today: null, prev: null, best: null, bands: [] }), txt = fmtSetE(o);
   if (isToday) inf.today = inf.today ? { txt: inf.today.txt + ' + ' + txt, notes: [inf.today.notes, it.note].filter(Boolean).join(' | ') } : { txt: txt, notes: it.note || '' };
-  if (isHard(eff) || !(inf.reps || inf.sec)) { inf.reps = it.reps || inf.reps; inf.w = it.w; inf.sec = it.sec || inf.sec; inf.band = it.band; inf.neg = !!it.neg; } // předvyplní se poslední těžký set
+  if ((isHard(eff) && !it.neg) || !(inf.reps || inf.sec)) { inf.reps = it.reps || inf.reps; inf.w = it.w; inf.sec = it.sec || inf.sec; inf.band = it.band; inf.neg = !!it.neg; } // předvyplní se poslední těžký set
   if (it.band && S.bands.indexOf(it.band) < 0) S.bands.unshift(it.band);
 }
 
@@ -572,7 +572,7 @@ function flush() {
 
 /* Kontrola, že aplikace a Apps Script k sobě sedí. APP_VERSION zvýšit, když aplikace potřebuje novější skript (NEED_SCRIPT),
    skript naopak posílá minApp. */
-var APP_VERSION = 26, NEED_SCRIPT = 26, verWarn = '';
+var APP_VERSION = 27, NEED_SCRIPT = 27, verWarn = '';
 function checkVer(r) {
   var v = (r && r.v) || 0, w = '';
   if (v < NEED_SCRIPT) w = _t('Apps Script je starší než aplikace – vlož nový fitness-log.gs, spusť upgrade a nasaď novou verzi.');
@@ -738,7 +738,7 @@ function renderForm() {
   $('rowSec').style.display = timed ? 'flex' : 'none';
   $('save').style.display = timed ? 'none' : 'block';
   $('effs').innerHTML = effBtns(curEff, 'data-eff', 'LHFD');
-  $('effHint').textContent = EFF_HINT[curEff];
+  $('effHint').textContent = curNeg ? _t('Negativní set, počítá se jen do objemu.') : EFF_HINT[curEff];
   $('save').textContent = _t('Uložit set');
   $('start').style.display = timed ? 'block' : 'none';
   renderBands();
@@ -989,7 +989,7 @@ function renderPlanEditor() {
       '<button data-pup="' + i + '">↑</button><button data-pdown="' + i + '">↓</button><button data-prm="' + i + '">×</button></div>';
   });
   if (p.steps.length) h += '<div class="ln" id="pEst" style="margin-top:8px">' + planEstTxt(p.steps) + '</div>';
-  h += _t('</div><div class="mut" style="margin-top:6px">Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = lehký set (Light), nepočítá se do grafů a rekordů. neg = negativní set.</div>') +
+  h += _t('</div><div class="mut" style="margin-top:6px">Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = lehký set (Light), nepočítá se do grafů a rekordů. neg = negativní set, jen do objemu.</div>') +
     _t('<h3 style="margin-top:16px">Přidat jeden krok</h3><div style="display:flex;gap:8px"><select class="sel" id="pEx">') +
     list.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('') + _t('</select><button class="chip" data-padd="1">+ Krok</button></div>') +
     _t('<h3 style="margin-top:16px">Přidat kola</h3><div class="mut">Vyber cviky v pořadí – kroky se budou střídat (A1, B1, C1, A2, B2…).</div><div class="chips" style="flex-wrap:wrap;margin:8px 0">');
@@ -1522,7 +1522,7 @@ function renderEx() {
   $('v-ex').innerHTML = h;
 }
 
-/* grafy síly: bod = nejlepší Heavy / Failure set dne, každá guma a negativní sety mají vlastní čáru (RR 2027-01-01) */
+/* grafy síly: bod = nejlepší Heavy / Failure set dne, každá guma má vlastní čáru, negativní sety tu nejsou (RR 2027-01-01) */
 var BAND_COL = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181'];
 function exGraphs(days) {
   var K = { e: [_t('Síla · odhad 1RM (kg)'), 'kg'], r: [_t('Nejvíc opakování v setu'), _t('opak.')], s: [_t('Nejdelší výdrž (s)'), 's'] }, bands = [];
@@ -1531,7 +1531,7 @@ function exGraphs(days) {
     var rows = days.filter(function (a) { return (a[17] || []).some(function (p) { return p[0] === kind; }); });
     var series = [''].concat(bands).map(function (b, i) {
       var pts = rows.map(function (a) { return a[17].filter(function (p) { return p[0] === kind && p[1] === b; })[0] || null; });
-      return { name: b ? b.replace(/^Negativní/, _t('Negativní')) : bands.some(function (x) { return /^Negativní/.test(x); }) ? _t('Běžné sety') : _t('Bez gumy'), color: BAND_COL[i] || '#8b93a5', line: true, dots: true, pts: pts, vals: pts.map(function (p) { return p ? p[2] : null; }) };
+      return { name: b || _t('Bez gumy'), color: BAND_COL[i] || '#8b93a5', line: true, dots: true, pts: pts, vals: pts.map(function (p) { return p ? p[2] : null; }) };
     }).filter(function (sr) { return sr.pts.some(Boolean); });
     return { kind: kind, title: K[kind][0], unit: K[kind][1], labels: rows.map(function (a) { return a[0]; }), series: series };
   }).filter(function (g) { return g.series.length; });
@@ -1545,9 +1545,9 @@ function renderExDetail() {
   var weighted = d.some(function (x) { return x.maxW > 0 && x.e1; }), timed = d.some(function (x) { return x.maxSec > 0; }), hasReps = d.some(function (x) { return x.reps > 0; });
   var G = exGraphs(exD.days);
   G.forEach(function (g) { h += chartBox('c-g' + g.kind, g.title); });
-  if (G.length) h += '<div class="mut" style="font-size:12px;margin:-4px 0 10px">' + _t('Plný bod = Failure, prázdný = Heavy, světlejší = po únavě z předchozích setů. Light a Drop v grafu nejsou.') + '</div>';
+  if (G.length) h += '<div class="mut" style="font-size:12px;margin:-4px 0 10px">' + _t('Plný bod = Failure, prázdný = Heavy, světlejší = po únavě z předchozích setů. Light, Drop a negativní sety v grafu nejsou.') + '</div>';
   var hasWarm = d.some(function (x) { return x.wSets > 0; });
-  if (hasReps) h += chartBox('c-ex2', hasWarm ? _t('Opakování za den vč. Light a Drop') : _t('Opakování celkem za den'));
+  if (hasReps) h += chartBox('c-ex2', hasWarm ? _t('Opakování za den (všechny sety)') : _t('Opakování celkem za den'));
   h += _t('<div class="card"><h3>Historie</h3><table><tr><th>Datum</th><th>Sety</th>') + (weighted ? '<th>Max kg</th><th>e1RM</th>' : '') +
     (timed ? '<th>Max s</th>' : '') + (hasReps ? _t('<th>Opak.</th>') : '') + '</tr>';
   d.slice().reverse().forEach(function (x) {
@@ -1557,7 +1557,7 @@ function renderExDetail() {
       (timed ? '<td>' + (x.maxSec || '–') + '</td>' : '') +
       (hasReps ? '<td>' + x.reps + (x.wReps ? '<div class="warmh" style="font-size:11px">🔥 ' + x.wReps + '</div>' : '') + '</td>' : '') + '</tr>';
   });
-  h += '</table>' + (hasWarm ? _t('<div class="mut" style="font-size:12px;margin-top:6px">🔥 Light, Drop (D) a přerušené sety (B) se počítají do setů a opakování, ne do grafů síly a rekordů. Ťuknutím na den upravíš jeho sety.</div>') : '') + '</div>';
+  h += '</table>' + (hasWarm ? _t('<div class="mut" style="font-size:12px;margin-top:6px">🔥 Light, Drop (D), přerušené (B) a negativní sety (neg) se počítají do setů a opakování, ne do grafů síly a rekordů. Ťuknutím na den upravíš jeho sety.</div>') : '') + '</div>';
   $('v-ex').innerHTML = h;
   var lb = d.map(function (x) { return x.d; });
   if (hasReps) drawBars('c-ex2', lb, d.map(function (x) { return x.reps; }), _t('opak.'), 0);
@@ -2237,7 +2237,7 @@ document.addEventListener('click', function (ev) {
   }
   /* --- trénink --- */
   if (d.wend) { endWorkout(); return; }
-  if (d.negtg) { curNeg = !curNeg; renderBands(); return; }
+  if (d.negtg) { curNeg = !curNeg; renderForm(); return; }
   if (d.bandtg) { if (curBand) { curBand = ''; renderBands(); } else openBandPick(); return; }
   if (d.band !== undefined) { curBand = d.band; closeModal(); renderBands(); return; }
   if (d.bandnew) {

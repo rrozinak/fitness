@@ -138,7 +138,7 @@ var EN = {
   'Udržet hmotnost – bilance kolem 0 kcal denně.': 'Maintain weight – a balance of about 0 kcal a day.', 'Zhubnout': 'Lose', 'Přibrat': 'Gain', 'kg za': 'kg in', 'kcal denně': 'kcal a day', 'přebytek': 'surplus', 'deficit': 'deficit', 'kg/týden)': 'kg/week)', 'Víc než 1 kg týdně je hodně rychlé tempo': 'More than 1 kg a week is a very fast pace', 'cíl': 'goal', 'bez záznamu': 'no entry', 'Plán k cíli': 'Plan to the goal', 'Hmotnost – 7denní Ø': 'Weight – 7-day Ø', 'Změna za 30 dní': 'Change in 30 days', 'Ø kroky za 7 dní': 'Ø steps in 7 days',
   /* běh */
   'Běh uložen': 'Run saved', 'Chybí čas, tempo nejde porovnat.': 'Time is missing, the pace can’t be compared.', 'Zatím žádný podobný běh (délka a převýšení ±5 %).': 'No similar run yet (distance and elevation ±5 %).', 'podobných': 'similar', 'Ø tempo': 'Ø pace', 'nejlepší': 'best', 'Proti průměru:': 'Vs average:', 'Proti minulému (': 'Vs last (', 'Proti nejlepšímu (': 'Vs best (', 'Podobné běhy': 'Similar runs', 'o': 'by', 'rychleji': 'faster', 'pomaleji': 'slower', 'Tento měsíc': 'This month', 'Letos ·': 'This year ·', 'Nejdelší běh': 'Longest run', 'Nejrychlejší tempo': 'Fastest pace', 'Naběháno za týden (km)': 'Distance per week (km)', 'Tempo jednotlivých běhů (min/km, níž = rychleji)': 'Pace of each run (min/km, lower = faster)', 'Převýšení za týden (m)': 'Elevation gain per week (m)', 'Skupiny běhů s délkou a převýšením ±5 %': 'Groups of runs with distance and elevation within ±5 %', '× · nejlepší': '× · best', '· poslední': '· last', 'Běhy': 'Runs', 'Ťukni na běh pro srovnání s podobnými.': 'Tap a run to compare it with similar ones.', 'Zatím žádný běh.': 'No runs yet.', 'Všechny běhy': 'All runs', 'Tempo v čase (min/km, níž = rychleji)': 'Pace over time (min/km, lower = faster)', 'Tempo': 'Pace',
-  'Negativní': 'Negative', 'negativní': 'negative', 'Běžné sety': 'Regular sets',
+  'Negativní': 'Negative', 'negativní': 'negative', 'Negativní set, počítá se jen do objemu.': 'A negative set, counts towards volume only.',
   /* obtížnost setů, gumy, workout z plánu (2027-01-01) */
   'Přerušený': 'Broken',
   'Lehký set, počítá se jen do objemu.': 'An easy set, counts towards volume only.',
@@ -169,9 +169,9 @@ var EN = {
   'Ťukni na set a uprav ho.': 'Tap a set to edit it.',
   'Ukončit workout?': 'End workout?',
   'Napiš název gumy': 'Enter the band name',
-  'Plný bod = Failure, prázdný = Heavy, světlejší = po únavě z předchozích setů. Light a Drop v grafu nejsou.': 'Filled dot = Failure, hollow = Heavy, paler = fatigued by earlier sets. Light and Drop sets are not charted.',
-  'Opakování za den vč. Light a Drop': 'Reps per day incl. Light and Drop',
-  'Light, Drop (D) a přerušené sety (B) se počítají do setů a opakování, ne do grafů síly a rekordů. Ťuknutím na den upravíš jeho sety.': 'Light, Drop (D) and broken sets (B) count towards sets and reps, not strength charts or records. Tap a day to edit its sets.',
+  'Plný bod = Failure, prázdný = Heavy, světlejší = po únavě z předchozích setů. Light, Drop a negativní sety v grafu nejsou.': 'Filled dot = Failure, hollow = Heavy, paler = fatigued by earlier sets. Light, Drop and negative sets are not charted.',
+  'Opakování za den (všechny sety)': 'Reps per day (all sets)',
+  'Light, Drop (D), přerušené (B) a negativní sety (neg) se počítají do setů a opakování, ne do grafů síly a rekordů. Ťuknutím na den upravíš jeho sety.': 'Light, Drop (D), broken (B) and negative sets (neg) count towards sets and reps, not strength charts or records. Tap a day to edit its sets.',
   'Síla · odhad 1RM (kg)': 'Strength · estimated 1RM (kg)',
   'Nejvíc opakování v setu': 'Most reps in a set',
   'po únavě': 'fatigued',
@@ -183,5 +183,5 @@ var EN = {
   'Light sety v 10 různých dnech': 'Light sets on 10 different days',
   'Light sety v 50 dnech': 'Light sets on 50 days',
   'Všechny sety bez ohledu na váhu, včetně Light a Drop. Cviky na čas v sekundách. Seřazeno podle 30 dní.': 'All sets regardless of weight, Light and Drop included. Timed exercises in seconds. Sorted by 30 days.',
-  'Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = lehký set (Light), nepočítá se do grafů a rekordů. neg = negativní set.': 'Estimate: 80 s per set or 4 s per rep, holds by target, rest from the timer between steps. The number on a step = target (reps, seconds for ⏱ exercises). Empty = same as last time. 🔥 = Light set, not counted in charts or records. neg = negative set.',
+  'Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = lehký set (Light), nepočítá se do grafů a rekordů. neg = negativní set, jen do objemu.': 'Estimate: 80 s per set or 4 s per rep, holds by target, rest from the timer between steps. The number on a step = target (reps, seconds for ⏱ exercises). Empty = same as last time. 🔥 = Light set, not counted in charts or records. neg = negative set, volume only.',
 };

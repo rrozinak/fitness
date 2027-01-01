@@ -585,7 +585,7 @@ function exBestAll(A, iMax, iWarm) {
     src[ex].forEach(function (a) { if (dlKey(a[1]) >= from) best[k] = Math.max(best[k] || 0, a[iMax] || 0, a[iWarm] || 0); });
     // negativní shyby zapsané přepínačem „Negativní“ plní v žebříčku stupeň „Negative Pull-up“
     var nk = iMax === 5 && { 'Pull-up': 'Negative Pull-up', 'Chin-up': 'Negative Pull-up', 'One-Arm Pull-up': 'One-Arm Negative Pull-up' }[ex];
-    if (nk) src[ex].forEach(function (a) { if (dlKey(a[1]) >= from) (a[17] || []).forEach(function (p) { if (p[0] === 'r' && p[1] === 'Negativní') best[exKey(nk)] = Math.max(best[exKey(nk)] || 0, p[2]); }); });
+    if (nk) src[ex].forEach(function (a) { if (dlKey(a[1]) >= from) best[exKey(nk)] = Math.max(best[exKey(nk)] || 0, a[18] || 0); });
   });
   return best;
 }
