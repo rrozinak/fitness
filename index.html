@@ -737,6 +737,7 @@ function renderForm() {
   $('rowReps').style.display = timed ? 'none' : 'flex';
   $('rowSec').style.display = timed ? 'flex' : 'none';
   $('save').style.display = timed ? 'none' : 'block';
+  $('effs').style.display = curNeg ? 'none' : ''; // negativní set obtížnost nemá (RR 2027-01-02)
   $('effs').innerHTML = effBtns(curEff, 'data-eff', 'LHFD');
   $('effHint').textContent = curNeg ? _t('Negativní set, počítá se jen do objemu.') : EFF_HINT[curEff];
   $('save').textContent = _t('Uložit set');
@@ -808,18 +809,18 @@ function selectEx(e, step) {
 
 function commitSet(v) {
   if (run && Date.now() - (run.last || run.t0) >= 3600000) { run = null; store('run', ''); toast(_t('Workout po hodině skončil, set je mimo něj')); }
-  var eff = curEff, st = run && run.steps[run.idx];
+  var eff = curNeg ? 'H' : curEff, neg = curNeg, st = run && run.steps[run.idx];
   enqueue({ type: 'set', wo: run ? run.name : '', ex: ex, reps: v.reps || 0, sec: v.sec || 0, w: parseW(), band: curBand,
     note: $('note').value.trim(), warm: !run, eff: eff, wid: run ? run.wid : '-', neg: curNeg });
   if (run) { run.last = Date.now(); run.lastEx = ex; store('run', JSON.stringify(run)); }
   else store('lastLoose', String(Date.now()));
   $('note').value = ''; curEff = 'H';
   derive();
-  toast(EFF[eff] + _t(' · uloženo ✔') + (navigator.onLine === false ? _t(' – odešle se po připojení') : ''));
+  toast((neg ? _t('Negativní') : EFF[eff]) + _t(' · uloženo ✔') + (navigator.onLine === false ? _t(' – odešle se po připojení') : ''));
   if (typeof gameAfterSave === 'function') gameAfterSave();
   if (!run) { render(); return; }
   if (run.x) { gotoStep(run.idx); return; } // set navíc → zpět ke stejnému kroku
-  if (st && ex === st.ex && (st.w || (eff !== 'L' && eff !== 'D'))) advancePlan(); else render(); // Light a Drop navíc krok neposouvají
+  if (st && ex === st.ex && (st.w || (neg ? st.n : eff !== 'L' && eff !== 'D'))) advancePlan(); else render(); // Light, Drop a negativní navíc krok neposouvají
 }
 
 function save() {
@@ -1094,7 +1095,7 @@ function openDaySets(date) {
   call('getDaySets', [name, date], function (l) {
     daySets = l;
     openModal('<h2>' + esc(name) + ' · ' + esc(date) + '</h2><div class="mut">' + _t('Ťukni na set a uprav ho.') + '</div>' + l.map(function (s) {
-      return '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span><b>' + esc(s.txt) + '</b><span class="ef ef-' + s.eff + '">' + EFF[s.eff] + '</span>' + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div></div>';
+      return '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span><b>' + esc(s.txt) + '</b><span class="ef ef-' + (s.neg ? '' : s.eff) + '">' + (s.neg ? _t('Negativní') : EFF[s.eff]) + '</span>' + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div></div>';
     }).join('') + _t('<div class="mbtns"><button class="btn2" data-close="1">Zavřít</button></div>'));
   });
 }
@@ -1119,13 +1120,13 @@ function openSetEdit(id) {
     (bands.length ? '<div class="chips" style="margin-top:6px">' + bands.map(function (b) { return '<button class="chip sm" data-eband="' + esc(b) + '">' + esc(b) + '</button>'; }).join('') + '</div>' : '') +
     _t('<input class="noteIn" id="eNote" placeholder="Poznámka" value="') + esc(s.note || '') + '">' +
     '<div class="chips" style="margin-top:10px"><button class="chip sm' + (s.neg ? ' on' : '') + '" data-eneg="1">' + _t('Negativní') + '</button></div>' +
-    '<div class="seg" id="eEffs">' + effBtns(EDIT.eff, 'data-eeff', 'LHFDB') + '</div>' +
+    '<div class="seg" id="eEffs"' + (s.neg ? ' style="display:none"' : '') + '>' + effBtns(EDIT.eff, 'data-eeff', 'LHFDB') + '</div>' +
     _t('<div class="mbtns"><button class="save" data-esave="1">Uložit změny</button><button class="btn2" data-close="1">Zrušit</button></div>'));
 }
 function saveSetEdit() {
   var g = function (id) { return $(id) ? ($(id).value || '').replace(',', '.') : ''; };
   var it = { id: EDIT.id, reps: parseInt(g('eReps'), 10) || 0, sec: parseInt(g('eSec'), 10) || 0, w: parseFloat(g('eW')) || 0,
-    band: ($('eBand').value || '').trim(), note: ($('eNote').value || '').trim(), eff: EDIT.eff, neg: EDIT.neg };
+    band: ($('eBand').value || '').trim(), note: ($('eNote').value || '').trim(), eff: EDIT.neg ? 'H' : EDIT.eff, neg: EDIT.neg };
   if (!(it.reps > 0 || it.sec > 0)) { toast(_t('Zadej opakování nebo čas'), true); return; }
   var i = OB.findIndex(function (x) { return x.type === 'set' && x.qid === it.id; });
   if (i > 0 || (i === 0 && !syncing)) { ['reps', 'sec', 'w', 'band', 'neg', 'note', 'eff'].forEach(function (k) { OB[i][k] = it[k]; }); saveOB(); }
@@ -2146,7 +2147,7 @@ document.addEventListener('click', function (ev) {
   }
   if (d.goaldel) { if (confirm(_t('Smazat cíl hmotnosti?'))) { setGoal(null); toast(_t('Cíl smazán')); } return; }
   if (d.eband !== undefined) { $('eBand').value = d.eband; return; }
-  if (d.eneg) { EDIT.neg = !EDIT.neg; b.className = 'chip sm' + (EDIT.neg ? ' on' : ''); return; }
+  if (d.eneg) { EDIT.neg = !EDIT.neg; $('eEffs').style.display = EDIT.neg ? 'none' : ''; b.className = 'chip sm' + (EDIT.neg ? ' on' : ''); return; }
   if (d.eeff) { EDIT.eff = d.eeff; $('eEffs').innerHTML = effBtns(EDIT.eff, 'data-eeff', 'LHFDB'); return; }
   if (d.dset) { openSetEdit(d.dset); return; }
   if (d.rback) { rnG = null; renderRn(); return; }
@@ -2201,8 +2202,8 @@ document.addEventListener('click', function (ev) {
   if (d.pstart) { startPlan(d.pstart); return; }
   if (d.psel) { readEditor(); var k = planEdit.sel.indexOf(d.psel); if (k > -1) planEdit.sel.splice(k, 1); else planEdit.sel.push(d.psel); renderPlanEditor(); return; }
   if (d.padd) { readEditor(); planEdit.steps.push({ ex: $('pEx').value, t: null }); renderPlanEditor(); return; }
-  if (d.pwarm !== undefined) { readEditor(); var pw = planEdit.steps[+d.pwarm]; pw.w = !pw.w; renderPlanEditor(); return; }
-  if (d.pneg !== undefined) { readEditor(); var pn = planEdit.steps[+d.pneg]; pn.n = !pn.n; renderPlanEditor(); return; }
+  if (d.pwarm !== undefined) { readEditor(); var pw = planEdit.steps[+d.pwarm]; pw.w = !pw.w; if (pw.w) pw.n = false; renderPlanEditor(); return; }
+  if (d.pneg !== undefined) { readEditor(); var pn = planEdit.steps[+d.pneg]; pn.n = !pn.n; if (pn.n) pn.w = false; renderPlanEditor(); return; }
   if (d.pround) {
     readEditor();
     if (!planEdit.sel.length) { toast(_t('Nejdřív vyber cviky pro kolo'), true); return; }
