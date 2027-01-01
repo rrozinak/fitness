@@ -189,23 +189,23 @@ var GOAL_TYPES = {
     value: function (A, k, p) { return dayEx(A, k, p.ex); }, target: function (p) { return p.n; }, unit: function () { return '×'; },
     baseline: function (A, p) { var t = sumEx(A, p.ex, 28); return { v: t, txt: _t('za posledních 28 dní ') + fmtN(t) + '×' }; },
     amb: function (b, p, len) { return p.n / Math.max(b.v * len / 28, 20) * 1.2; } },
-  set_reps: { icon: '💪', name: _t('Rekord v sérii'), cat: _t('Výkon'), desc: _t('Aspoň N opakování v jednom setu (bez rozcviček).'), kind: 'once',
+  set_reps: { icon: '💪', name: _t('Rekord v sérii'), cat: _t('Výkon'), desc: _t('Aspoň N opakování v jednom setu (vč. rozcviček).'), kind: 'once',
     fields: [{ k: 'ex', t: 'ex' }, { k: 'n', t: 'num', label: _t('Opakování v jednom setu'), def: 10, step: 1 }],
     title: function (p) { return p.n + '× ' + p.ex + _t(' v jednom setu'); },
-    value: function (A, k, p) { return ((A.exDay[p.ex] || {})[k] || {}).maxReps || 0; }, ok: function (v, p) { return v >= p.n; }, unit: function () { return '×'; },
-    baseline: function (A, p) { var b = bestEx(A, p.ex, 'maxReps', 120); return { v: b, txt: _t('tvé maximum: ') + b + '×' }; },
+    value: function (A, k, p) { return ((A.exDayAll[p.ex] || {})[k] || {}).maxReps || 0; }, ok: function (v, p) { return v >= p.n; }, unit: function () { return '×'; },
+    baseline: function (A, p) { var b = bestEx(A, p.ex, 'maxReps', 120, A.exDayAll); return { v: b, txt: _t('tvé maximum: ') + b + '×' }; },
     amb: function (b, p) { return 1 + (p.n / Math.max(b.v, 1) - 1) * 4; } },
-  weight_lift: { icon: '🏋️', name: _t('Těžší váha'), cat: _t('Výkon'), desc: _t('Zvednout aspoň N kg (bez gumy, bez rozcviček).'), kind: 'once',
+  weight_lift: { icon: '🏋️', name: _t('Těžší váha'), cat: _t('Výkon'), desc: _t('Zvednout aspoň N kg (bez gumy, vč. rozcviček).'), kind: 'once',
     fields: [{ k: 'ex', t: 'ex' }, { k: 'kg', t: 'num', label: _t('Váha (kg)'), def: 50, step: 2.5 }],
     title: function (p) { return p.ex + ' ' + fmtW(p.kg) + ' kg'; },
-    value: function (A, k, p) { return ((A.exDay[p.ex] || {})[k] || {}).maxW || 0; }, ok: function (v, p) { return v >= p.kg; }, unit: function () { return ' kg'; },
-    baseline: function (A, p) { var b = bestEx(A, p.ex, 'maxW', 180); return { v: b, txt: _t('tvé maximum: ') + fmtW(b) + ' kg' }; },
+    value: function (A, k, p) { return ((A.exDayAll[p.ex] || {})[k] || {}).maxW || 0; }, ok: function (v, p) { return v >= p.kg; }, unit: function () { return ' kg'; },
+    baseline: function (A, p) { var b = bestEx(A, p.ex, 'maxW', 180, A.exDayAll); return { v: b, txt: _t('tvé maximum: ') + fmtW(b) + ' kg' }; },
     amb: function (b, p) { return 1 + (p.kg / Math.max(b.v, 1) - 1) * 6; } },
-  hold: { icon: '⏱️', name: _t('Delší výdrž'), cat: _t('Výkon'), desc: _t('Výdrž aspoň N sekund v jednom setu.'), kind: 'once',
+  hold: { icon: '⏱️', name: _t('Delší výdrž'), cat: _t('Výkon'), desc: _t('Výdrž aspoň N sekund v jednom setu (vč. rozcviček).'), kind: 'once',
     fields: [{ k: 'ex', t: 'ex', timed: true }, { k: 'sec', t: 'num', label: _t('Sekund'), def: 60, step: 5 }],
     title: function (p) { return p.ex + ' ' + p.sec + _t(' s v kuse'); },
-    value: function (A, k, p) { return ((A.exDay[p.ex] || {})[k] || {}).maxSec || 0; }, ok: function (v, p) { return v >= p.sec; }, unit: function () { return ' s'; },
-    baseline: function (A, p) { var b = bestEx(A, p.ex, 'maxSec', 120); return { v: b, txt: _t('tvé maximum: ') + b + ' s' }; },
+    value: function (A, k, p) { return ((A.exDayAll[p.ex] || {})[k] || {}).maxSec || 0; }, ok: function (v, p) { return v >= p.sec; }, unit: function () { return ' s'; },
+    baseline: function (A, p) { var b = bestEx(A, p.ex, 'maxSec', 120, A.exDayAll); return { v: b, txt: _t('tvé maximum: ') + b + ' s' }; },
     amb: function (b, p) { return 1 + (p.sec / Math.max(b.v, 5) - 1) * 3; } },
   steps_daily: { icon: '👟', name: _t('Kroky každý den'), cat: _t('Návyk'), desc: _t('Každý den aspoň N kroků.'), kind: 'each',
     fields: [{ k: 'n', t: 'num', label: _t('Kroků denně'), def: 6000, step: 500 }],
@@ -275,7 +275,14 @@ function sumEx(A, ex, n) { return lastKeys(A, n).reduce(function (s, k) { return
 function daysWithEx(A, ex, n, min) { return lastKeys(A, n).filter(function (k) { return dayEx(A, k, ex) >= (min || 1); }).length; }
 function avgExOnDays(A, ex, n) { var d = daysWithEx(A, ex, n, 1); return d ? sumEx(A, ex, n) / d : 0; }
 function stepDays(A, n, min) { return lastKeys(A, n).filter(function (k) { return ((A.days[k] || {}).s || 0) >= min; }).length; }
-function bestEx(A, ex, f, n) { var b = 0, from = addDays(A.today, -n); Object.keys(A.exDay[ex] || {}).forEach(function (k) { if (k >= from) b = Math.max(b, A.exDay[ex][k][f] || 0); }); return b; }
+function bestEx(A, ex, f, n, src) { var b = 0, from = addDays(A.today, -n), m = (src || A.exDay)[ex] || {}; Object.keys(m).forEach(function (k) { if (k >= from) b = Math.max(b, m[k][f] || 0); }); return b; }
+/* nejtěžší váha z rozpisu rozcviček dne („8x60 + 45 s +10 kg + 8x20 [červená]“); sety s gumou se nepočítají */
+function warmMaxW(txt) {
+  return String(txt || '').split(' + ').reduce(function (b, t) {
+    var m = /^\d+x(\d+(?:,\d+)?)$/.exec(t) || / s \+(\d+(?:,\d+)?) kg$/.exec(t);
+    return m ? Math.max(b, parseFloat(m[1].replace(',', '.'))) : b;
+  }, 0);
+}
 /* ---------- PAUZA – NEMOC (RR 2026-12-21) ----------
    profil: pauses [{ s: první den, e: poslední den (null = trvá), why: 'nemoc' }]. Den pauzy je neutrální, pokud se ten den nehýbeš:
    nepřeruší sérii (pohyb, kroky, sprcha), u cílů a týdenních úkolů se nepočítá a termín se o něj posune, okno stropů postavy
@@ -311,7 +318,7 @@ function dlKey(dl) { var p = String(dl).split('.'); return p.length >= 3 ? p[2].
 /* Souhrn všech dat pro hru (server + neodeslané záznamy z fronty) */
 function buildAgg() {
   loadStory();
-  var A = { today: keyOf(new Date()), days: {}, exDay: {}, runsByDay: {}, wo: [], prs: [] };
+  var A = { today: keyOf(new Date()), days: {}, exDay: {}, exDayAll: {}, runsByDay: {}, wo: [], prs: [] };
   buildAggCache = A;
   var src = (ST && ST.act && ST.act.days) || {};
   Object.keys(src).forEach(function (k) {
@@ -340,12 +347,14 @@ function buildAgg() {
   if (pendW && !A.wo.some(function (w) { return w[0] === pendW; })) { A.wo.push([pendW, new Date().getHours(), 0, 1, 0]); D(pendW).w = (D(pendW).w || 0) + 1; }
   A.keys = Object.keys(A.days).sort();
 
-  // maxima po dnech z detailu cviků (bez rozcviček) + rekordy
+  // maxima po dnech z detailu cviků: exDay bez rozcviček (rekordy), exDayAll vč. rozcviček (výkonnostní cíle, RR 2027-01-01)
   var exDays = (ST && ST.exDays) || {};
   Object.keys(exDays).forEach(function (ex) {
-    var m = (A.exDay[ex] = {}), best = { w: 0, e1: 0, r: 0, s: 0 };
+    var m = (A.exDay[ex] = {}), all = (A.exDayAll[ex] = {}), best = { w: 0, e1: 0, r: 0, s: 0 };
     exDays[ex].forEach(function (a) {
-      var k = dlKey(a[1]); if (!k || (a[11] && a[6] === a[11])) return; // den jen s rozcvičkou: maxima ani rekordy nemá
+      var k = dlKey(a[1]); if (!k) return;
+      all[k] = { maxW: Math.max(a[2] || 0, warmMaxW(a[14])), maxReps: Math.max(a[5] || 0, a[15] || 0), maxSec: Math.max(a[8] || 0, a[16] || 0) };
+      if (a[11] && a[6] === a[11]) return; // den jen s rozcvičkou: maxima ani rekordy nemá
       var o = { maxW: a[2] || 0, e1: a[3] || 0, maxReps: a[5] || 0, maxSec: a[8] || 0 };
       m[k] = o;
       var pr = (o.maxW > best.w && best.w > 0) || (o.e1 > best.e1 && best.e1 > 0) || (!o.maxW && o.maxReps > best.r && best.r > 0) || (o.maxSec > best.s && best.s > 0);
