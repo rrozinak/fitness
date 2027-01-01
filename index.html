@@ -552,7 +552,7 @@ function flush() {
       applyStats(res);
     } else {
       setDS(res, true);
-      if (mode !== 'TR') renderDaily();
+      if (mode !== 'TR') refreshDaily();
     }
     if (!OB.length) { bg(); if (sumWait) fetchSummary(); }
     flush();
@@ -1567,7 +1567,28 @@ function setMode(m) {
   if (m !== 'TR') renderDaily();
 }
 
-function renderDaily() {
+/* Překreslení po datech ze serveru: rozepsaný formulář (hodnota v poli nebo kurzor) zůstane na místě,
+   obnoví se jen okolí – pole se nesmí nahradit, jinak zmizí text a na Androidu se zavře klávesnice. */
+function refreshDaily() {
+  var card = $('m-daily').firstElementChild, act = document.activeElement;
+  var draft = !!card && Array.prototype.some.call(card.querySelectorAll('input'), function (i) { return i === act || (i.type !== 'date' && i.value !== ''); });
+  renderDaily(draft ? card : null);
+}
+function inputIds(c) { return Array.prototype.map.call(c.querySelectorAll('input'), function (i) { return i.id; }).join(); }
+function keepForm(el, card, h) {
+  var tmp = document.createElement('div'); tmp.innerHTML = h;
+  var nw = tmp.firstElementChild;
+  if (inputIds(nw) !== inputIds(card)) return false; // jiná sada polí → celé znovu
+  Array.prototype.forEach.call(nw.querySelectorAll('input'), function (i) { $(i.id).placeholder = i.placeholder; });
+  var days = card.querySelectorAll('[data-dd]');
+  Array.prototype.forEach.call(nw.querySelectorAll('[data-dd]'), function (b, i) { days[i].className = b.className; days[i].setAttribute('data-dd', b.getAttribute('data-dd')); });
+  var sn = nw.querySelector('#stepNow'); if (sn) $('stepNow').textContent = sn.textContent;
+  while (card.nextSibling) el.removeChild(card.nextSibling);
+  while (nw.nextSibling) el.appendChild(nw.nextSibling);
+  return true;
+}
+
+function renderDaily(keep) {
   var el = $('m-daily');
   if (!DS) { el.innerHTML = _t('<div class="mut" style="padding:16px 0">Načítám…</div>'); return; }
   var k = DS.kinds[mode];
@@ -1600,7 +1621,7 @@ function renderDaily() {
   if (mode === 'STEPS') h += chartBox('d-chart', _t('Kroky za den (posledních 30 dní)')) + stepsCalendar();
   if (mode === 'BODY') h += weightBoxes('d');
   h += recentBox(k);
-  el.innerHTML = h;
+  if (!keep || !keepForm(el, keep, h)) el.innerHTML = h;
   drawDailyChart();
 }
 function recentBox(k) {
@@ -2196,7 +2217,7 @@ function removeOrQueue(id, delItem) {
 function refreshAll() {
   if (navigator.onLine === false) return;
   call('getAppState', [], function (st) { setState(st, true); }, true);
-  call('getDailyState', [], function (r) { setDS(r, true); if (mode !== 'TR' && tab === 'log') renderDaily(); }, true);
+  call('getDailyState', [], function (r) { setDS(r, true); if (mode !== 'TR' && tab === 'log') refreshDaily(); }, true);
   if (tab !== 'log') loadStats();
 }
 document.addEventListener('visibilitychange', function () {
@@ -2233,7 +2254,7 @@ google.script.run.withSuccessHandler(function (st) { setState(st, true); }).with
   if (!Sbase) $('exs').innerHTML = _t('<div class="mut">Bez připojení a zatím bez uložené kopie. Otevři aplikaci jednou online.</div>');
   renderSync();
 }).getAppState();
-call('getDailyState', [], function (r) { setDS(r, true); if (mode !== 'TR') renderDaily(); }, true);
+call('getDailyState', [], function (r) { setDS(r, true); if (mode !== 'TR') refreshDaily(); }, true);
 loadStats();
 flush();
 
