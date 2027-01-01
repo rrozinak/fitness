@@ -126,7 +126,7 @@ td:first-child,th:first-child{text-align:left}
 .pstep input{width:56px;height:36px;border-radius:8px;border:1px solid var(--line);background:#0b0d11;color:var(--txt);text-align:center;font-size:15px}
 .pstep button{background:none;border:0;color:var(--mut);font-size:18px;width:30px;height:36px}
 .pstep button.pw{filter:grayscale(1);opacity:.35}.pstep button.pw.on{filter:none;opacity:1}
-.pstep.wu b{color:#fcd34d}
+.pstep.wu b{color:var(--mut)}
 select.sel{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:#0b0d11;color:var(--txt);padding:0 8px;font-size:15px}
 .kpi3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
 .kpi3 .kpi{padding:10px}
@@ -136,9 +136,9 @@ select.sel{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);ba
 .clk{cursor:pointer}
 #effs,#eEffs{margin-top:12px}#effs button,#eEffs button{font-size:14px}
 .ef{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;margin-left:6px;border-radius:6px;border:1px solid var(--line);color:var(--mut);vertical-align:1px}
-.ef-F{color:#fca5a5;border-color:#7f1d1d}.ef-L{color:#fcd34d;border-color:#6b5a22}
+.ef-F{color:var(--txt)}.soft b{font-weight:400;color:var(--mut)}/* lehké sety ustupují, těžké jsou výrazné (RR 2027-01-02) */
 .xset{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
-.warmh{color:#fcd34d}
+.warmh{color:var(--mut);font-weight:400}
 .reptab tr[data-ovex]{cursor:pointer}
 .ghero{display:flex;align-items:center;gap:14px}
 .glegend{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}
@@ -352,7 +352,8 @@ if (run && !run.wid) { run = null; store('run', ''); } // plán rozjetý ve star
 var EFF = { L: 'Light', H: 'Heavy', F: 'Failure', D: 'Drop', B: _t('Přerušený') };
 var EFF_HINT = { L: _t('Lehký set, počítá se jen do objemu.'), H: _t('Těžký set, počítá se do grafů a rekordů.'), F: _t('Do selhání, počítá se do grafů a rekordů.'), D: _t('Drop set, počítá se jen do objemu.') };
 function isHard(e) { return !e || e === 'H' || e === 'F'; }
-function effTag(s) { return s.eff && s.eff !== 'H' && EFF[s.eff] ? '<span class="ef ef-' + s.eff + '">' + EFF[s.eff] + '</span>' : ''; }
+function isSoft(s) { return !!s.neg || !isHard(s.eff); } // jen do objemu
+function effTag(s) { return s.eff && s.eff !== 'H' && EFF[s.eff] ? '<span class="ef ef-' + s.eff + '">' + (s.eff === 'L' ? '🪶 ' : '') + EFF[s.eff] + '</span>' : ''; }
 function effBtns(cur, attr, list) { return list.split('').map(function (e) { return '<button ' + attr + '="' + e + '" class="' + (e === cur ? 'on' : '') + '">' + EFF[e] + '</button>'; }).join(''); }
 
 function load(k) { try { return localStorage.getItem('fl_' + k); } catch (e) { return null; } }
@@ -765,7 +766,7 @@ function warmTodayHtml() {
   var h = _t('<div class="rh" style="margin-top:4px"><span style="font-size:16px">Mimo workout dnes</span></div><div class="mut">') +
     Object.keys(tot).map(function (k) { var u = k.slice(-2) === ' s' ? ' s' : '×'; return tot[k] + (u === '×' ? '× ' : ' s ') + esc(k.slice(0, k.length - (u === '×' ? 1 : 2))); }).join(' · ') + '</div>';
   wt.forEach(function (s) {
-    h += '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span>' + esc(s.ex) + ' <b>' + esc(s.txt) + '</b>' + effTag(s) +
+    h += '<div class="it"><div class="clk' + (isSoft(s) ? ' soft' : '') + '" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span>' + esc(s.ex) + ' <b>' + esc(s.txt) + '</b>' + effTag(s) +
       (s.pending ? '<span class="pend">⏳</span>' : '') + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div>' +
       '<button class="del" data-del="' + esc(s.id) + '">×</button></div>';
   });
@@ -777,7 +778,7 @@ function renderToday() {
     _t('<div class="mut">Sety se teď ukládají mimo workout. Workout spustíš z plánu.</div><button class="btn2" data-plans="1" style="margin:10px 0">📋 Vybrat plán a začít workout</button>')) + warmTodayHtml(); return; }
   var h = _t('<div class="rh"><span style="font-size:16px">Probíhající workout <span class="mut">· ') + pl(c.sets.length, 'set', _t('sety'), _t('setů')) + ' · ' + Math.round((c.end - c.start) / 60000) + ' min</span></span></div>';
   c.sets.forEach(function (s) {
-    h += '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span>' + esc(s.ex) + ' <b>' + esc(s.txt) + '</b>' + effTag(s) +
+    h += '<div class="it"><div class="clk' + (isSoft(s) ? ' soft' : '') + '" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span>' + esc(s.ex) + ' <b>' + esc(s.txt) + '</b>' + effTag(s) +
       (s.pending ? '<span class="pend">⏳</span>' : '') + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div>' +
       (s.id ? '<button class="del" data-del="' + esc(s.id) + '">×</button>' : '') + '</div>';
   });
@@ -964,7 +965,7 @@ function renderPlans() {
     var exs = [];
     var nw = 0;
     p.steps.forEach(function (st) { if (exs.indexOf(st.ex) < 0) exs.push(st.ex); if (st.w) nw++; });
-    h += '<div class="it"><div><b>' + esc(p.name) + '</b><div class="mut">' + pl(p.steps.length, _t('krok'), _t('kroky'), _t('kroků')) + (nw ? ' (🔥 ' + nw + ' Light)' : '') + ' · ⏱ ~' + fmtMin(planSec(p.steps)) + ' · ' + esc(exs.join(', ')) + '</div></div>' +
+    h += '<div class="it"><div><b>' + esc(p.name) + '</b><div class="mut">' + pl(p.steps.length, _t('krok'), _t('kroky'), _t('kroků')) + (nw ? ' (🪶 ' + nw + ' Light)' : '') + ' · ⏱ ~' + fmtMin(planSec(p.steps)) + ' · ' + esc(exs.join(', ')) + '</div></div>' +
       '<div style="display:flex;gap:6px"><button class="chip sm" data-pedit="' + esc(p.id) + '">✎</button><button class="chip sm on" data-pstart="' + esc(p.id) + '">▶ Start</button></div></div>';
   });
   h += _t('<button class="btn2" data-pnew="1" style="margin-top:12px">+ Nový plán</button></div>');
@@ -984,13 +985,13 @@ function renderPlanEditor() {
   if (!p.steps.length) h += _t('<div class="mut">Zatím žádné kroky.</div>');
   p.steps.forEach(function (st, i) {
     h += '<div class="pstep' + (st.w ? ' wu' : '') + '"><span class="n">' + (i + 1) + '.</span><b>' + esc(st.ex) + '</b>' +
-      '<button class="pw' + (st.w ? ' on' : '') + '" data-pwarm="' + i + '" title="Light">🔥</button>' +
+      '<button class="pw' + (st.w ? ' on' : '') + '" data-pwarm="' + i + '" title="Light">🪶</button>' +
       '<button class="pw' + (st.n ? ' on' : '') + '" data-pneg="' + i + '" title="' + _t('Negativní') + '" style="font-size:13px">neg</button>' +
       '<input id="pt' + i + '" inputmode="numeric" placeholder="' + (isTimed(st.ex) ? 's' : _t('opak.')) + '" value="' + (st.t || '') + '">' +
       '<button data-pup="' + i + '">↑</button><button data-pdown="' + i + '">↓</button><button data-prm="' + i + '">×</button></div>';
   });
   if (p.steps.length) h += '<div class="ln" id="pEst" style="margin-top:8px">' + planEstTxt(p.steps) + '</div>';
-  h += _t('</div><div class="mut" style="margin-top:6px">Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = lehký set (Light), nepočítá se do grafů a rekordů. neg = negativní set, jen do objemu.</div>') +
+  h += _t('</div><div class="mut" style="margin-top:6px">Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🪶 = lehký set (Light), nepočítá se do grafů a rekordů. neg = negativní set, jen do objemu.</div>') +
     _t('<h3 style="margin-top:16px">Přidat jeden krok</h3><div style="display:flex;gap:8px"><select class="sel" id="pEx">') +
     list.map(function (e) { return '<option>' + esc(e) + '</option>'; }).join('') + _t('</select><button class="chip" data-padd="1">+ Krok</button></div>') +
     _t('<h3 style="margin-top:16px">Přidat kola</h3><div class="mut">Vyber cviky v pořadí – kroky se budou střídat (A1, B1, C1, A2, B2…).</div><div class="chips" style="flex-wrap:wrap;margin:8px 0">');
@@ -998,7 +999,7 @@ function renderPlanEditor() {
     var k = p.sel.indexOf(e);
     h += '<button class="chip sm' + (k > -1 ? ' on' : '') + '" data-psel="' + esc(e) + '">' + (k > -1 ? (k + 1) + '. ' : '') + esc(e) + '</button>';
   });
-  h += '</div>' + stepper('pRounds', p.rounds || 3, 1, _t('Počet kol')) + _t('<div style="display:flex;gap:8px"><button class="btn2" data-pround="1">+ Přidat kola</button><button class="btn2 warmh" data-pround="w">+ 🔥 Jako Light</button></div>') +
+  h += '</div>' + stepper('pRounds', p.rounds || 3, 1, _t('Počet kol')) + _t('<div style="display:flex;gap:8px"><button class="btn2" data-pround="1">+ Přidat kola</button><button class="btn2 warmh" data-pround="w">+ 🪶 Jako Light</button></div>') +
     _t('<div class="mbtns"><button class="save" data-psave="1" style="margin-top:4px">Uložit plán</button>') +
     _t('<button class="btn2" data-pcancel="1">Zrušit</button>') + (p.isNew ? '' : _t('<button class="btn2 red" data-pdel="1">Smazat plán</button>')) + '</div></div>';
   $('planBox').innerHTML = h;
@@ -1006,7 +1007,7 @@ function renderPlanEditor() {
 function setNo(steps, i) { var n = 0; for (var j = 0; j <= i; j++) if (steps[j].ex === steps[i].ex && !steps[j].w === !steps[i].w) n++; return n; }
 function stepTxt(steps, i) {
   var st = steps[i];
-  return (st.w ? '<span class="warmh">🔥 ' : '') + esc(st.ex) + (st.n ? _t(' · negativní') : '') + (st.w ? ' · Light ' : ' · set ') + setNo(steps, i) + (st.w ? '</span>' : '') + (st.t ? _t(' · cíl ') + st.t + (isTimed(st.ex) ? ' s' : '') : '');
+  return (st.w ? '<span class="warmh">🪶 ' : '') + esc(st.ex) + (st.n ? _t(' · negativní') : '') + (st.w ? ' · Light ' : ' · set ') + setNo(steps, i) + (st.w ? '</span>' : '') + (st.t ? _t(' · cíl ') + st.t + (isTimed(st.ex) ? ' s' : '') : '');
 }
 function renderPlanRun() {
   var st = run.steps, i = run.idx, n = st.length, done = i >= n;
@@ -1095,7 +1096,7 @@ function openDaySets(date) {
   call('getDaySets', [name, date], function (l) {
     daySets = l;
     openModal('<h2>' + esc(name) + ' · ' + esc(date) + '</h2><div class="mut">' + _t('Ťukni na set a uprav ho.') + '</div>' + l.map(function (s) {
-      return '<div class="it"><div class="clk" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span><b>' + esc(s.txt) + '</b><span class="ef ef-' + (s.neg ? '' : s.eff) + '">' + (s.neg ? _t('Negativní') : EFF[s.eff]) + '</span>' + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div></div>';
+      return '<div class="it"><div class="clk' + (isSoft(s) ? ' soft' : '') + '" data-sedit="' + esc(s.id) + '"><span class="tm">' + esc(s.time) + '</span><b>' + esc(s.txt) + '</b><span class="ef ef-' + (s.neg ? '' : s.eff) + '">' + (s.neg ? _t('Negativní') : EFF[s.eff]) + '</span>' + (s.note ? '<i>' + esc(s.note) + '</i>' : '') + '</div></div>';
     }).join('') + _t('<div class="mbtns"><button class="btn2" data-close="1">Zavřít</button></div>'));
   });
 }
@@ -1495,7 +1496,7 @@ function repTableHtml() {
   var h = _t('<div class="card reptab"><h3>Opakování podle cviků</h3><table><tr><th>Cvik</th><th>Dnes</th><th>7 dní</th><th>30 dní</th><th>Celkem</th></tr>');
   names.forEach(function (n) {
     var o = T[n], timed = !(o.r[3] > 0);
-    h += '<tr data-ovex="' + esc(n) + '"><td>' + esc(n) + (o.w > 0 ? '<div class="mut" style="font-size:12px">🔥 ' + fmtN(o.w) + _t(' Light</div>') : '') + '</td>';
+    h += '<tr data-ovex="' + esc(n) + '"><td>' + esc(n) + (o.w > 0 ? '<div class="mut" style="font-size:12px">🪶 ' + fmtN(o.w) + _t(' Light</div>') : '') + '</td>';
     [0, 1, 2, 3].forEach(function (i) {
       var v = val(o, i);
       h += '<td' + (v ? '' : ' class="mut"') + '>' + (v ? fmtN(v) + (timed ? '<small> s</small>' : '') : '·') + '</td>';
@@ -1553,12 +1554,12 @@ function renderExDetail() {
     (timed ? '<th>Max s</th>' : '') + (hasReps ? _t('<th>Opak.</th>') : '') + '</tr>';
   d.slice().reverse().forEach(function (x) {
     h += '<tr data-dayset="' + esc(x.dl) + '"><td><span class="sc">' + esc(x.dl) + '</span>' + (x.txt ? '<div class="mut" style="font-size:12px">' + esc(x.txt) + '</div>' : '') +
-      (x.wtxt ? '<div class="warmh" style="font-size:12px">🔥 ' + esc(x.wtxt) + '</div>' : '') + '</td><td>' + x.sets + '</td>' +
+      (x.wtxt ? '<div class="warmh" style="font-size:12px">🪶 ' + esc(x.wtxt) + '</div>' : '') + '</td><td>' + x.sets + '</td>' +
       (weighted ? '<td>' + (x.maxW ? fmtN(x.maxW, 1) : '–') + '</td><td>' + fmtN(x.e1, 1) + '</td>' : '') +
       (timed ? '<td>' + (x.maxSec || '–') + '</td>' : '') +
-      (hasReps ? '<td>' + x.reps + (x.wReps ? '<div class="warmh" style="font-size:11px">🔥 ' + x.wReps + '</div>' : '') + '</td>' : '') + '</tr>';
+      (hasReps ? '<td>' + x.reps + (x.wReps ? '<div class="warmh" style="font-size:11px">🪶 ' + x.wReps + '</div>' : '') + '</td>' : '') + '</tr>';
   });
-  h += '</table>' + (hasWarm ? _t('<div class="mut" style="font-size:12px;margin-top:6px">🔥 Light, Drop (D), přerušené (B) a negativní sety (neg) se počítají do setů a opakování, ne do grafů síly a rekordů. Ťuknutím na den upravíš jeho sety.</div>') : '') + '</div>';
+  h += '</table>' + (hasWarm ? _t('<div class="mut" style="font-size:12px;margin-top:6px">🪶 Light, Drop (D), přerušené (B) a negativní sety (neg) se počítají do setů a opakování, ne do grafů síly a rekordů. Ťuknutím na den upravíš jeho sety.</div>') : '') + '</div>';
   $('v-ex').innerHTML = h;
   var lb = d.map(function (x) { return x.d; });
   if (hasReps) drawBars('c-ex2', lb, d.map(function (x) { return x.reps; }), _t('opak.'), 0);

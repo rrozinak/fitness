@@ -155,7 +155,7 @@ var EN = {
   'Workout po hodině skončil, set je mimo něj': 'The workout ended after an hour, this set is outside it',
   'uloženo ✔': 'saved ✔',
   'uloženo': 'saved',
-  '+ 🔥 Jako Light': '+ 🔥 As Light',
+  '+ 🪶 Jako Light': '+ 🪶 As Light',
   'Jako Light': 'As Light',
   'Set navíc': 'Extra set',
   '· vyber cvik, krok plánu se neposune': '· pick an exercise, the plan step stays',
@@ -183,5 +183,5 @@ var EN = {
   'Light sety v 10 různých dnech': 'Light sets on 10 different days',
   'Light sety v 50 dnech': 'Light sets on 50 days',
   'Všechny sety bez ohledu na váhu, včetně Light a Drop. Cviky na čas v sekundách. Seřazeno podle 30 dní.': 'All sets regardless of weight, Light and Drop included. Timed exercises in seconds. Sorted by 30 days.',
-  'Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🔥 = lehký set (Light), nepočítá se do grafů a rekordů. neg = negativní set, jen do objemu.': 'Estimate: 80 s per set or 4 s per rep, holds by target, rest from the timer between steps. The number on a step = target (reps, seconds for ⏱ exercises). Empty = same as last time. 🔥 = Light set, not counted in charts or records. neg = negative set, volume only.',
+  'Odhad: set 80 s nebo 4 s na opakování, výdrž podle cíle, mezi kroky pauza z časovače. Číslo u kroku = cíl (opakování, u cviků ⏱ sekundy). Prázdné = podle minula. 🪶 = lehký set (Light), nepočítá se do grafů a rekordů. neg = negativní set, jen do objemu.': 'Estimate: 80 s per set or 4 s per rep, holds by target, rest from the timer between steps. The number on a step = target (reps, seconds for ⏱ exercises). Empty = same as last time. 🪶 = Light set, not counted in charts or records. neg = negative set, volume only.',
 };
