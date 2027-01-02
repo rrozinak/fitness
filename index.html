@@ -786,7 +786,7 @@ function renderToday() {
     var we = ENERGY.workout; c.sets.forEach(function (s) { we += (+s.reps || 0) * ENERGY.rep + (+s.sec || 0) * secE(keyOf(new Date(c.end))); });
     h += _t('<div class="mut" style="margin-top:10px">⏳ Po ukončení se připíše ~') + fmtN(Math.round(we)) + ' ⚡</div>';
   }
-  h += _t('<button class="btn2" data-wend="1" style="margin-top:12px">■ Ukončit workout a ukázat souhrn</button>');
+  h += _t('<button class="btn2" data-wend="1" style="margin-top:12px">■ Ukončit workout a ukázat souhrn</button><button class="btn2" data-wdrop="1" style="margin-top:8px;color:var(--mut)">Zrušit workout bez uložení</button>');
   var wh = warmTodayHtml();
   $('today').innerHTML = h + (wh ? '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px">' + wh + '</div>' : '');
 }
@@ -1057,6 +1057,16 @@ function endWorkout() {
     _t('<div class="mbtns"><button class="save" data-close="1">Hotovo</button></div>'));
   if (!OB.length) fetchSummary();
   if (typeof woRewardCheck === 'function') woRewardCheck(); // body za workout najednou s animací kroužku úrovně
+}
+/* omylem spuštěný workout: smaže jeho sety a nic nepřipíše (RR 2027-01-02) */
+function discardWorkout() {
+  var l = S.current ? S.current.sets.slice() : [];
+  if (l.length && !confirm(_t('Zrušit workout a smazat jeho sety? Nejde to vrátit. Počet setů: ') + l.length)) return;
+  closeModal();
+  run = null; store('run', ''); ex = null;
+  store('woHeld', ''); if (typeof woHeldLast !== 'undefined') woHeldLast = null; // žádné body ani animace
+  l.forEach(function (s) { if (s.id) removeOrQueue(s.id, { type: 'delSet', id: s.id }); });
+  derive(); render(); toast(_t('Workout zrušen, nic se neuložilo'));
 }
 function fetchSummary() {
   var w = sumWait;
@@ -2231,9 +2241,11 @@ document.addEventListener('click', function (ev) {
   if (d.pskip) { gotoStep(run.idx + 1); return; }
   if (d.pextra) { run.x = true; selectEx(run.lastEx || (run.steps[run.idx] || run.steps[0]).ex); return; }
   if (d.pback) { gotoStep(run.idx); return; }
+  if (d.wdrop) { discardWorkout(); return; }
   if (d.pstop) {
+    if (!S.current) { discardWorkout(); return; } // bez setů není co ukládat
     openModal(_t('<h2>Ukončit workout?</h2><div class="mut">Uložené sety zůstanou.</div><div class="mbtns">') +
-      _t('<button class="save" data-pq="end">Ukončit workout a ukázat souhrn</button>') +
+      _t('<button class="save" data-pq="end">Ukončit workout a ukázat souhrn</button><button class="btn2 red" data-wdrop="1">Zrušit workout bez uložení</button>') +
       _t('<button class="btn2" data-close="1">Pokračovat v plánu</button></div>'));
     return;
   }
