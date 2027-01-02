@@ -82,8 +82,8 @@ var FIND_CHANCE = 0.3; // šance na nález za každý workout
 /* ODZNAKY – test(A) vrací true/false nebo { v: hodnota, n: cíl } pro průběh. hidden = skrytý, dokud ho nezískáš. */
 var BADGES = [
   { id: 'first', icon: '👣', name: _t('První krok'), desc: _t('Zapiš první set.'), test: function (A) { return { v: A.tot.reps + A.tot.secs > 0 ? 1 : 0, n: 1 }; } },
-  { id: 'warm10', icon: '🔥', name: _t('Rozehřátý'), desc: _t('Rozcvičku ve 10 různých dnech.'), test: function (A) { return { v: A.warmDays, n: 10 }; } },
-  { id: 'warm50', icon: '🌋', name: _t('Věčný plamen'), desc: _t('Rozcvičku v 50 dnech.'), test: function (A) { return { v: A.warmDays, n: 50 }; } },
+  { id: 'warm10', icon: '🔥', name: _t('Rozehřátý'), desc: _t('Light sety v 10 různých dnech.'), test: function (A) { return { v: A.warmDays, n: 10 }; } },
+  { id: 'warm50', icon: '🌋', name: _t('Věčný plamen'), desc: _t('Light sety v 50 dnech.'), test: function (A) { return { v: A.warmDays, n: 50 }; } },
   { id: 's3', icon: '📅', name: _t('Tři v řadě'), desc: _t('Pohyb 3 dny po sobě.'), test: function (A) { return { v: A.bestStreak, n: 3 }; } },
   { id: 's7', icon: '🗓️', name: _t('Týden bez přestávky'), desc: _t('Pohyb 7 dní po sobě.'), test: function (A) { return { v: A.bestStreak, n: 7 }; } },
   { id: 's30', icon: '🏅', name: _t('Měsíc železné vůle'), desc: _t('Pohyb 30 dní po sobě.'), title: 'Neúnavný', test: function (A) { return { v: A.bestStreak, n: 30 }; } },
@@ -120,7 +120,7 @@ var BADGES = [
   { id: 'relics5', icon: '🏺', name: _t('Sběratel'), desc: _t('Získej 5 kusů výbavy za cíle.'), test: function (A) { return { v: A.relics.length, n: 5 }; } },
   { id: 'summit', icon: '⛰️', name: _t('Konec aktu'), desc: _t('Dokonči první akt příběhu.'), title: 'Hrdina prvního aktu', test: function (A) { var L = A.st.list, a = L[0] && L[0].act, n = L.filter(function (c) { return c.act === a; }).length; return { v: Math.min(A.st.done, n), n: n || 20 }; } },
 ];
-/* Odznaky za každý cvik zvlášť (vytvoří se automaticky): opakování celkem vč. rozcviček */
+/* Odznaky za každý cvik zvlášť (vytvoří se automaticky): opakování celkem vč. Light */
 var EX_TIERS = [[100, '🥉'], [1000, '🥈'], [5000, '🥇'], [10000, '👑']];
 
 /* DENNÍ VÝZVA – každý den jedna podle tvých dat (gen vrací null, když se nehodí)
@@ -129,16 +129,16 @@ var EX_TIERS = [[100, '🥉'], [1000, '🥈'], [5000, '🥇'], [10000, '👑']];
    w = váha při losování (výchozí 1). Výzva na zítřek se vylosuje předem a uloží,
    aby šla ukázat na dlaždici („Zítřejší výzva“) a ráno se nezměnila. */
 var QUESTS = [
-  { id: 'topex', txt: function (q) { return _t('Dnes ') + q.target + '× ' + q.ex + _t(' (počítá se i rozcvička)'); }, gen: function (A) {
+  { id: 'topex', txt: function (q) { return _t('Dnes ') + q.target + '× ' + q.ex + _t(' (počítá se i Light)'); }, gen: function (A) {
     var ex = A.topEx14; if (!ex) return null;
     var n = Math.max(20, round5(A.avgEx14[ex] * 1.2));
     return { target: n, unit: '×', ex: ex };
   }, val: function (A, q) { return dayEx(A, A.today, q.ex); } },
-  { id: 'warm', txt: function () { return _t('Rozcvička: aspoň 30 lehkých opakování'); }, gen: function (A) {
+  { id: 'warm', txt: function () { return _t('Light: aspoň 30 lehkých opakování'); }, gen: function (A) {
     if (!A.topEx14) return null;
     return { target: 30, unit: '×' };
   }, val: function (A) { return dayWarm(A, A.today); } },
-  { id: 'warm_am', by: 8, txt: function () { return _t('Ranní rozcvička: aspoň 30 lehkých opakování'); }, gen: function (A) {
+  { id: 'warm_am', by: 8, txt: function () { return _t('Ráno Light: aspoň 30 lehkých opakování'); }, gen: function (A) {
     if (!A.topEx14) return null;
     return { target: 30, unit: '×' };
   }, val: function (A) { return dayWarm(A, A.today); } },
@@ -169,7 +169,7 @@ var QUESTS = [
    - 'once'  aspoň jednou v období platí ok(den)
    - 'week'  každý týden období (po 7 dnech od začátku) součet ≥ p.n                                  */
 var GOAL_TYPES = {
-  daily_reps: { icon: '🔁', name: _t('Denní dávka'), cat: _t('Návyk'), desc: _t('Každý den aspoň N opakování cviku (vč. rozcviček).'), kind: 'each',
+  daily_reps: { icon: '🔁', name: _t('Denní dávka'), cat: _t('Návyk'), desc: _t('Každý den aspoň N opakování cviku (vč. Light).'), kind: 'each',
     fields: [{ k: 'ex', t: 'ex' }, { k: 'n', t: 'num', label: _t('Opakování (u výdrží sekund) denně'), def: 50, step: 5 }],
     title: function (p) { return p.n + (isTimedEx(p.ex) ? ' s ' : '× ') + p.ex + _t(' každý den'); },
     value: function (A, k, p) { return dayEx(A, k, p.ex); }, ok: function (v, p) { return v >= p.n; },
@@ -189,19 +189,19 @@ var GOAL_TYPES = {
     value: function (A, k, p) { return dayEx(A, k, p.ex); }, target: function (p) { return p.n; }, unit: function () { return '×'; },
     baseline: function (A, p) { var t = sumEx(A, p.ex, 28); return { v: t, txt: _t('za posledních 28 dní ') + fmtN(t) + '×' }; },
     amb: function (b, p, len) { return p.n / Math.max(b.v * len / 28, 20) * 1.2; } },
-  set_reps: { icon: '💪', name: _t('Rekord v sérii'), cat: _t('Výkon'), desc: _t('Aspoň N opakování v jednom setu (vč. rozcviček).'), kind: 'once',
+  set_reps: { icon: '💪', name: _t('Rekord v sérii'), cat: _t('Výkon'), desc: _t('Aspoň N opakování v jednom setu (vč. Light).'), kind: 'once',
     fields: [{ k: 'ex', t: 'ex' }, { k: 'n', t: 'num', label: _t('Opakování v jednom setu'), def: 10, step: 1 }],
     title: function (p) { return p.n + '× ' + p.ex + _t(' v jednom setu'); },
     value: function (A, k, p) { return ((A.exDayAll[p.ex] || {})[k] || {}).maxReps || 0; }, ok: function (v, p) { return v >= p.n; }, unit: function () { return '×'; },
     baseline: function (A, p) { var b = bestEx(A, p.ex, 'maxReps', 120, A.exDayAll); return { v: b, txt: _t('tvé maximum: ') + b + '×' }; },
     amb: function (b, p) { return 1 + (p.n / Math.max(b.v, 1) - 1) * 4; } },
-  weight_lift: { icon: '🏋️', name: _t('Těžší váha'), cat: _t('Výkon'), desc: _t('Zvednout aspoň N kg (bez gumy, vč. rozcviček).'), kind: 'once',
+  weight_lift: { icon: '🏋️', name: _t('Těžší váha'), cat: _t('Výkon'), desc: _t('Zvednout aspoň N kg (bez gumy, vč. Light).'), kind: 'once',
     fields: [{ k: 'ex', t: 'ex' }, { k: 'kg', t: 'num', label: _t('Váha (kg)'), def: 50, step: 2.5 }],
     title: function (p) { return p.ex + ' ' + fmtW(p.kg) + ' kg'; },
     value: function (A, k, p) { return ((A.exDayAll[p.ex] || {})[k] || {}).maxW || 0; }, ok: function (v, p) { return v >= p.kg; }, unit: function () { return ' kg'; },
     baseline: function (A, p) { var b = bestEx(A, p.ex, 'maxW', 180, A.exDayAll); return { v: b, txt: _t('tvé maximum: ') + fmtW(b) + ' kg' }; },
     amb: function (b, p) { return 1 + (p.kg / Math.max(b.v, 1) - 1) * 6; } },
-  hold: { icon: '⏱️', name: _t('Delší výdrž'), cat: _t('Výkon'), desc: _t('Výdrž aspoň N sekund v jednom setu (vč. rozcviček).'), kind: 'once',
+  hold: { icon: '⏱️', name: _t('Delší výdrž'), cat: _t('Výkon'), desc: _t('Výdrž aspoň N sekund v jednom setu (vč. Light).'), kind: 'once',
     fields: [{ k: 'ex', t: 'ex', timed: true }, { k: 'sec', t: 'num', label: _t('Sekund'), def: 60, step: 5 }],
     title: function (p) { return p.ex + ' ' + p.sec + _t(' s v kuse'); },
     value: function (A, k, p) { return ((A.exDayAll[p.ex] || {})[k] || {}).maxSec || 0; }, ok: function (v, p) { return v >= p.sec; }, unit: function () { return ' s'; },
@@ -279,6 +279,7 @@ function bestEx(A, ex, f, n, src) { var b = 0, from = addDays(A.today, -n), m = 
 /* nejtěžší váha z rozpisu rozcviček dne („8x60 + 45 s +10 kg + 8x20 [červená]“); sety s gumou se nepočítají */
 function warmMaxW(txt) {
   return String(txt || '').split(' + ').reduce(function (b, t) {
+    t = t.replace(/ D$/, ''); // drop set; přerušovaný (B) se nepočítá
     var m = /^\d+x(\d+(?:,\d+)?)$/.exec(t) || / s \+(\d+(?:,\d+)?) kg$/.exec(t);
     return m ? Math.max(b, parseFloat(m[1].replace(',', '.'))) : b;
   }, 0);
@@ -333,8 +334,8 @@ function buildAgg() {
   (typeof OB !== 'undefined' ? OB : []).forEach(function (it) {
     if (it.type === 'set') {
       var k = keyOf(new Date(it.t)), xn = exCanon(it.ex), e = (D(k).ex[xn] = D(k).ex[xn] || [0, 0, 0, 0]);
-      e[0] += it.reps || 0; if (it.warm) e[1] += it.reps || 0; e[2] += it.sec || 0; e[3]++;
-      if (!it.warm) pendW = k;
+      e[0] += it.reps || 0; if (it.eff ? it.eff === 'L' : it.warm) e[1] += it.reps || 0; e[2] += it.sec || 0; e[3]++;
+      if (it.wid ? it.wid !== '-' : !it.warm) pendW = k;
     }
     if (it.type === 'daily') {
       var d = D(it.date), v = it.values || {};
@@ -347,14 +348,14 @@ function buildAgg() {
   if (pendW && !A.wo.some(function (w) { return w[0] === pendW; })) { A.wo.push([pendW, new Date().getHours(), 0, 1, 0]); D(pendW).w = (D(pendW).w || 0) + 1; }
   A.keys = Object.keys(A.days).sort();
 
-  // maxima po dnech z detailu cviků: exDay bez rozcviček (rekordy), exDayAll vč. rozcviček (výkonnostní cíle, RR 2027-01-01)
+  // maxima po dnech z detailu cviků: exDay jen Heavy a Failure (rekordy), exDayAll vč. Light a Drop (výkonnostní cíle, RR 2027-01-01)
   var exDays = (ST && ST.exDays) || {};
   Object.keys(exDays).forEach(function (ex) {
     var m = (A.exDay[ex] = {}), all = (A.exDayAll[ex] = {}), best = { w: 0, e1: 0, r: 0, s: 0 };
     exDays[ex].forEach(function (a) {
       var k = dlKey(a[1]); if (!k) return;
       all[k] = { maxW: Math.max(a[2] || 0, warmMaxW(a[14])), maxReps: Math.max(a[5] || 0, a[15] || 0), maxSec: Math.max(a[8] || 0, a[16] || 0) };
-      if (a[11] && a[6] === a[11]) return; // den jen s rozcvičkou: maxima ani rekordy nemá
+      if (a[11] && a[6] === a[11]) return; // den jen s lehkými sety: maxima ani rekordy nemá
       var o = { maxW: a[2] || 0, e1: a[3] || 0, maxReps: a[5] || 0, maxSec: a[8] || 0 };
       m[k] = o;
       var pr = (o.maxW > best.w && best.w > 0) || (o.e1 > best.e1 && best.e1 > 0) || (!o.maxW && o.maxReps > best.r && best.r > 0) || (o.maxSec > best.s && best.s > 0);
@@ -575,13 +576,16 @@ var SPEED_5K = [2400, 2250, 2100, 1980, 1860, 1740, 1650, 1560, 1470, 1380, 1290
 var MAGIC = { steps: 5000, water: 2000, waterKey: 'Voda (ml)', full: 0.92 };
 
 function exKey(s) { return normEx(s).replace(/s$/, ''); }
-/* nejlepší hodnota za ATTR_WINDOW dní vč. rozcviček (RR 2026-12-14: pro stropy postavy ano, pro rekordy dál ne);
+/* nejlepší hodnota za ATTR_WINDOW dní vč. Light (RR 2026-12-14: pro stropy postavy ano, pro rekordy dál ne);
    iMax = index maxima bez rozcviček v řádku ST.exDays, iWarm = index maxima rozcviček (skript v25+ s doplněnými sloupci) */
 function exBestAll(A, iMax, iWarm) {
   var best = {}, from = windowFrom(A.today, ATTR_WINDOW), src = (ST && ST.exDays) || {};
   Object.keys(src).forEach(function (ex) {
     var k = exKey(ex);
     src[ex].forEach(function (a) { if (dlKey(a[1]) >= from) best[k] = Math.max(best[k] || 0, a[iMax] || 0, a[iWarm] || 0); });
+    // negativní shyby zapsané přepínačem „Negativní“ plní v žebříčku stupeň „Negative Pull-up“
+    var nk = iMax === 5 && { 'Pull-up': 'Negative Pull-up', 'Chin-up': 'Negative Pull-up', 'One-Arm Pull-up': 'One-Arm Negative Pull-up' }[ex];
+    if (nk) src[ex].forEach(function (a) { if (dlKey(a[1]) >= from) best[exKey(nk)] = Math.max(best[exKey(nk)] || 0, a[18] || 0); });
   });
   return best;
 }
@@ -678,9 +682,9 @@ function attrCardHtml(A) {
   });
   var st = S.str, sp = S.speed, mg = S.magic;
   h += '<details class="glegend"' + (gAttrOpen ? ' open' : '') + _t(' ontoggle="gAttrOpen=this.open"><summary>ℹ️ Stropy a body</summary>') +
-    _t('<div class="ln">💪 <b>Síla – strop ') + st.cap + _t('</b> = průměr řad (dolů), nejlepší série za ') + ATTR_WINDOW / 7 + _t(' týdnů vč. rozcviček; u jednoruč a pistolí opakování na stranu:</div>') +
+    _t('<div class="ln">💪 <b>Síla – strop ') + st.cap + _t('</b> = průměr řad (dolů), nejlepší série za ') + ATTR_WINDOW / 7 + _t(' týdnů vč. Light; u jednoruč a pistolí opakování na stranu:</div>') +
     STR_LADDER.map(function (g, gi) { return ladderHtml(g.name, st.groups[gi].lvl, g.rows.map(function (r) { return [].concat(r[0])[0] + ' ' + r[1] + '×'; })); }).join('') +
-    _t('<div class="ln">🛡️ <b>Odolnost – strop ') + S.odo.cap + _t('</b> = průměr řad (dolů), nejdelší výdrž za ') + ATTR_WINDOW / 7 + _t(' týdnů vč. rozcviček; u jednoruč a jedné nohy na stranu:</div>') +
+    _t('<div class="ln">🛡️ <b>Odolnost – strop ') + S.odo.cap + _t('</b> = průměr řad (dolů), nejdelší výdrž za ') + ATTR_WINDOW / 7 + _t(' týdnů vč. Light; u jednoruč a jedné nohy na stranu:</div>') +
     ODO_LADDER.map(function (g, gi) { return ladderHtml(g.name, S.odo.groups[gi].lvl, g.rows.map(function (r) { return r[0] + ' ' + r[1] + ' s'; })); }).join('') +
     _t('<div class="ln">🏃 <b>Rychlost – strop ') + sp.cap + '</b>: ' + (sp.t5 ? _t('nejlepší tempo odpovídá 5 km za ') + fmtMS(sp.t5) + (sp.next ? _t(' (další stupeň: ') + fmtMS(sp.next) + ')' : '') : _t('žádný běh ≥ 3 km za posledních ') + ATTR_WINDOW / 7 + _t(' týdnů')) + '</div>' +
     ladderHtml(_t('Čas na 5 km'), sp.cap, SPEED_5K.map(function (x) { return fmtMS(x); })) +
@@ -817,13 +821,22 @@ function startChapterTimer(idx, opt) {
   closeModal();
   runTimed({ ex: resolveEx(o.ex), target: o.n, ch: { i: idx, k: opt, id: c.id } });
 }
-function completeChapter(idx, opt) {
+/* po splnění výzvy se zeptá na obtížnost (RR 2027-01-01); B = dokončeno s přestávkou, do grafů a rekordů se nepočítá */
+function askChapterEffort(idx, opt) {
+  var c = buildAgg().st.list[idx], o = c && parseChal(c.c.ch)[opt];
+  if (!o) { completeChapter(idx, opt, 'H'); return; }
+  var ex = resolveEx(o.ex), sec = o.sec || isTimedEx(ex), b = function (e, t) { return '<button class="btn2" data-cheff="' + idx + '|' + opt + '|' + e + '" style="height:auto;min-height:52px;padding:8px">' + EFF[e] + '<br><span class="mut" style="font-size:13px">' + t + '</span></button>'; };
+  openModal(_t('<h2>Jak těžké to bylo?</h2><div class="mut">') + o.n + (sec ? ' s ' : '× ') + esc(ex) + '</div><div class="mbtns">' +
+    b('L', _t('v pohodě, zbývalo hodně sil')) + b('H', _t('těžké, pár opakování by ještě šlo')) + b('F', _t('na doraz, v kuse')) + b('B', _t('s přestávkou, nešlo to v kuse')) +
+    '<button class="btn2" data-chap="' + esc(c.id) + _t('">Zpět ke kapitole</button></div>'));
+}
+function completeChapter(idx, opt, eff) {
   var A = buildAgg(), S = A.st, c = S.list[idx];
   if (!c || idx !== S.done || !S.ready || S.pending) return;
   var o = parseChal(c.c.ch)[opt];
   if (o) {
     var ex = resolveEx(o.ex), sec = o.sec || isTimedEx(ex);
-    enqueue({ type: 'set', wo: '', ex: ex, reps: sec ? 0 : o.n, sec: sec ? o.n : 0, w: '', band: '', note: _t('Výzva příběhu: ') + c.c.name, nw: false, warm: true });
+    enqueue({ type: 'set', wo: '', ex: ex, reps: sec ? 0 : o.n, sec: sec ? o.n : 0, w: '', band: '', note: _t('Výzva příběhu: ') + c.c.name, warm: true, eff: eff || 'L', wid: '-' });
   }
   var p = JSON.parse(JSON.stringify(gameProfile()));
   p.sStart = p.sStart || S.start; p.sDone = idx + 1;
@@ -842,7 +855,7 @@ function allRelics() { return RELICS.concat(((gameProfile().content || {}).relic
    Metriky: energie, opakovani, km, kroky, dny (aktivní dny), workouty, behy, cvik:Název          */
 var QMETRICS = {
   energie: { name: _t('⚡ energie'), unit: ' ⚡', val: function (A, k) { return A.eDayBase ? A.eDayBase[k] || 0 : 0; } },
-  opakovani: { name: _t('opakování (vč. rozcviček)'), unit: '×', val: function (A, k) { var d = A.days[k], t = 0; if (d) for (var e in d.ex) t += d.ex[e][0]; return t; } },
+  opakovani: { name: _t('opakování (vč. Light)'), unit: '×', val: function (A, k) { var d = A.days[k], t = 0; if (d) for (var e in d.ex) t += d.ex[e][0]; return t; } },
   km: { name: _t('km běhu'), unit: ' km', dec: 1, val: function (A, k) { return (A.days[k] || {}).km || 0; } },
   kroky: { name: _t('kroků'), unit: _t(' kroků'), val: function (A, k) { return (A.days[k] || {}).s || 0; } },
   dny: { name: _t('aktivních dní'), unit: _t(' dní'), val: function (A, k) { return isActive(A.days[k]) ? 1 : 0; } },
@@ -1128,7 +1141,7 @@ function badgeList(A) {
     var reps = A.exTot[ex].reps; if (!reps) return;
     EX_TIERS.forEach(function (t, i) {
       if (i > 0 && reps < EX_TIERS[i - 1][0]) return; // ukaž jen další stupeň
-      list.push({ b: { id: 'ex:' + ex + ':' + t[0], icon: t[1], name: ex + ' ×' + fmtN(t[0]), desc: fmtN(t[0]) + _t(' opakování celkem (vč. rozcviček).'), title: t[0] >= 10000 ? _t('Pán cviku ') + ex : null },
+      list.push({ b: { id: 'ex:' + ex + ':' + t[0], icon: t[1], name: ex + ' ×' + fmtN(t[0]), desc: fmtN(t[0]) + _t(' opakování celkem (vč. Light).'), title: t[0] >= 10000 ? _t('Pán cviku ') + ex : null },
         got: reps >= t[0], prog: clamp(reps / t[0], 0, 1), r: { v: reps, n: t[0] } });
     });
   });
@@ -1221,7 +1234,7 @@ function energyLegend(L) {
   var rows = [], add = function (ic, what, e, note) { rows.push('<tr><td>' + ic + '</td><td>' + what + (note ? '<div class="mut">' + note + '</div>' : '') + '</td><td class="ge">' + e + '</td></tr>'); };
   var pe = function (v) { return '+' + fmtN(v, v % 1 ? 1 : 0) + ' ⚡'; };
   if (ENERGY.workout) add('🏋️', 'Workout', pe(ENERGY.workout), _t('za každý zapsaný workout, k tomu body za opakování; připíše se najednou po ukončení workoutu'));
-  if (ENERGY.rep) add('💪', _t('1 opakování'), pe(ENERGY.rep), _t('počítá se i rozcvička'));
+  if (ENERGY.rep) add('💪', _t('1 opakování'), pe(ENERGY.rep), _t('počítá se i Light'));
   var se = secE(keyOf(new Date()));
   if (se) add('⏱️', _t('1 s výdrže'), pe(se), '1 min = ' + fmtN(se * 60) + ' ⚡');
   if (ENERGY.steps100) add('👟', _t('1 000 kroků'), pe(ENERGY.steps100 * 10), _t('po každých 100 krocích +') + fmtN(ENERGY.steps100, 1) + _t(' ⚡ · 10 000 kroků = ') + fmtN(ENERGY.steps100 * 100) + ' ⚡');
@@ -1331,7 +1344,7 @@ function renderGame() {
   }
 
   part('story');
-  // 5) pohyb celkem (vč. rozcviček)
+  // 5) pohyb celkem (vč. Light)
   h += totCard(A);
 
   part('tot');
@@ -1398,7 +1411,7 @@ function renderGame() {
   if (!zlOn()) drawTotals(A);
   showUnlocks(A, true);
 }
-function totCard(A) { return foldCard('tot', _t('🔢 Pohyb celkem'), '', _t('<div class="mut" style="margin-bottom:6px">vč. rozcviček</div>') + totalsHtml(A) + chartBox('g-tot', _t('Opakování za den (posledních 30 dní)'))); }
+function totCard(A) { return foldCard('tot', _t('🔢 Pohyb celkem'), '', _t('<div class="mut" style="margin-bottom:6px">vč. Light</div>') + totalsHtml(A) + chartBox('g-tot', _t('Opakování za den (posledních 30 dní)'))); }
 
 /* ---------- ZLATÁ KRONIKA (RR 2026-12-30): malovaný skin s vlastním rozložením ----------
    Spodní lišta Dnes / Zápis / Výprava / Přehled. Dnes a Výprava jsou obě záložka gm (gView říká, která část),
@@ -1668,7 +1681,7 @@ function openChapter(id, justDone, justChose) {
   if (!done) {
     var opts = parseChal(c.c.ch);
     h += _t('<div class="card" style="margin:14px 0 4px;border:1px solid var(--acc)"><div class="rh"><span>⚔️ Výzva</span></div>') +
-      _t('<div class="mut" style="margin-bottom:8px">Splň jednu možnost a potvrď. Zapíše se jako rozcvička a odkryje se pokračování.</div>') +
+      _t('<div class="mut" style="margin-bottom:8px">Splň jednu možnost a potvrď. Zeptám se na obtížnost, set zapíšu a odkryje se pokračování.</div>') +
       (opts.length ? opts.map(function (o, k) {
         var ex = resolveEx(o.ex), sec = o.sec || isTimedEx(ex);
         if (sec) return '<button class="save" style="margin-top:6px" data-chtimer="' + i + '|' + k + _t('">▶ Spustit časovač: ') + o.n + ' s ' + esc(ex) + '</button>' +
@@ -1827,7 +1840,7 @@ function exportDetail(A) {
   out.push('', '==== DETAILNÍ DATA (celá historie) – pro trenérskou analýzu ====');
   var pf = ST.perf || {}, pk = Object.keys(pf);
   if (pk.length) out.push('Rychlost serveru (ms, poslední / průměr / max, počet): ' + pk.map(function (f) { var o = pf[f]; return f + ' ' + o.last + '/' + o.avg + '/' + o.max + ' (' + o.n + ')'; }).join(', ') + '. Historie: ' + A.keys.length + ' dní.');
-  out.push('Od ' + (A.keys[0] || '–') + ' do ' + A.today + '. Celkem: ' + A.tot.workouts + ' workoutů, ' + A.tot.reps + ' opakování (z toho rozcvičky ' + A.tot.warm + '), ' + Math.round(A.tot.secs) + ' s výdrží, ' + A.tot.steps + ' kroků, ' + r1(A.tot.km) + ' km běhu (' + A.tot.runs + ' běhů), ' + A.tot.weighIns + ' vážení, splněných denních výzev ' + A.questsDone + '.');
+  out.push('Od ' + (A.keys[0] || '–') + ' do ' + A.today + '. Celkem: ' + A.tot.workouts + ' workoutů, ' + A.tot.reps + ' opakování (z toho Light ' + A.tot.warm + '), ' + Math.round(A.tot.secs) + ' s výdrží, ' + A.tot.steps + ' kroků, ' + r1(A.tot.km) + ' km běhu (' + A.tot.runs + ' běhů), ' + A.tot.weighIns + ' vážení, splněných denních výzev ' + A.questsDone + '.');
 
   // měsíční vývoj
   var M = {};
@@ -1848,7 +1861,7 @@ function exportDetail(A) {
   });
 
   // cviky po měsících
-  out.push('', 'CVIKY PO MĚSÍCÍCH (měsíc objem/dní/max v setu/max kg/max výdrž s; objem = opakování, u cviků na čas sekundy; vč. rozcviček, maxima bez nich):');
+  out.push('', 'CVIKY PO MĚSÍCÍCH (měsíc objem/dní/max v setu/max kg/max výdrž s; objem = opakování, u cviků na čas sekundy; vč. Light, maxima bez nich):');
   exNames.forEach(function (e) {
     var parts = Object.keys(M).sort().filter(function (m) { return M[m].ex[e]; }).map(function (m) {
       var mx = { r: 0, w: 0, s: 0 }; Object.keys(A.exDay[e] || {}).forEach(function (k) { if (k.slice(0, 7) === m) { var o = A.exDay[e][k]; mx.r = Math.max(mx.r, o.maxReps); mx.w = Math.max(mx.w, o.maxW); mx.s = Math.max(mx.s, o.maxSec); } });
@@ -1868,18 +1881,18 @@ function exportDetail(A) {
   Object.keys(ST.exDays || {}).forEach(function (e) {
     (ST.exDays[e] || []).forEach(function (a) {
       var k = dlKey(a[1]); if (!k) return; var t = (T[k] = T[k] || []);
-      if (a[7]) t.push(e + ' ' + String(a[7]).replace(/ \+ /g, ',')); if (a[14]) t.push('rozc. ' + e + ' ' + String(a[14]).replace(/ \+ /g, ','));
+      if (a[7]) t.push(e + ' ' + String(a[7]).replace(/ \+ /g, ',')); if (a[14]) t.push('lehké ' + e + ' ' + String(a[14]).replace(/ \+ /g, ','));
     });
   });
   var WO = {}; A.wo.forEach(function (w) { (WO[w[0]] = WO[w[0]] || []).push(w[1] + 'h ' + w[2] + 'min ' + w[3] + ' setů ' + w[4] + 'kg'); });
   var NOTE = {}; (ST.diary || []).forEach(function (w) { var k = dlKey(String(w.d).replace(/^\S+\s/, '').replace(/\s/g, '')); if (k && w.notes) NOTE[k] = (NOTE[k] ? NOTE[k] + ' | ' : '') + w.notes; });
-  out.push('', 'TRÉNINKY PO DNECH (datum den | workout: začátek, délka, sety, objem kg | cvik sety; „10x20“ = 10 opak. × 20 kg, čas = výdrž; rozc. = rozcvička / výzva příběhu | poznámky):');
+  out.push('', 'TRÉNINKY PO DNECH (datum den | workout: začátek, délka, sety, objem kg | cvik sety; „10x20“ = 10 opak. × 20 kg, čas = výdrž; písmeno za setem = obtížnost: F Failure, L Light, D Drop, B přerušovaný, bez písmene Heavy; „lehké“ = sety mimo rekordy, bez písmene Light; neg = negativní (excentrický), [název] = guma | poznámky):');
   Object.keys(T).concat(Object.keys(WO)).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort().forEach(function (k) {
     out.push(k + ' ' + dow(k) + (WO[k] ? ' | W ' + WO[k].join(' + ') : '') + ' | ' + (T[k] || []).join('; ') + (NOTE[k] ? ' | pozn: ' + NOTE[k] : ''));
   });
 
   // denní záznamy
-  out.push('', 'DNY (datum den | k=kroky, v=voda ml, 🧊=ledová sprcha, b=běh km, o=opakování vč. rozcv., s=výdrž s, w=workouty, ⚡=energie dne, q=splněná denní výzva; jen dny s nějakým záznamem):');
+  out.push('', 'DNY (datum den | k=kroky, v=voda ml, 🧊=ledová sprcha, b=běh km, o=opakování vč. Light, s=výdrž s, w=workouty, ⚡=energie dne, q=splněná denní výzva; jen dny s nějakým záznamem):');
   A.keys.forEach(function (k) {
     var d = A.days[k], hb = d.hb || {}, o = 0, s = 0, p = [];
     for (var e in d.ex) { o += d.ex[e][0]; s += d.ex[e][2]; }
@@ -1926,7 +1939,7 @@ function exportForClaude() {
   lines.push('Úroveň ' + L.lvl + ' (' + L.title + '), energie ' + fmtN(A.energy) + ', série ' + A.streak + ' dní (nejdelší ' + A.bestStreak + '), amulety ' + Math.max(0, A.amulets));
   var pz = pauseList();
   if (pz.length) lines.push('Pauzy (nemoc, dny se nepočítají do sérií ani cílů): ' + pz.map(function (p) { return kLbl(p.s) + '–' + (p.e ? kLbl(p.e) : 'trvá') + ' (' + pl(pauseDays(p), 'den', 'dny', 'dní') + ')'; }).join('; '));
-  lines.push('', 'CVIKY – posledních 28 dní (opakování vč. rozcviček / aktivní dny / průměr na aktivní den / max v setu / max váha / max výdrž):');
+  lines.push('', 'CVIKY – posledních 28 dní (opakování vč. Light / aktivní dny / průměr na aktivní den / max v setu / max váha / max výdrž):');
   Object.keys(A.exTot).forEach(function (e) {
     var t = sumEx(A, e, 28), d = daysWithEx(A, e, 28, 1); if (!t) return;
     lines.push('- ' + e + (isTimedEx(e) ? ' (na čas, s)' : '') + ': ' + fmtN(t) + ' / ' + d + ' / ' + Math.round(t / Math.max(d, 1)) + ' / ' + bestEx(A, e, 'maxReps', 90) + ' / ' + fmtW(bestEx(A, e, 'maxW', 90)) + ' kg / ' + bestEx(A, e, 'maxSec', 90) + ' s');
@@ -2006,7 +2019,8 @@ document.addEventListener('click', function (ev) {
   if (d.nav) { zlGo(d.nav); return; }
   if (d.chap) { openChapter(d.chap); return; }
   if (d.chtimer) { var pt = d.chtimer.split('|'); startChapterTimer(+pt[0], +pt[1]); return; }
-  if (d.chdone) { var pr = d.chdone.split('|'); if (TF) closeModal(); completeChapter(+pr[0], +pr[1]); return; }
+  if (d.chdone) { var pr = d.chdone.split('|'); if (TF) closeModal(); askChapterEffort(+pr[0], +pr[1]); return; }
+  if (d.cheff) { var pe = d.cheff.split('|'); closeModal(); completeChapter(+pe[0], +pe[1], pe[2]); return; }
   if (d.attr) { addAttrPoint(d.attr); return; }
   if (d.choice) { var pc = d.choice.split('|'); chooseVol(+pc[0], +pc[1]); return; }
   if (d.badge) { openBadge(d.badge); return; }
